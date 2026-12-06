@@ -11,13 +11,13 @@ v9.17.12 단일 HTML에 내장돼 있던 **원본 에셋 121개 / 28,029,002B (2
 
 | 그룹 | 파일 수 | 설명 |
 | --- | --- | --- |
-| BGM | 4 | 배경음악 4트랙 (mp3) |
-| ILLUST | 20 | 인물 일러스트 20종 (ILLUST 객체) |
-| PROFILE | 20 | 인물 프로필/아바타 20종 (PROFILE 객체) |
-| STUDENT_DATA | 20 | 학생 데이터 이미지 20종 (STUDENT_DATA 객체) |
-| LAND_ART | 31 | 배경/장소 31종 (LAND_ART 객체) |
-| ROOM_ART | 7 | 방·전신 아트 7종 (ROOM_ART 객체) |
-| ART_FILES | 17 | 장면 카드·스프라이트/컷 17종 (ART_FILES 객체) |
+| BGM | 4 | 배경음악 (상황별 트랙, mp3) |
+| ILLUST | 20 | 인물 일러스트 (코드의 ILLUST 객체) |
+| PROFILE | 20 | 인물 프로필/아바타 (PROFILE 객체) |
+| STUDENT_DATA | 20 | 학생 데이터 이미지 (STUDENT_DATA 객체) |
+| LAND_ART | 31 | 배경·장소 (LAND_ART 객체) |
+| ROOM_ART | 7 | 방·전신 아트 (ROOM_ART 객체) |
+| ART_FILES | 17 | 장면 카드·아바타 스프라이트·컷 (ART_FILES 객체) |
 | opening | 1 | 오프닝 영상 (video 태그) |
 | dream-angel | 1 | 오프닝 꿈속 천사 이미지 (#dreamAngel) |
 
