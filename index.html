@@ -396,6 +396,11 @@ html{scroll-padding-top:calc(10px + var(--safe-t));scroll-padding-bottom:calc(60
 .xtest-body span{font-size:11.5px;color:var(--sub);line-height:1.5}
 .xtest-go{flex:none;font-size:11px;font-weight:800;color:var(--navy);white-space:nowrap;background:linear-gradient(180deg,#FFF3C6,#EDCB6B);border:1.5px solid #B8902F;border-radius:999px;padding:5px 9px}
 @media (max-width:360px){.xtest{padding:13px 11px 11px}.xtest-ico{width:36px;height:36px;font-size:17px}.xtest-body b{font-size:13px}.xtest-body span{font-size:11px}.xtest-go{padding:4px 7px;font-size:10.5px}}
+
+/* ===== v9.15a 모바일 당겨서 새로고침(pull-to-refresh) 차단: 플레이 중 화면이 새로고침되며 처음으로 돌아가던 문제 수정 ===== */
+html,body{overscroll-behavior:none;overscroll-behavior-y:none}
+#app{overscroll-behavior:none}
+#s3,#tourOffer,#dashboardTour,#wardrobeSheet,#drawer>div,.pbox,.room-nav{overscroll-behavior:contain}
 </style>
 </head>
 <body>
