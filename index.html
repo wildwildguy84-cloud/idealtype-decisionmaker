@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
 <title>나의 이상형은? | 20살로 돌아간 7년의 육성·연애 시뮬레이션</title>
-<meta name="generator" content="idealtype v9.15 (가로 화면·31개 배경·사이드 스탯·모바일 가로 보정)">
+<meta name="generator" content="idealtype v9.16 (돈 단위 만원 통일 · 가로 화면·31개 배경·사이드 스탯·모바일 가로 보정)">
 <meta property="og:title" content="나의 이상형은? | 20살 아침, 내 자취방">
 <meta property="og:description" content="스탯 10점으로 20살을 다시 살리는 프린세스 메이커식 육성 시뮬레이션. 스케줄을 짜서 스펙을 키우고, 7년의 마지막 날에 직업과 인연이 공개됩니다.">
 <meta property="og:type" content="website">
@@ -455,8 +455,8 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
 <!-- 2-1. 스타일 상점 -->
 <section class="screen" id="s7">
   <span class="month-badge">🛍️ 스타일 상점</span>
-  <div class="story">골드로 나를 바꾼다. 옷·머리·스타일 아이템을 사면 관련 스탯이 영구히 오르고, 일러스트 분위기가 달라진다.</div>
-  <div class="left">보유 골드: <b id="shopGold">0</b>만원</div>
+  <div class="story">돈을 들여 나를 바꾼다. 옷·머리·스타일 아이템을 사면 관련 스탯이 영구히 오르고, 일러스트 분위기가 달라진다.</div>
+  <div class="left">보유 금액: <b id="shopGold">0</b>만원</div>
   <div id="shopList"></div>
   <button class="btn ghost" onclick="show('s1');yearScreen()">← 스케줄로 돌아가기</button>
 </section>
@@ -760,7 +760,7 @@ function yearScreen(){const y=G.year;if(y===5&&!G.briefingDone){showYearFiveBrie
  /* v8.2: 메뉴 점진 해금 — 잠긴 메뉴는 🔒 비활성 버튼으로 숨겨 보임(히든 메뉴) */
  const MENUS={edu:['🎓 교육 등록<small>-30만원 · 화술/교양/직관/체력/두뇌 중 택1</small>',edu],
   club:['🎸 동아리 등록<small>-10만원 · 밴드 / 독서모임 / 코딩스터디 — 인연을 만나는 곳</small>',club],
-  alba:['💼 알바 등록<small>편의점 +40(재력+2) · 과외 +70(두뇌+2) · 모델 +100(외모+2)</small>',alba],
+  alba:['💼 알바 등록<small>편의점 +40만원(재력+2) · 과외 +70만원(두뇌+2) · 모델 +100만원(외모+2)</small>',alba],
   gym:['🏋️ 체육관 등록<small>-20만원 · 체력+1 외모+2</small>',gym],
   hobby:['🎨 취미 등록<small>-10만원 · 취미 스탯 상승 · 인연 이벤트</small>',hobby],
   shop:['🛍️ 스타일 상점<small>옷·머리·스타일 '+ITEMS.length+'종 + ⚡에너지 드링크 · 즉시 구매</small>',shop]};
@@ -795,7 +795,7 @@ function club(){const box=document.getElementById('choices');box.innerHTML='';
  backBtn(box);}
 function alba(){const box=document.getElementById('choices');box.innerHTML='';
  document.getElementById('story').textContent='【알바】 돈을 벌어 스펙에 투자한다. 일터에서 인연이 생기기도 한다.';
- const opts=[['quick','🧹 단기 알바(청소)','+10골드 · 체력+1 · 조건 없음'],['store','🏪 편의점 알바','+40골드 · 재력+2 · 밤의 단골들'],['tut','📖 과외','+70골드 · 두뇌+2 · 두뇌 3 이상'],['model','⭐ 모델 일','+100골드 · 외모+2 · 외모 5 이상']];
+ const opts=[['quick','🧹 단기 알바(청소)','+10만원 · 체력+1 · 조건 없음'],['store','🏪 편의점 알바','+40만원 · 재력+2 · 밤의 단골들'],['tut','📖 과외','+70만원 · 두뇌+2 · 두뇌 3 이상'],['model','⭐ 모델 일','+100만원 · 외모+2 · 외모 5 이상']];
  opts.forEach(([k,a,b2])=>{const b=document.createElement('button');b.className='btn';b.innerHTML=a+'<small>'+b2+'</small>';/* v6.3: 설명문이 undefined로 나오던 버그 수정 */
   b.onclick=()=>{if(k==='tut'&&G.stats.b<3){alert('두뇌 3점 이상 필요합니다.');return;}if(k==='model'&&G.stats.e<5){alert('외모 5점 이상 필요합니다.');return;}
    addPlan({earn:{quick:10,store:40,tut:70,model:100}[k],fx:{quick:{f:1},store:{s:2},tut:{b:2},model:{e:2}}[k],label:a,place:k==='quick'?null:k});};box.appendChild(b);});
@@ -855,10 +855,10 @@ const REST_OPTIONS={home:{name:'🏠 집에서 쉬기',cost:0},cafe:{name:'☕ �
 function choosePostScheduleRest(){if(G.restPending)return;G.restPending=true;show('s2');eventBackdrop('home');
  document.getElementById('encBadge').textContent='🌙 스케줄 완료 · 휴식 선택';
  const story=document.getElementById('encStory');story.textContent='쉴 곳을 하나 고르면 즉시 회복하고 다음으로 넘어가요. 휴식은 스케줄 칸을 쓰지 않아요.';
- const balance=document.createElement('strong');balance.style.display='block';balance.textContent='💰 잔여 골드: '+G.gold+'골드';story.appendChild(balance);
+ const balance=document.createElement('strong');balance.style.display='block';balance.textContent='💰 잔여 금액: '+G.gold+'만원';story.appendChild(balance);
  const box=document.getElementById('encChoices');box.innerHTML='';
  for(const [key,o] of Object.entries(REST_OPTIONS)){const b=document.createElement('button');b.className='btn';b.disabled=G.gold<o.cost;
- b.innerHTML=o.name+'<small>'+o.cost+'골드 · '+(o.full?'행동력 전부 회복':'행동력 +'+(o.recover||5))+(key==='hotel'?' · 외모 +1 · 체력 +1':key==='cafe'?' · 외모 7 이상이면 인연 이벤트 기회':'')+(b.disabled?' · 골드 부족':'')+'</small>';
+ b.innerHTML=o.name+'<small>'+o.cost+'만원 · '+(o.full?'행동력 전부 회복':'행동력 +'+(o.recover||5))+(key==='hotel'?' · 외모 +1 · 체력 +1':key==='cafe'?' · 외모 7 이상이면 인연 이벤트 기회':'')+(b.disabled?' · 잔액 부족':'')+'</small>';
  b.onclick=()=>takeRest(key,b);box.appendChild(b);}}
 function takeRest(key,button){const o=REST_OPTIONS[key];if(!G.restPending||!o||(button&&button.disabled)||G.gold<o.cost)return;
  G.restPending=false;G.restCompletedYear=G.year;if(button)button.disabled=true;
@@ -872,7 +872,7 @@ function backBtn(box){const b=document.createElement('button');b.className='btn 
 function addPlan(o){/* v7.9: 연간 3개 제한 삭제 — 행동력으로 횟수 제어 */
  if(G.hp<5){alert('행동력이 5 이상 있어야 활동을 등록할 수 있어요. 등록한 스케줄을 먼저 실행하고, 끝나면 휴식을 골라 회복하세요.');return;}/* v7.8: 차단 후 등록 진단(return 복원) */
  const proj=G.plan.reduce((s,p)=>s+(p.earn||0)-(p.cost||0),0);
- if((o.cost||0)>0&&G.gold+proj-(o.cost||0)<0){alert('골드가 부족합니다. (예약된 스케줄 비용 포함 사용 가능 '+(G.gold+proj)+'만원 / 필요 '+o.cost+'만원)\n🧹 단기 알바를 먼저 등록해 모으면 됩니다.');return;}
+ if((o.cost||0)>0&&G.gold+proj-(o.cost||0)<0){alert('잔액이 부족합니다. (예약된 스케줄 비용 포함 사용 가능 '+(G.gold+proj)+'만원 / 필요 '+o.cost+'만원)\n🧹 단기 알바를 먼저 등록해 모으면 됩니다.');return;}
  G.hp-=5;/* v7.7: 등록 즉시 행동력 -5 (⚡배지에 바로 반영) */
  G.plan.push(o);
  TT.send({event_type:'answer',question_id:'plan'+(G.year+1),question_text:'plan',choice_text:o.label});
@@ -937,7 +937,7 @@ function showYearFiveBriefing(){
  let i=0;const step=()=>{if(G!==run)return;if(i===lines.length){next.disabled=false;next.textContent='읽었어 · 남은 2년 시작';return;}const row=document.createElement('p');row.textContent=lines[i++];story.appendChild(row);setTimeout(step,Math.max(950,Math.min(2400,row.textContent.length*54)));};
  next.onclick=()=>{if(next.disabled||G!==run)return;run.briefingOpen=false;run.briefingDone=true;drawerButton.disabled=false;story.removeAttribute('aria-live');yearScreen();};step();
 }
-const GUIDE_COPY={alba:['첫 스케줄 등록','알바를 골라 활동을 등록해요. 등록할 때 행동력 5가 들고, 실제 보상은 스케줄을 실행한 뒤 받아요.'],edu:['교육이 열렸어요','골드를 내고 고른 기본 스탯을 키워요.'],club:['동아리가 열렸어요','관심 있는 동아리에서 스탯을 키우고 새 인연을 만나 보세요.'],hobby:['취미로 첫 스케줄 등록','취미를 골라 스탯을 키우고 도서관이나 축제에서 인연을 만나 보세요. 골드가 필요하면 알바를 선택해도 돼요.'],shop:['스타일 상점이 열렸어요','아이템과 에너지 드링크를 즉시 구매할 수 있어요.'],gym:['체육관이 열렸어요','운동을 스케줄에 등록해 체력과 외모를 키워요.']};
+const GUIDE_COPY={alba:['첫 스케줄 등록','알바를 골라 활동을 등록해요. 등록할 때 행동력 5가 들고, 실제 보상은 스케줄을 실행한 뒤 받아요.'],edu:['교육이 열렸어요','돈을 내고 고른 기본 스탯을 키워요.'],club:['동아리가 열렸어요','관심 있는 동아리에서 스탯을 키우고 새 인연을 만나 보세요.'],hobby:['취미로 첫 스케줄 등록','취미를 골라 스탯을 키우고 도서관이나 축제에서 인연을 만나 보세요. 돈이 필요하면 알바를 선택해도 돼요.'],shop:['스타일 상점이 열렸어요','아이템과 에너지 드링크를 즉시 구매할 수 있어요.'],gym:['체육관이 열렸어요','운동을 스케줄에 등록해 체력과 외모를 키워요.']};
 const guideSession=new Set();
 function guideSeen(key){if(guideSession.has(key))return true;try{return localStorage.getItem('it_tutorial_v89_'+key)==='1';}catch(e){return false;}}
 function markGuide(key){guideSession.add(key);try{localStorage.setItem('it_tutorial_v89_'+key,'1');}catch(e){}}
@@ -963,10 +963,10 @@ function startDashboardTour(buttons,run,box,replay=false){
  ['행동력','스케줄에 일반 활동을 하나 등록할 때 ⚡ 5를 써요. 모든 활동을 실행하면 휴식 장소를 고를 수 있어요.',g('apPill')||g('apBar')],
  ['만난 인연','이번 판에서 만난 사람의 장소, 만남 횟수, 호감도를 확인해요. OT에서 처음 만난 인연도 이미 기록돼 있어요.',g('metButton')],
  ['스탯','재력, 외모, 두뇌 등 현재 능력치예요. 활동을 실행하면 보상으로 능력치가 오르고 인연 조건에 영향을 줘요.',g('roomStats')],
- ['골드와 등록 목록','지금 가진 돈과 등록해 둔 활동을 봐요. 등록한 활동은 실행 전까지 취소할 수 있어요.',g('schedulePanel')],
+ ['잔액과 등록 목록','지금 가진 돈과 등록해 둔 활동을 봐요. 등록한 활동은 실행 전까지 취소할 수 있어요.',g('schedulePanel')],
  ['내 서랍','배경음악을 켜거나 끄고 음량을 조절하는 곳이에요.',g('muteBtn')],
  ['스케줄 등록','취미나 알바에서 원하는 활동을 고르면 스케줄에 등록돼요. 인연을 활성화하면 새 메뉴가 열려요.',buttons.hobby],
- ['스케줄 실행','등록한 활동을 차례대로 실행하고 보상을 받아요. 모두 끝나면 잔여 골드를 보고 쉴 곳을 고릅니다.',run]];
+ ['스케줄 실행','등록한 활동을 차례대로 실행하고 보상을 받아요. 모두 끝나면 잔여 금액을 보고 쉴 곳을 고릅니다.',run]];
  let index=0,highlight;
  const spot=document.createElement('div');spot.id='dashboardSpotlight';spot.setAttribute('aria-hidden','true');document.body.appendChild(spot);
  const dialog=document.createElement('dialog');dialog.id='dashboardTour';dialog.setAttribute('aria-labelledby','tourTitle');dialog.setAttribute('aria-describedby','tourDescription');
@@ -1049,14 +1049,14 @@ function shop(){show('s7');document.getElementById('shopGold').textContent=G.gol
   const fxTxt=Object.keys(it.fx).map(k=>STATN[k]+'+'+it.fx[k]).join(' ');
   const b=document.createElement('button');b.className='btn'+(owned?' owned':'');
   b.innerHTML='<span class="ico">'+it.art+'</span><b>'+it.n+'</b><em>'+it.cat+'</em><span class="price">'+(owned?'✅ 보유':it.cost+'만원')+'</span><small>'+(owned?'착용 중':fxTxt+' 상승')+'</small>';/* v6.3 상점 카드형 */
-  if(!owned)b.onclick=()=>{if(G.gold<it.cost){alert('골드가 부족합니다 ('+it.cost+'만원 필요).');return;}
+  if(!owned)b.onclick=()=>{if(G.gold<it.cost){alert('잔액이 부족합니다 ('+it.cost+'만원 필요).');return;}
    G.gold-=it.cost;G.items[it.id]=true;for(const k in it.fx)G.stats[k]+=it.fx[k];
    TT.send({event_type:'answer',question_id:'shop',question_text:'item',choice_text:it.id});
    renderGauges();renderRight();shop();};
   box.appendChild(b);});
  const dr=document.createElement('button');dr.className='btn main';
  dr.innerHTML='⚡ 에너지 드링크<small>즉시 행동력 +5 · 20만원</small>';
- dr.onclick=()=>{if(G.gold<20){alert('골드가 부족합니다 (20만원 필요).');return;}
+ dr.onclick=()=>{if(G.gold<20){alert('잔액이 부족합니다 (20만원 필요).');return;}
   G.gold-=20;G.hp=Math.min(hpMax(),G.hp+5);renderGauges();renderRight();shop();
   TT.send({event_type:'answer',question_id:'shop',question_text:'item',choice_text:'energy_drink'});
   alert('⚡ 에너지 드링크! 행동력 +5 회복 (현재 '+G.hp+'/'+hpMax()+')');};
@@ -1074,13 +1074,13 @@ function addGiftOptions(c,box){
  const result=document.createElement('div');result.setAttribute('aria-live','polite');box.appendChild(result);
  let attempted=false;const run=G,enc=G.enc;
  const ready=()=>!attempted&&(G.bonds[c.k]||0)>=5;
- const update=()=>{launch.disabled=!ready();launch.textContent=attempted?'이번 만남의 선물은 끝났어요':ready()?'🎁 선물 고르기 · 30골드':'🔒 선물하기 · 호감도 5 이상 필요';};
+ const update=()=>{launch.disabled=!ready();launch.textContent=attempted?'이번 만남의 선물은 끝났어요':ready()?'🎁 선물 고르기 · 30만원':'🔒 선물하기 · 호감도 5 이상 필요';};
  const choices=[];
- for(const [key,name] of GIFTS){const b=document.createElement('button');b.className='btn';b.textContent=name+' · 30골드';choices.push(b);options.appendChild(b);
-  b.onclick=()=>{if(G!==run||G.enc!==enc||!ready()||options.hidden)return;if(G.gold<GIFT_COST){result.textContent='골드가 부족해요. (30골드 필요)';return;}
+ for(const [key,name] of GIFTS){const b=document.createElement('button');b.className='btn';b.textContent=name+' · 30만원';choices.push(b);options.appendChild(b);
+  b.onclick=()=>{if(G!==run||G.enc!==enc||!ready()||options.hidden)return;if(G.gold<GIFT_COST){result.textContent='잔액이 부족해요. (30만원 필요)';return;}
    attempted=true;const value=giftValue(c,key);
    if(value){G.gold-=GIFT_COST;bondUp(c,value);result.textContent=c.n+'이(가) '+(value===10?'정말 좋아해요!':'기뻐하며 받았어요.')+' · 호감도 +'+value;}
-   else result.textContent=c.n+'이(가) 정중히 거절했어요. · 호감도 변화 없음 · 골드 차감 없음';
+   else result.textContent=c.n+'이(가) 정중히 거절했어요. · 호감도 변화 없음 · 금액 차감 없음';
    options.hidden=true;for(const opt of choices)opt.disabled=true;update();
    TT.send({event_type:'answer',question_id:'gift'+G.enc,question_text:'gift:'+c.k,choice_text:key+':'+value});};}
  launch.onclick=()=>{if(ready())options.hidden=!options.hidden;};update();
@@ -1319,7 +1319,7 @@ function schedKey(o){const lb=o.label||'';
  if(lb.includes('체육관'))return 'gym';
  if(o.cost===30&&lb.includes(' — '))return 'class';
  return 'rest';}
-function gainText(o){const a=[];a.push(o.rest?'체력 +5':'체력 -5');if(o.fx)for(const k in o.fx)a.push(STATN[k]+' +'+o.fx[k]);if(o.earn)a.push('+'+o.earn+'골드');if(o.cost)a.push('-'+o.cost+'만원');return a.join(' · ');}
+function gainText(o){const a=[];a.push(o.rest?'체력 +5':'체력 -5');if(o.fx)for(const k in o.fx)a.push(STATN[k]+' +'+o.fx[k]);if(o.earn)a.push('+'+o.earn+'만원');if(o.cost)a.push('-'+o.cost+'만원');return a.join(' · ');}
 function playSchedule(o,i,done){
  const key=schedKey(o),cfg=XS[key],N=5;let step=0,dead=false,tm=null;
  show('s8');
@@ -1388,7 +1388,7 @@ function bondUp(c,v){const b0=G.bonds[c.k]||0,b1=b0+v;G.bonds[c.k]=b1;
 /* v6.3 로또 당첨 이벤트: 재력 7 미만으로 시작해 7을 처음 달성하면 팝업 + 100골드 (1회) */
 const LOTTO_SVG='<svg viewBox="0 0 150 110"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF1B8"/><stop offset="1" stop-color="#E2AE45"/></linearGradient></defs><g transform="rotate(-8 75 55)"><rect x="22" y="20" width="106" height="62" rx="8" fill="#FFFDF8" stroke="#C9A25E" stroke-width="3"/><circle cx="22" cy="51" r="7" fill="#FBF4E6" stroke="#C9A25E" stroke-width="3"/><circle cx="128" cy="51" r="7" fill="#FBF4E6" stroke="#C9A25E" stroke-width="3"/><rect x="34" y="28" width="82" height="14" rx="4" fill="#1E2748"/><text x="75" y="39" text-anchor="middle" font-family="Gowun Batang,serif" font-weight="700" font-size="11" fill="#EBD49C">LOTTO</text><g fill="url(#lg1)" stroke="#B8832E" stroke-width="1.5"><circle cx="46" cy="60" r="8"/><circle cx="66" cy="60" r="8"/><circle cx="86" cy="60" r="8"/><circle cx="106" cy="60" r="8"/></g><g font-family="Gowun Batang,serif" font-weight="700" font-size="9" fill="#5A3A10" text-anchor="middle"><text x="46" y="63">7</text><text x="66" y="63">7</text><text x="86" y="63">7</text><text x="106" y="63">7</text></g></g><polygon points="132,10 135,19 144,22 135,25 132,34 129,25 120,22 129,19" fill="#FFE08A"/><polygon points="14,70 16,76 22,78 16,80 14,86 12,80 6,78 12,76" fill="#FFE08A"/><circle cx="128" cy="92" r="9" fill="url(#lg1)" stroke="#B8832E" stroke-width="2"/><text x="128" y="96" text-anchor="middle" font-size="10" font-weight="800" fill="#5A3A10">G</text></svg>';
 function showLotto(){const bg=document.createElement('div');bg.className='lotto-bg';
- bg.innerHTML='<div class="lotto">'+LOTTO_SVG+'<h3>🎰 로또 당첨!</h3><p>재력이 7에 이르자 우연히 산 복권이 덜컥 당첨됐다.<br>운도 실력이라고 했던가?</p><div class="amt">+100골드 지급</div><button class="btn main" id="lottoOk">확인</button></div>';
+ bg.innerHTML='<div class="lotto">'+LOTTO_SVG+'<h3>🎰 로또 당첨!</h3><p>재력이 7에 이르자 우연히 산 복권이 덜컥 당첨됐다.<br>운도 실력이라고 했던가?</p><div class="amt">+100만원 지급</div><button class="btn main" id="lottoOk">확인</button></div>';
  document.body.appendChild(bg);bg.querySelector('#lottoOk').onclick=()=>bg.remove();}
 function maybeLotto(){if(!G||!G.stats||G.startRich||G.lotto||G.stats.s<7)return;G.lotto=true;G.gold+=100;
  try{TT.send('lotto',{gold:G.gold});}catch(e){}
