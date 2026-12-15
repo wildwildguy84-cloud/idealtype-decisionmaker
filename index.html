@@ -401,6 +401,21 @@ html{scroll-padding-top:calc(10px + var(--safe-t));scroll-padding-bottom:calc(60
 html,body{overscroll-behavior:none;overscroll-behavior-y:none}
 #app{overscroll-behavior:none}
 #s3,#tourOffer,#dashboardTour,#wardrobeSheet,#drawer>div,.pbox,.room-nav{overscroll-behavior:contain}
+
+/* ── 소개·해석 가이드 (표지 화면 아래 정적 블록) ───────────────── */
+.guide{margin:26px 0 10px;padding:22px 20px 20px;border:2px solid var(--line);border-radius:20px;
+  background:linear-gradient(180deg,#FFFDF8,#F8F1E6);box-shadow:0 4px 14px rgba(45,31,23,.07)}
+.guide-k{font-size:9.5px;letter-spacing:.3em;color:var(--accent2);font-weight:800;margin:0 0 8px}
+.guide h2{font-family:'Gowun Batang','Gowun Dodum',serif;font-size:20px;line-height:1.45;color:var(--navy);margin:0 0 12px;text-align:left}
+.guide h3{font-size:14px;font-weight:800;color:var(--accent);margin:20px 0 8px;letter-spacing:-.01em}
+.guide p{font-size:13px;line-height:1.85;color:#4a3a2e;margin:0 0 10px;word-break:keep-all}
+.guide b{color:var(--navy);font-weight:800}
+.guide .guide-fine{font-size:11.5px;line-height:1.75;color:var(--sub);border-top:1px dashed var(--line);padding-top:12px;margin:16px 0 0}
+@media (max-width:520px){
+  .guide{padding:18px 16px 17px;margin-top:22px}
+  .guide h2{font-size:18px}
+  .guide p{font-size:12.5px}
+}
 </style>
 </head>
 <body>
@@ -424,6 +439,23 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
    <div id="dreamChoices"></div>
   </div>
  </div>
+
+  <section class="guide" aria-labelledby="guideH">
+    <p class="guide-k">ABOUT THIS GAME</p>
+    <h2 id="guideH">7년 시뮬레이션은 이렇게 흘러갑니다</h2>
+    <p>「나의 이상형은?」은 스무 살 첫날로 돌아가 <b>7년(20~26살)</b>을 다시 사는 육성·연애 시뮬레이션입니다. 시작할 때 스탯 10점을 재력·외모·두뇌에 나눠 넣고, 이성 20명 가운데 한 사람과 7년을 함께 보냅니다.</p>
+
+    <h3>스케줄과 행동력</h3>
+    <p>한 해에 활동을 등록하고 '스케줄 실행'을 누르면 활동 하나에 4개월씩 흐릅니다. 일반 활동 하나에 <b>행동력 5</b>를 쓰고, 행동력은 기본 15에 체력×2를 더한 값이라 해가 바뀌면 가득 찹니다. 알바로 돈을 모으고 교육·동아리·취미·체육관으로 스탯을 올린 뒤, 실행이 끝나면 쉴 곳을 골라 행동력을 회복하세요.</p>
+
+    <h3>만남과 호감도</h3>
+    <p>장소에서 만난 인연은 대화 선택에 따라 호감도가 <b>+2 또는 -1</b> 움직입니다. 상대가 중시하는 스탯이 5 이상이면 성공 확률이 20%p, 8 이상이면 40%p 올라 <b>최대 90%</b>까지 갑니다. 세 번 이상 만나면 데이트를 신청할 수 있고 성공하면 호감도 +20, 선물은 30만원에 호감도 5 이상부터 건넬 수 있습니다.</p>
+
+    <h3>엔딩은 어디서 갈리나</h3>
+    <p>7년의 마지막 날, 쌓인 총 호감도로 엔딩이 갈립니다. <b>50 이상</b>이면 인연 두 명까지 커플 후보로 남아 최종 결과에서 직업과 함께 공개되고, 50 미만이면 아무도 곁에 남지 않은 실패 엔딩이 됩니다. 스탯이 모자라면 인연의 문턱에서 미끄러지므로, 재력·외모·두뇌 가운데 무엇을 올릴지가 판을 바꿉니다.</p>
+    <p>결과 화면에서는 7년 뒤 이어질 인연 두 명의 카드를 먼저 보고, 마지막에 직업과 함께 내 7년이 정리됩니다. 스케줄을 짤 때 올리고 싶은 스탯과 만나고 싶은 상대의 조건을 함께 보세요. 같은 7년이라도 어디에 시간을 썼는지에 따라 전혀 다른 사람이 됩니다.</p>
+    <p class="guide-fine">화면의 만원 단위는 게임 속 돈입니다. 같은 선택이라도 확률에 따라 결과가 달라지니, 다시 하면 다른 7년이 열립니다.</p>
+  </section>
 </section>
 
 <!-- 1. 메인 인터페이스 + 연간 스케줄 -->
