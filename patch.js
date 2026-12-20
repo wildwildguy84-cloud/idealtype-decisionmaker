@@ -54,3 +54,4 @@
 (function(){document.querySelectorAll('audio').forEach(function(a){a.pause();a.removeAttribute('src');a.load();});
  window.playBgm=function(){};window.setBgm=function(){};window.toggleBgm=function(){};
  var m=document.getElementById('muteBtn');if(m)m.style.display='none';})();
+(function(){var a=document.getElementById('openingAudio');if(a)a.style.display='none';})();
