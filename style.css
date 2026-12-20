@@ -503,3 +503,5 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
 .opening-frame video{width:100%!important;height:100%!important;object-fit:cover!important}
 .opening-frame{aspect-ratio:72/53!important}
 .opening-frame{aspect-ratio:9/16!important;max-height:calc(100dvh - 260px)}
+.dream-stage{min-height:calc(100dvh - 230px)!important}
+.dream-stage img{height:100%!important;object-fit:cover}
