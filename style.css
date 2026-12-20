@@ -510,3 +510,6 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
 .room-stage img{object-position:center top!important}
 #choices .btn{min-height:84px!important;padding:10px 6px!important}
 #choices .btn .bi{width:44px!important;height:44px!important}
+#choices .btn{height:88px!important;justify-content:center!important}
+#choices .btn.main{height:58px!important}
+.room-stage{aspect-ratio:4/5!important;max-height:50dvh!important}
