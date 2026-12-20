@@ -474,3 +474,4 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
 .opening-actions{bottom:3.5%!important;align-items:center!important}
 #openingStart{margin:0 auto}
 #openingStart{font-family:'Gowun Batang',serif!important;letter-spacing:.35em;text-indent:.35em}
+#openingSkip{display:flex;align-items:center;justify-content:center;line-height:1;padding:0 16px;height:38px}
