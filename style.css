@@ -517,3 +517,5 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
 .dream-stage{margin:0!important;width:auto!important;max-width:100%!important}
 .room-stage{height:52dvh!important;max-height:52dvh!important;aspect-ratio:auto!important}
 .room-stage img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center top!important}
+.room-stage{height:62dvh!important;max-height:62dvh!important}
+.room-stage img{object-position:center 15%!important}
