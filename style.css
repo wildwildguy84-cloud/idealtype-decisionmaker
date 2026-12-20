@@ -506,3 +506,7 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
 .dream-stage{min-height:calc(100dvh - 230px)!important}
 .dream-stage img{height:100%!important;object-fit:cover}
 .dream-stage{margin:0 -16px!important;border-radius:0!important}
+.room-stage{aspect-ratio:4/5!important;max-height:52dvh}
+.room-stage img{object-position:center top!important}
+#choices .btn{min-height:84px!important;padding:10px 6px!important}
+#choices .btn .bi{width:44px!important;height:44px!important}
