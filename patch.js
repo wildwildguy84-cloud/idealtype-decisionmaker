@@ -49,3 +49,8 @@
  c.textContent='“당신의 꿈에 왔어요. 과거로 돌아가 새로운 인연을 시작하세요.”';
  c.style.cssText='margin:12px 20px 0;padding:12px 16px;border:1.5px solid #C9A25E;border-radius:14px;background:#FFFDF4;color:#4A3F2A;font-family:Gowun Batang,serif;text-align:center;font-size:15px';
  var a=w.querySelector('.opening-actions');w.insertBefore(c,a);})();
+
+/* 배경음악 제거 */
+(function(){document.querySelectorAll('audio').forEach(function(a){a.pause();a.removeAttribute('src');a.load();});
+ window.playBgm=function(){};window.setBgm=function(){};window.toggleBgm=function(){};
+ var m=document.getElementById('muteBtn');if(m)m.style.display='none';})();
