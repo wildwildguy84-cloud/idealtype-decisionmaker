@@ -67,3 +67,8 @@
   if(m2 && m2.parentElement) m2.parentElement.style.display='none';
   /* muteBtn은 내 서랍(🧺) 버튼이라 숨기지 않음 */
 })();
+
+/* 버튼 라벨 이모지 제거 (아이콘 중복 방지) */
+(function(){function clean(){document.querySelectorAll('#choices .btn').forEach(function(b){
+ b.childNodes.forEach(function(n){if(n.nodeType===3)n.textContent=n.textContent.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,'').trim();});});}
+ new MutationObserver(clean).observe(document.getElementById('choices'),{childList:true,subtree:true});clean();})();
