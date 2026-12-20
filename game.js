@@ -219,10 +219,10 @@ function yearScreen(){const y=G.year;if(y===5&&!G.briefingDone){showYearFiveBrie
  const next=ROUTE.find(([key])=>!isUnlocked(key));
  const matched=datePool().filter(relationshipMatch);
  if(matched.length){const clear=document.createElement('div');clear.className='story';clear.textContent='✔ 인연 매치 클리어 · '+matched.map(c=>c.n).join(', ')+' · 이야기는 계속됩니다';box.appendChild(clear);}
- if(next){const b=document.createElement('button');b.className='btn';b.disabled=true;b.textContent='🔒 다음 해금: '+next[1]+' · 인연 활성화 '+activeContacts().length+'/'+(ROUTE.indexOf(next)+1)+'명 · 같은 인연을 2번 만나고 호감도를 남기면 활성화';box.appendChild(b);}
+ if(next){const b=document.createElement('button');b.className='btn';b.disabled=true;b.innerHTML='<span class="bi">🔒</span>'+next[1];box.appendChild(b);}
  const run=document.createElement('button');run.className='btn main';
  run.textContent='▶ 스케줄 실행 (등록 '+G.plan.length+'개)';
- const capacity=document.createElement('small');capacity.style.cssText='display:block;text-align:center;margin:6px 0 12px';capacity.textContent='현재 행동력으로 일반 활동 '+Math.floor(G.hp/5)+'개 더 등록 가능';
+ const capacity=document.createElement('small');capacity.style.display='none';
  box.appendChild(capacity);
  run.onclick=()=>{if(run.disabled)return;if(!G.plan.length){alert('먼저 스케줄을 등록하세요.');return;}run.disabled=true;runPlan(0);};
  box.appendChild(run);
