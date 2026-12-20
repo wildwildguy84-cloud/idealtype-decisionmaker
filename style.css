@@ -519,3 +519,9 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
 .room-stage img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center top!important}
 .room-stage{height:62dvh!important;max-height:62dvh!important}
 .room-stage img{object-position:center 15%!important}
+/* 내 방 무대: 스크롤 시 주소창이 접히며 dvh가 커져 그림이 갑자기 커지는 문제 수정.
+   svh(작은 뷰포트 높이)는 주소창 상태와 무관하게 고정이라 처음부터 큰 크기가 유지된다. */
+.room-stage{width:100%!important;height:62svh!important;max-height:62svh!important;margin-inline:auto!important}
+.room-stage img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center 12%!important}
+/* 만남 화면(.vn)도 같은 dvh 문제라 함께 고정 */
+.vn{max-height:48svh!important;width:min(100%,calc(48svh*0.8))!important}
