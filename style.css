@@ -483,3 +483,5 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
 .opening-frame{aspect-ratio:3/4!important}
 .opening-frame video{object-position:center top}
 .opening-actions{bottom:10px!important}
+.opening-frame{aspect-ratio:auto!important}
+.opening-frame video{height:auto!important;object-fit:contain}
