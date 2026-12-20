@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
 <title>나의 이상형은? | 20살로 돌아간 7년의 육성·연애 시뮬레이션</title>
-<meta name="generator" content="idealtype v9.21 (NPC 피드백·위병소·이미지 교체) (돈 단위 만원 통일 · 가로 화면·31개 배경·사이드 스탯·모바일 가로 보정)">
+<meta name="generator" content="idealtype v9.22 (NPC 피드백·위병소·이미지 교체) (돈 단위 만원 통일 · 가로 화면·31개 배경·사이드 스탯·모바일 가로 보정)">
 <meta property="og:title" content="나의 이상형은? | 20살 아침, 내 자취방">
 <meta property="og:description" content="스탯 10점으로 20살을 다시 살리는 프린세스 메이커식 육성 시뮬레이션. 스케줄을 짜서 스펙을 키우고, 7년의 마지막 날에 직업과 인연이 공개됩니다.">
 <meta property="og:type" content="website">
@@ -431,6 +431,12 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
 #s8 .xscene{aspect-ratio:4/5!important;height:auto!important;width:100%!important;max-height:64dvh}
 #s8 .xbg img,#s8 .xbg svg{object-fit:cover!important;width:100%;height:100%}
 @media (min-width:700px) and (orientation:landscape){#s8 .xscene{aspect-ratio:16/10!important}}
+
+/* v9.22 스크롤 줄이기: 이미지 높이 제한 + 실행 버튼 하단 고정 */
+.vn{max-height:48dvh!important;width:min(100%,calc(48dvh*0.8));margin-inline:auto}
+.room-stage{max-height:44dvh!important;width:min(100%,calc(44dvh*0.8));margin-inline:auto}
+#choices .btn.main{position:sticky;bottom:78px;z-index:60;box-shadow:0 8px 22px rgba(30,39,72,.35)}
+.story.vnstory{margin-top:-18px}
 </style>
 </head>
 <body>
