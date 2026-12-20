@@ -1,1 +1,21 @@
-/* 앞으로 작은 수정은 여기에 */
+/* 아이콘 교체: 이모지 -> SVG */
+(function(){
+ var ICONS={
+ '취미':'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="#EBD49C"/><circle cx="17" cy="19" r="4" fill="#B85C6E"/><circle cx="27" cy="15" r="4" fill="#5E4FA0"/><circle cx="32" cy="25" r="4" fill="#2E7D4F"/><circle cx="20" cy="31" r="4" fill="#C9A25E"/></svg>',
+ '알바':'<svg viewBox="0 0 48 48"><rect x="8" y="17" width="32" height="21" rx="4" fill="#EBD49C"/><path d="M18 17v-4a6 6 0 0 1 12 0v4" fill="none" stroke="#C9A25E" stroke-width="3.5"/><rect x="8" y="25" width="32" height="3.5" fill="#C9A25E"/><rect x="21" y="23" width="6" height="7" rx="1.5" fill="#1E2748"/></svg>',
+ '교육':'<svg viewBox="0 0 48 48"><polygon points="24,9 44,19 24,29 4,19" fill="#EBD49C"/><path d="M13 24v9c0 3.5 5 6 11 6s11-2.5 11-6v-9l-11 5.5z" fill="#C9A25E"/><line x1="42" y1="20" x2="42" y2="33" stroke="#EBD49C" stroke-width="3"/></svg>',
+ '동아리':'<svg viewBox="0 0 48 48"><circle cx="18" cy="32" r="10" fill="#C9A25E"/><circle cx="18" cy="32" r="3.5" fill="#1E2748"/><circle cx="26" cy="23" r="6.5" fill="#EBD49C"/><line x1="29" y1="20" x2="41" y2="8" stroke="#EBD49C" stroke-width="4" stroke-linecap="round"/></svg>',
+ '체육관':'<svg viewBox="0 0 48 48"><rect x="4" y="18" width="6" height="12" rx="2" fill="#EBD49C"/><rect x="11" y="13" width="6" height="22" rx="2" fill="#C9A25E"/><rect x="17" y="22" width="14" height="4" fill="#EBD49C"/><rect x="31" y="13" width="6" height="22" rx="2" fill="#C9A25E"/><rect x="38" y="18" width="6" height="12" rx="2" fill="#EBD49C"/></svg>',
+ '상점':'<svg viewBox="0 0 48 48"><path d="M10 16h28l-2.5 24a3 3 0 0 1-3 2.6h-17a3 3 0 0 1-3-2.6z" fill="#EBD49C"/><path d="M17 20v-3a7 7 0 0 1 14 0v3" fill="none" stroke="#C9A25E" stroke-width="3.5"/><circle cx="17" cy="20" r="2.2" fill="#1E2748"/><circle cx="31" cy="20" r="2.2" fill="#1E2748"/></svg>'};
+ function swap(){
+  document.querySelectorAll('#choices .btn').forEach(function(b){
+   var t=b.textContent;
+   for(var k in ICONS){if(t.includes(k)&&!b.dataset.svg){b.dataset.svg='1';
+    var bi=b.querySelector('.bi');if(bi)bi.innerHTML=ICONS[k];
+    else b.insertAdjacentHTML('afterbegin','<span class="bi">'+ICONS[k]+'</span>');
+   }}
+  });
+ }
+ new MutationObserver(swap).observe(document.getElementById('choices'),{childList:true,subtree:true});
+ swap();
+})();
