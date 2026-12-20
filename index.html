@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
 <title>나의 이상형은? | 20살로 돌아간 7년의 육성·연애 시뮬레이션</title>
-<meta name="generator" content="idealtype v9.17 (NPC 피드백·위병소·이미지 교체) (돈 단위 만원 통일 · 가로 화면·31개 배경·사이드 스탯·모바일 가로 보정)">
+<meta name="generator" content="idealtype v9.19 (NPC 피드백·위병소·이미지 교체) (돈 단위 만원 통일 · 가로 화면·31개 배경·사이드 스탯·모바일 가로 보정)">
 <meta property="og:title" content="나의 이상형은? | 20살 아침, 내 자취방">
 <meta property="og:description" content="스탯 10점으로 20살을 다시 살리는 프린세스 메이커식 육성 시뮬레이션. 스케줄을 짜서 스펙을 키우고, 7년의 마지막 날에 직업과 인연이 공개됩니다.">
 <meta property="og:type" content="website">
@@ -416,6 +416,11 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
   .guide h2{font-size:18px}
   .guide p{font-size:12.5px}
 }
+
+/* v9.18 배경 따로 놀기 수정: 인물 이미지가 화면을 꽉 채우게 */
+.vn img,.room-stage img{object-fit:cover!important;object-position:center 18%!important;width:100%!important;height:100%!important;aspect-ratio:auto!important}
+.room-stage{aspect-ratio:16/9}
+.vn{background:#2E3A6B}
 </style>
 </head>
 <body>
@@ -440,8 +445,8 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
   </div>
  </div>
 
-  <section class="guide" aria-labelledby="guideH">
-    <p class="guide-k">ABOUT THIS GAME</p>
+  <details class="guide" aria-labelledby="guideH">
+    <summary style="cursor:pointer;list-style:none"><span class="guide-k">ABOUT THIS GAME · 눌러서 펼치기</span></summary>
     <h2 id="guideH">7년 시뮬레이션은 이렇게 흘러갑니다</h2>
     <p>「나의 이상형은?」은 스무 살 첫날로 돌아가 <b>7년(20~26살)</b>을 다시 사는 육성·연애 시뮬레이션입니다. 시작할 때 스탯 10점을 재력·외모·두뇌에 나눠 넣고, 이성 20명 가운데 한 사람과 7년을 함께 보냅니다.</p>
 
@@ -455,7 +460,7 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
     <p>7년의 마지막 날, 쌓인 총 호감도로 엔딩이 갈립니다. <b>50 이상</b>이면 인연 두 명까지 커플 후보로 남아 최종 결과에서 직업과 함께 공개되고, 50 미만이면 아무도 곁에 남지 않은 실패 엔딩이 됩니다. 스탯이 모자라면 인연의 문턱에서 미끄러지므로, 재력·외모·두뇌 가운데 무엇을 올릴지가 판을 바꿉니다.</p>
     <p>결과 화면에서는 7년 뒤 이어질 인연 두 명의 카드를 먼저 보고, 마지막에 직업과 함께 내 7년이 정리됩니다. 스케줄을 짤 때 올리고 싶은 스탯과 만나고 싶은 상대의 조건을 함께 보세요. 같은 7년이라도 어디에 시간을 썼는지에 따라 전혀 다른 사람이 됩니다.</p>
     <p class="guide-fine">화면의 만원 단위는 게임 속 돈입니다. 같은 선택이라도 확률에 따라 결과가 달라지니, 다시 하면 다른 7년이 열립니다.</p>
-  </section>
+  </details>
 </section>
 
 <!-- 1. 메인 인터페이스 + 연간 스케줄 -->
