@@ -514,3 +514,4 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
 #choices .btn.main{height:58px!important}
 .room-stage{aspect-ratio:4/5!important;max-height:50dvh!important}
 .dream-stage{max-width:100%!important;width:100%!important}
+.dream-stage{margin:0!important;width:auto!important;max-width:100%!important}
