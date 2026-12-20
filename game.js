@@ -413,8 +413,8 @@ function startDashboardTour(buttons,run,box,replay=false){
  const steps=[
  ['행동력','스케줄에 일반 활동을 하나 등록할 때 ⚡ 5를 써요. 모든 활동을 실행하면 휴식 장소를 고를 수 있어요.',g('apPill')||g('apBar')],
  ['만난 인연','이번 판에서 만난 사람의 장소, 만남 횟수, 호감도를 확인해요. OT에서 처음 만난 인연도 이미 기록돼 있어요.',g('metButton')],
- ['스탯','재력, 외모, 두뇌 등 현재 능력치예요. 활동을 실행하면 보상으로 능력치가 오르고 인연 조건에 영향을 줘요.',g('roomStats')],
- ['잔액과 등록 목록','지금 가진 돈과 등록해 둔 활동을 봐요. 등록한 활동은 실행 전까지 취소할 수 있어요.',g('schedulePanel')],
+ ['스탯','오른쪽 바가 현재 능력치예요. 바를 누르면 설명이 나와요.',g('statOverlay')],
+ ['잔액','지금 가진 돈이에요. 재력이 높으면 달마다 수입이 들어와요.',g('goldPill')||g('apPill')],
  ['내 서랍','배경음악을 켜거나 끄고 음량을 조절하는 곳이에요.',g('muteBtn')],
  ['스케줄 등록','취미나 알바에서 원하는 활동을 고르면 스케줄에 등록돼요. 인연을 활성화하면 새 메뉴가 열려요.',buttons.hobby],
  ['스케줄 실행','등록한 활동을 차례대로 실행하고 보상을 받아요. 모두 끝나면 잔여 금액을 보고 쉴 곳을 고릅니다.',run]];
@@ -445,7 +445,7 @@ function startDashboardTour(buttons,run,box,replay=false){
  const finish=()=>{if(fallback&&app)app.inert=wasInert;if(window.removeEventListener){window.removeEventListener('resize',place);window.visualViewport?.removeEventListener('resize',place);window.visualViewport?.removeEventListener('scroll',place);window.removeEventListener('scroll',place,true);}spot.remove();document.body.classList.remove('dashboard-tour-active');G.tourOfferHandled=true;markGuide('dashboard93');markGuide('met');markGuide('alba');if(dialog.close&&dialog.open)dialog.close();dialog.remove();try{window.scrollTo(0,0);}catch(e){}};
  const paint=()=>{const [t,d,node]=steps[index];highlight=node;
  title.textContent=(index+1)+'/'+steps.length+' · '+t;copy.textContent=d;prev.disabled=index===0;next.textContent=index===steps.length-1?'안내 완료':'다음';
- if(t==='스탯'&&g('roomStats'))g('roomStats').open=true;if(node&&node.scrollIntoView)node.scrollIntoView({block:'center',behavior:'instant'});place();};
+ if(node&&node.scrollIntoView)node.scrollIntoView({block:'center',behavior:'instant'});place();};
  prev.onclick=()=>{if(index>0){index--;paint();}};next.onclick=()=>{if(index===steps.length-1)finish();else{index++;paint();}};skip.onclick=finish;
  dialog.addEventListener('cancel',e=>{e.preventDefault();finish();});document.body.appendChild(dialog);document.body.classList.add('dashboard-tour-active');
  try{if(!dialog.showModal)throw Error('dialog unsupported');dialog.showModal();}catch(e){fallback=true;if(app){wasInert=app.inert;app.inert=true;}dialog.setAttribute('open','');}if(window.addEventListener){window.addEventListener('resize',place);window.visualViewport?.addEventListener('resize',place);window.visualViewport?.addEventListener('scroll',place);window.addEventListener('scroll',place,true);}paint();if(next.focus)next.focus({preventScroll:true});return true;

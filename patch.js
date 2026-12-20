@@ -20,10 +20,3 @@
  swap();
 })();
 
-/* 튜토리얼 팝업 끄기 */
-(function(){
- try{localStorage.setItem('it_tour_done','1');}catch(e){}
- window.startDashboardTour=function(){return true;};
- window.showRetryTourOffer=function(){return true;};
- window.scheduleGuide=function(){};
-})();
