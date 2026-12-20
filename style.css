@@ -450,3 +450,7 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
 #choices .btn:disabled{opacity:.55;filter:grayscale(.7)}
 #choices .btn .bi svg{width:36px;height:36px}
 .room-stage img,.vn img{object-fit:cover}
+
+/* 실행 버튼 고정 해제, 아이콘 버튼 크기 정리 */
+#choices .btn.main{position:static!important;min-height:58px}
+#choices .btn{min-height:96px}
