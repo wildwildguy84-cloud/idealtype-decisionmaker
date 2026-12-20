@@ -20,3 +20,11 @@
  swap();
 })();
 
+
+/* 오프닝 스킵 버튼 */
+(function(){
+ var wrap=document.getElementById('opening914');if(!wrap)return;
+ var b=document.createElement('button');b.id='openingSkip';b.type='button';b.textContent='SKIP ›';
+ b.onclick=function(){if(typeof beginDream914==='function')beginDream914();};
+ wrap.appendChild(b);
+})();
