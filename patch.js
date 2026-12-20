@@ -28,3 +28,7 @@
  b.onclick=function(){if(typeof beginDream914==='function')beginDream914();};
  wrap.appendChild(b);
 })();
+
+/* 소리 버튼 구석으로 */
+(function(){var a=document.getElementById('openingAudio'),w=document.getElementById('opening914');
+ if(a&&w){w.appendChild(a);a.style.cssText='position:absolute;top:14px;left:14px;z-index:4;background:rgba(30,39,72,.5);color:#FFF4D6;border:1px solid rgba(255,244,214,.55);border-radius:999px;padding:7px 14px;font-size:13px;backdrop-filter:blur(4px)';}})();
