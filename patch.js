@@ -53,5 +53,17 @@
 /* 배경음악 제거 */
 (function(){document.querySelectorAll('audio').forEach(function(a){a.pause();a.removeAttribute('src');a.load();});
  window.playBgm=function(){};window.setBgm=function(){};window.toggleBgm=function(){};
- var m=document.getElementById('muteBtn');if(m)m.style.display='none';})();
+ })();
 (function(){var a=document.getElementById('openingAudio');if(a)a.style.display='none';})();
+/* 배경음악·스피커 제거 (수정본) */
+(function(){
+  try{ bgmMuted=true; }catch(e){}
+  try{ if(typeof bgmEls!=='undefined') bgmEls.forEach(function(a){ if(a){a.pause(); a.removeAttribute('src');} }); }catch(e){}
+  window.playBGM=function(){};
+  window.toggleMute=function(){};
+  window.setVol=function(){};
+  var a=document.getElementById('openingAudio'); if(a) a.style.display='none';
+  var m2=document.getElementById('muteBtn2');
+  if(m2 && m2.parentElement) m2.parentElement.style.display='none';
+  /* muteBtn은 내 서랍(🧺) 버튼이라 숨기지 않음 */
+})();
