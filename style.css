@@ -501,3 +501,4 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
 
 .opening-frame{height:auto!important;aspect-ratio:36/35!important}
 .opening-frame video{width:100%!important;height:100%!important;object-fit:cover!important}
+.opening-frame{aspect-ratio:72/53!important}
