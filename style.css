@@ -496,3 +496,5 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
 .opening-actions{position:static!important;margin:14px 16px 0!important}
 .opening-frame{aspect-ratio:auto!important;height:calc(100dvh - 210px)!important;min-height:420px}
 .opening-frame video{width:100%!important;height:100%!important;object-fit:cover}
+.opening-frame{background:linear-gradient(180deg,#F7E8C8,#EAD9B8)!important;display:flex;align-items:center}
+.opening-frame video{object-fit:contain!important;height:auto!important}
