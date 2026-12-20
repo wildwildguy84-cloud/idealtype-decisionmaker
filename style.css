@@ -498,3 +498,6 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
 .opening-frame video{width:100%!important;height:100%!important;object-fit:cover}
 .opening-frame{background:linear-gradient(180deg,#F7E8C8,#EAD9B8)!important;display:flex;align-items:center}
 .opening-frame video{object-fit:contain!important;height:auto!important}
+
+.opening-frame{height:auto!important;aspect-ratio:36/35!important}
+.opening-frame video{width:100%!important;height:100%!important;object-fit:cover!important}

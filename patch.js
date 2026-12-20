@@ -42,3 +42,10 @@
   var v=document.getElementById('openingVideo');
   a.innerHTML=(v&&!v.muted)?on:muted;},50);});
 })();
+
+/* 오프닝 자막 (영상 밖) */
+(function(){var w=document.getElementById('opening914');if(!w||document.getElementById('openingCaption'))return;
+ var c=document.createElement('div');c.id='openingCaption';
+ c.textContent='“당신의 꿈에 왔어요. 과거로 돌아가 새로운 인연을 시작하세요.”';
+ c.style.cssText='margin:12px 20px 0;padding:12px 16px;border:1.5px solid #C9A25E;border-radius:14px;background:#FFFDF4;color:#4A3F2A;font-family:Gowun Batang,serif;text-align:center;font-size:15px';
+ var a=w.querySelector('.opening-actions');w.insertBefore(c,a);})();
