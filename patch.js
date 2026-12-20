@@ -24,7 +24,7 @@
 /* 오프닝 스킵 버튼 */
 (function(){
  var wrap=document.getElementById('opening914');if(!wrap)return;
- var b=document.createElement('button');b.id='openingSkip';b.type='button';b.textContent='SKIP ›';
+ if(document.getElementById('openingSkip'))return;var b=document.createElement('button');b.id='openingSkip';b.type='button';b.textContent='SKIP ›';
  b.onclick=function(){if(typeof beginDream914==='function')beginDream914();};
  wrap.appendChild(b);
 })();
@@ -32,3 +32,13 @@
 /* 소리 버튼 구석으로 */
 (function(){var a=document.getElementById('openingAudio'),w=document.getElementById('opening914');
  if(a&&w){w.appendChild(a);a.style.cssText='position:absolute;top:14px;left:14px;z-index:4;background:rgba(30,39,72,.5);color:#FFF4D6;border:1px solid rgba(255,244,214,.55);border-radius:999px;padding:7px 14px;font-size:13px;backdrop-filter:blur(4px)';}})();
+
+/* 소리 버튼 스피커 아이콘 (처음 음소거) */
+(function(){var a=document.getElementById('openingAudio');if(!a)return;
+ var muted='<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#FFF4D6"/><line x1="16" y1="9" x2="21" y2="15" stroke="#FFF4D6" stroke-width="2"/><line x1="21" y1="9" x2="16" y2="15" stroke="#FFF4D6" stroke-width="2"/></svg>';
+ var on='<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#FFF4D6"/><path d="M16 8a5 5 0 0 1 0 8M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="#FFF4D6" stroke-width="2"/></svg>';
+ a.innerHTML=muted;a.setAttribute('aria-label','소리 켜기');
+ a.addEventListener('click',function(){setTimeout(function(){
+  var v=document.getElementById('openingVideo');
+  a.innerHTML=(v&&!v.muted)?on:muted;},50);});
+})();

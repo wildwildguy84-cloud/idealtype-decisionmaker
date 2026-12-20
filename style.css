@@ -468,3 +468,6 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
 .opening-actions{bottom:14px}
 #openingAudio{position:absolute;top:-560px;left:14px}
 @media (max-width:600px){#openingAudio{top:auto;bottom:calc(100% + 8px)}}
+
+.opening-actions{bottom:11%!important}
+#openingAudio{width:42px;height:42px;border-radius:50%!important;padding:0!important;display:flex;align-items:center;justify-content:center}
