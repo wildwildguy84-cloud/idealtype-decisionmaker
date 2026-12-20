@@ -494,3 +494,5 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
 #opening914{margin:0 -16px}
 .opening-frame{border-radius:0!important;border-left:0!important;border-right:0!important}
 .opening-actions{position:static!important;margin:14px 16px 0!important}
+.opening-frame{aspect-ratio:auto!important;height:calc(100dvh - 210px)!important;min-height:420px}
+.opening-frame video{width:100%!important;height:100%!important;object-fit:cover}
