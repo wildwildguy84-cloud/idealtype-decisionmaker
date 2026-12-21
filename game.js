@@ -239,15 +239,15 @@ function edu(){const box=document.getElementById('choices');box.innerHTML='';
 function club(){const box=document.getElementById('choices');box.innerHTML='';
  if(G.club){document.getElementById('story').textContent='이미 '+(CLUBN[G.club]||G.club)+' 소속이다. 활동을 이어가며 유대를 깊게 한다.';}
  else document.getElementById('story').textContent='【동아리】 어디에 몸을 담아볼까? 동료들이 곧 인연이 되기도 한다.';
- const opts=[['band','🎸 밴드동아리','무대 위 자유로운 사람들'],['book','📚 독서모임','조용한 대화가 오가는 방'],['code','💻 코딩스터디','논리와 성장의 공간']];
- opts.forEach(([k,t])=>{const b=document.createElement('button');b.className='btn';b.textContent=t+(G.club===k?' · 활동 이어가기':' · 가입');
+ const opts=[['band','🎸 밴드동아리','화술+2 · -10만원'],['book','📚 독서모임','교양+2 · -10만원'],['code','💻 코딩스터디','두뇌+2 · -10만원']];
+ opts.forEach(([k,t,info])=>{const b=document.createElement('button');b.className='btn';b.innerHTML=t+'<br><span style="font-size:12px;font-weight:400">'+info+'</span>';
   const clubFx={band:{c:2},book:{h:2},code:{b:2}}[k]||{c:1};/* v8.0: 동아리 활동 시 연관 기본 스탯 +2 */
   b.onclick=()=>{G.club=k;addPlan({cost:10,fx:clubFx,label:t,place:k});};box.appendChild(b);});
  backBtn(box);}
 function alba(){const box=document.getElementById('choices');box.innerHTML='';
  document.getElementById('story').textContent='【알바】 돈을 벌어 스펙에 투자한다. 일터에서 인연이 생기기도 한다.';
- const opts=[['quick','🧹 단기 알바(청소)','+10만원 · 체력+1 · 조건 없음'],['store','🏪 편의점 알바','+40만원 · 재력+2 · 밤의 단골들'],['tut','📖 과외','+70만원 · 두뇌+2 · 두뇌 3 이상'],['model','⭐ 모델 일','+100만원 · 외모+2 · 외모 5 이상']];
- opts.forEach(([k,a,b2])=>{const b=document.createElement('button');b.className='btn';b.innerHTML=a+'<small>'+b2+'</small>';/* v6.3: 설명문이 undefined로 나오던 버그 수정 */
+ const opts=[['quick','🧹 단기 알바(청소)','+10만원 · 체력+1'],['store','🏪 편의점 알바','+40만원 · 재력+2'],['tut','📖 과외','+70만원 · 두뇌+2 · 두뇌 3↑'],['model','⭐ 모델 일','+100만원 · 외모+2 · 외모 5↑']];
+ opts.forEach(([k,a,b2])=>{const b=document.createElement('button');b.className='btn';b.innerHTML=a+'<br><span style="font-size:12px;font-weight:400">'+b2+'</span>';
   b.onclick=()=>{if(k==='tut'&&G.stats.b<3){alert('두뇌 3점 이상 필요합니다.');return;}if(k==='model'&&G.stats.e<5){alert('외모 5점 이상 필요합니다.');return;}
    addPlan({earn:{quick:10,store:40,tut:70,model:100}[k],fx:{quick:{f:1},store:{s:2},tut:{b:2},model:{e:2}}[k],label:a,place:k==='quick'?null:k});};box.appendChild(b);});
  backBtn(box);}
@@ -448,7 +448,7 @@ function startDashboardTour(buttons,run,box,replay=false){
  if(node&&index>0&&node.scrollIntoView)node.scrollIntoView({block:'center',behavior:'instant'});place();requestAnimationFrame(()=>{place();requestAnimationFrame(place);});};
  prev.onclick=()=>{if(index>0){index--;paint();}};next.onclick=()=>{if(index===steps.length-1)finish();else{index++;paint();}};skip.onclick=finish;
  dialog.addEventListener('cancel',e=>{e.preventDefault();finish();});document.body.appendChild(dialog);document.body.classList.add('dashboard-tour-active');
- try{if(!dialog.showModal)throw Error('dialog unsupported');dialog.showModal();}catch(e){fallback=true;if(app){wasInert=app.inert;app.inert=true;}dialog.setAttribute('open','');}if(window.addEventListener){window.addEventListener('resize',place);window.visualViewport?.addEventListener('resize',place);window.visualViewport?.addEventListener('scroll',place);window.addEventListener('scroll',place,true);}paint();if(next.focus)next.focus({preventScroll:true});return true;
+ try{if(!dialog.showModal)throw Error('dialog unsupported');dialog.showModal();}catch(e){fallback=true;if(app){wasInert=app.inert;app.inert=true;}dialog.setAttribute('open','');}if(window.addEventListener){window.addEventListener('resize',place);window.visualViewport?.addEventListener('resize',place);window.visualViewport?.addEventListener('scroll',place);window.addEventListener('scroll',place,true);}paint();const _pi=setInterval(place,120);setTimeout(()=>clearInterval(_pi),60000);if(next.focus)next.focus({preventScroll:true});return true;
 }
 function scheduleGuide(buttons,run,box){
  let key,subject,title,copy;

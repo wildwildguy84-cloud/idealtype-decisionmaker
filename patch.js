@@ -10,6 +10,7 @@
  function swap(){
   document.querySelectorAll('#choices .btn').forEach(function(b){
    var t=b.textContent;
+   if(!t.includes('등록')&&!t.includes('상점'))return;/* 메인 메뉴 버튼에만 아이콘, 하위 활동 버튼엔 넣지 않음 */
    for(var k in ICONS){if(t.includes(k)&&!b.dataset.svg){b.dataset.svg='1';
     var bi=b.querySelector('.bi');if(bi)bi.innerHTML=ICONS[k];
     else b.insertAdjacentHTML('afterbegin','<span class="bi">'+ICONS[k]+'</span>');
