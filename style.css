@@ -525,3 +525,4 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
 .room-stage img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center 12%!important}
 /* 만남 화면(.vn)도 같은 dvh 문제라 함께 고정 */
 .vn{max-height:48svh!important;width:min(100%,calc(48svh*0.8))!important}
+#choices .btn small{display:none!important}
