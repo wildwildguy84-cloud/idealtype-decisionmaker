@@ -231,7 +231,7 @@ function yearScreen(){const y=G.year;if(y===5&&!G.briefingDone){showYearFiveBrie
 }
 function edu(){const box=document.getElementById('choices');box.innerHTML='';
  document.getElementById('story').textContent='【학원 등록】 무엇을 배워볼까? 7년 후의 나를 위해.';
- [['c','화술 — 말 한마디로 분위기를 바꾼다'],['h','교양 — 책과 전시로 시야를 넓힌다'],['i','직관 — 트렌드를 읽는 감각을 기른다'],['f','체력 — 지치지 않는 몸을 만든다'],['b','두뇌 — 논리와 공부로 머리를 단련한다']].forEach(([k,t])=>{
+ [['c','스피치 학원'],['h','독서·전시'],['i','트렌드 분석'],['f','헬스장 PT'],['b','인강·스터디']].forEach(([k,t])=>{
   const n=3;/* v8.0: 유료 교육(30만원)은 전 항목 +3 */
   const b=document.createElement('button');b.className='btn';b.textContent=t+' ('+STATN[k]+' +'+n+')';
   b.onclick=()=>addPlan({cost:30,fx:{[k]:n},label:t});box.appendChild(b);});
