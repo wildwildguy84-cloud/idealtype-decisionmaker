@@ -575,3 +575,12 @@ html[lang="en"] #s0 .dream-title{font-size:clamp(16px,5.2vw,21px)}
 #s2 #encBadge{max-width:calc(100% - 178px);vertical-align:middle}
 #s2 #poglShopBtn{margin:0 48px 10px 8px}
 html[lang="en"] .guide p,html[lang="en"] .guide h2,html[lang="en"] .guide h3{word-break:normal;overflow-wrap:break-word}
+
+/* === 스케줄 안내 카드 깨짐 수정 (2026-12-22) ===
+   #choices가 3열 격자라 안내 카드(.story)가 첫 칸(좁은 세로 칸)만 차지해
+   글자가 한 줄씩 쌓이고, 안쪽 버튼도 격자용 최소 높이·둥근 모양을 물려받아
+   타원형으로 겹쳐 보였다. 카드는 전체 폭으로, 버튼은 일반 버튼 모양으로 되돌린다. */
+#choices>.story{grid-column:1/-1;margin:0;min-width:0}
+#choices>.story .btn{display:block;width:100%;height:auto!important;min-height:48px!important;padding:12px 16px!important;
+ margin:8px 0 0;border-radius:16px;flex-direction:row;text-align:center;box-sizing:border-box}
+#choices>.story p{margin:8px 0 4px}
