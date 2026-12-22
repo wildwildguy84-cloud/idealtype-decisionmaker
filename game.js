@@ -174,25 +174,25 @@ __L('중반전. 스펙이 쌓이기 시작하면 세상이 조금씩 넓어진�
 __L('무덤덤하게 지나가던 어느 날, 누군가 내게 먼저 말을 걸어온다.'),
 __L('7년차 마지막 해. 돌아보면 아쉬움, 앞을 보면 떨림. 마지막 선택을 해보자.')];
 
+/* 초반 이탈 개선: 천사 질문 5개→3개, 짧게. 스탯 총량 10점 유지(+4/+3/+3) */
 const DREAM_QUESTIONS=[
- [__L('새 학기를 앞두고 빈 주말이 생겼어. 뭘 할래?'), [['s',__L('작은 중고 장터를 열어 용돈을 모은다.')],['e',__L('옷장을 열고 내게 어울리는 첫날 옷을 고른다.')],['b',__L('관심 있던 수업의 책을 미리 읽어본다.')]]],
- [__L('친구들과 축제 부스를 맡게 됐어. 네가 맡고 싶은 일은?'), [['b',__L('복잡한 동선과 운영 방식을 정리한다.')],['s',__L('재료비를 계산하고 수익이 남는 가격을 정한다.')],['e',__L('부스의 색과 의상을 골라 눈길을 끈다.')]]],
- [__L('낯선 동네에 혼자 도착했어. 어디가 먼저 눈에 들어와?'), [['e',__L('유리창 너머 나만의 스타일을 찾을 수 있는 편집숍.')],['b',__L('처음 보는 책이 가득한 작은 서점.')],['s',__L('좋은 물건을 싸게 구할 수 있는 골목 시장.')]]],
- [__L('미래의 나에게 딱 한 가지 선물을 보낼 수 있다면?'), [['s',__L('새로운 일을 시작할 때 쓸 비상금.')],['b',__L('몰랐던 세상을 이해하게 해 줄 배움의 기회.')],['e',__L('어디서든 나답게 보이는 자신감.')]]],
- [__L('내일 아침, 사람들이 너를 어떤 사람으로 기억했으면 해?'), [['e',__L('자기만의 분위기가 있는 사람.')],['s',__L('기회를 발견하고 자기 힘으로 길을 만드는 사람.')],['b',__L('어려운 문제 앞에서도 끝까지 답을 찾는 사람.')]]]
+ [__L('갑자기 100만원이 생겼다!'), [['s',__L('일단 저축·투자'),4],['e',__L('옷이랑 머리부터 바꾼다'),4],['b',__L('듣고 싶던 강의를 산다'),4]]],
+ [__L('축제에서 내 자리는?'), [['s',__L('부스 돈 계산 담당'),3],['e',__L('무대 앞 얼굴 담당'),3],['b',__L('기획·동선 담당'),3]]],
+ [__L('7년 뒤 나는?'), [['s',__L('돈 걱정 없는 사람'),3],['e',__L('어딜 가도 눈에 띄는 사람'),3],['b',__L('뭐든 해내는 사람'),3]]]
 ];
 function setGender(g){if(g!=='M'&&g!=='F')return;G.g=g;applyPersistToG();saveProgress(true);TT.send({event_type:'start',question_text:'gender',choice_text:g});}
 function toggleOpeningAudio914(){if(G.dreamStarted)return;const v=document.getElementById('openingVideo');v.muted=!v.muted;document.getElementById('openingAudio').textContent=v.muted?__L('소리 켜기'):__L('소리 끄기');if(v.play){const playback=v.play();if(playback?.catch)playback.catch(()=>{});}}
-function beginDream914(){if(G.dreamStarted)return;const v=document.getElementById('openingVideo');if(v.pause)v.pause();clearProgress();_progressCleared=false;G.dreamStarted=true;G.dreamStep=0;saveProgress(true);playBGM('morning');renderDream();}
+function beginDream914(){if(G.dreamStarted)return;const v=document.getElementById('openingVideo');if(v&&v.pause)v.pause();clearProgress();_progressCleared=false;if(!G.g)setGender(window.__openingGender||'M');G.dreamStarted=true;G.dreamStep=0;saveProgress(true);playBGM('morning');renderDream();}
+function setOpeningGender(g,btn){if(g!=='M'&&g!=='F')return;window.__openingGender=g;document.querySelectorAll('.gender-toggle button').forEach(b=>b.classList.toggle('on',b.dataset.g===g));if(typeof G!=='undefined'&&!G.dreamStarted)setGender(g);}
 function renderDream(){const story=document.getElementById('dreamStory'),box=document.getElementById('dreamChoices');box.innerHTML='';
  const state=G, opening=document.getElementById('opening914'),scene=document.getElementById('dreamQuestionScene');setLandBg('opening914','dream');
  opening.hidden=!!state.dreamStarted;scene.hidden=!state.dreamStarted;
- if(!state.dreamStarted){const video=document.getElementById('openingVideo');video.muted=true;document.getElementById('openingAudio').textContent=__L('소리 켜기');if(video.play){const playback=video.play();if(playback?.catch)playback.catch(()=>{});}return;}
+ if(!state.dreamStarted){const video=document.getElementById('openingVideo');if(video){video.muted=true;if(video.play){const playback=video.play();if(playback?.catch)playback.catch(()=>{});}}return;}
  const i=state.dreamStep;
- if(i<DREAM_QUESTIONS.length){const [q,opts]=DREAM_QUESTIONS[i];story.textContent=(state._lastGain?state._lastGain+' · ':'')+__L('천사의 질문 ')+(i+1)+'/5 · “'+q+'”';for(const [k,label] of opts)dreamButton(label,()=>{if(G!==state||state.dreamStep!==i)return;const v0=state.stats[k]||0;state.stats[k]=v0+2;state._lastGain=deltaTxt(STATN[k],v0,state.stats[k]);state.left-=2;state.dreamStep++;renderDream();});return;}
- const scores=__L('재력 ')+state.stats.s+__L(' · 외모 ')+state.stats.e+__L(' · 지능 ')+state.stats.b;
+ if(i<DREAM_QUESTIONS.length){const [q,opts]=DREAM_QUESTIONS[i];story.textContent=__L('천사의 질문 ')+(i+1)+'/3 · “'+q+'”';for(const [k,label,pts] of opts)dreamButton(label,()=>{if(G!==state||state.dreamStep!==i)return;const v0=state.stats[k]||0;state.stats[k]=v0+pts;state._lastGain=deltaTxt(STATN[k],v0,state.stats[k]);state.left-=pts;state.dreamStep++;saveProgress(true);renderDream();});return;}
+ /* 질문 끝: 눈뜨기 버튼 없이 바로 학교에서 깨어난다 (옛 5문항 저장도 여기서 합류) */
  if(!state.g){story.textContent=__L('“마지막으로, 당신의 성별은?”');for(const [g,label] of [['M',__L('남자')],['F',__L('여자')]])dreamButton(label,()=>{setGender(g);renderDream();});return;}
- story.textContent=(state._lastGain?state._lastGain+' · ':'')+__L('“이제 눈을 떠. 너의 스무 살이 시작될 거야.” · ')+scores;dreamButton(__L('20살의 아침, 눈뜨기'),start);
+ state.left=0;start();
  function dreamButton(label,fn){const b=document.createElement('button');b.type='button';b.className='btn main';b.textContent=label;b.onclick=()=>{if(b.disabled||G!==state)return;b.disabled=true;fn();};box.appendChild(b);}}
 function start(){if(!G.g||G.dreamStep!==DREAM_QUESTIONS.length||G.left!==0||G.dreamAwake)return;G.dreamAwake=true;applyPersistToG();applyPersistFx();saveProgress(true);
  G.startRich=G.stats.s>=7;G.lotto=false;G.gold=G.startRich?200:20;/* v6.3: 재력 7 이상 시작 시 초기 자본 200(기본 20), 아니면 7 달성 시 로또 100골드 */playBGM('morning');if(!G.otDone)orientation();else yearScreen();}
@@ -267,7 +267,6 @@ function yearScreen(){saveProgress(true);const y=G.year;if(y===5&&!G.briefingDon
  renderGauges();renderRight();
  const story=document.getElementById('story');story.textContent='';
  const narrative=document.createElement('p');narrative.className='year-narrative';narrative.textContent='【'+(20+y)+__L('살】 ')+(YEARSTORY[y]||'');story.appendChild(narrative);
- const help=document.createElement('p');help.className='schedule-help';help.textContent=__L('활동을 등록한 뒤 ‘스케줄 실행’을 눌러요. 일반 활동 1개: 4개월 · 행동력 5 소모. 실행이 끝나면 쉴 곳을 골라요.');story.appendChild(help);
  const met=document.getElementById('metButton');met.onclick=()=>showCollection();met.style.outline='';
  const box=document.getElementById('choices');box.innerHTML='';
  const mk=(html,fn)=>{const b=document.createElement('button');b.className='btn';b.innerHTML=html;b.onclick=fn;box.appendChild(b);};
@@ -279,25 +278,25 @@ function yearScreen(){saveProgress(true);const y=G.year;if(y===5&&!G.briefingDon
   hobby:[__L('🎨 취미 등록<small>-10만원 · 취미 스탯 상승 · 인연 이벤트</small>'),hobby],
   shop:[__L('🛍️ 스타일 상점<small>옷·머리·스타일 ')+ITEMS.length+__L('종 + ⚡에너지 드링크 · 즉시 구매</small>'),shop]};
  const menuButtons={};for(const k of ['hobby','alba',...ROUTE.map(([key])=>key)])if(isUnlocked(k)){mk(...MENUS[k]);menuButtons[k]=box.lastElementChild||box.children[box.children.length-1];}
+ box.style.gridTemplateColumns=Object.keys(menuButtons).length<=2?'1fr 1fr':''; /* 첫 화면은 취미/알바 2개만 크게 */
  const next=ROUTE.find(([key])=>!isUnlocked(key));
  const matched=datePool().filter(relationshipMatch);
  if(matched.length){const clear=document.createElement('div');clear.className='story';clear.textContent=__L('✔ 인연 매치 클리어 · ')+matched.map(c=>c.n).join(', ')+__L(' · 이야기는 계속됩니다');box.appendChild(clear);}
- if(next){const b=document.createElement('button');b.className='btn';b.disabled=true;b.innerHTML='<span class="bi">🔒</span>'+next[1];box.appendChild(b);}
  /* QC P2: 등록 목록·순서·예상 비용을 실행 버튼 가까이에 표시 */
  const planBox=document.createElement('div');planBox.className='story';planBox.style.cssText='grid-column:1/-1;text-align:left';
  if(G.plan.length){const tot=G.plan.reduce((a,p)=>a+(p.earn||0)-(p.cost||0),0);
   planBox.innerHTML=__L('<b>📋 등록한 스케줄</b>')+'<br>'+G.plan.map((p,i)=>(i+1)+'. <b>'+p.label.split(' — ')[0].split(' · ')[0]+'</b> <small>'+((p.earn?'+'+p.earn+__L('만원'):'')+(p.cost?'-'+p.cost+__L('만원'):'')+(p.fx?' · '+Object.keys(p.fx).filter(k=>p.fx[k]).map(k=>STATN[k]+(p.fx[k]>0?'+':'')+p.fx[k]).join(' '):'')+(p.dim?__L(' · 반복 체감 적용'):''))+'</small> <span style="cursor:pointer;color:#D4577A;font-weight:700" onclick="cancelPlan('+i+')">'+__L('✕취소')+'</span>').join('<br>')
    +'<br><small>'+__L('예상 잔액 변화 ')+(tot>=0?'+':'')+tot+__L('만원 · 실행 후 잔액 ')+(G.gold+tot)+__L('만원')+'</small>';}
- else planBox.innerHTML=__L('<b>📋 등록한 스케줄</b><br><small>아직 없어요. 활동을 등록하면 순서와 예상 비용이 여기 보여요.</small>');
- box.appendChild(planBox);
+ if(G.plan.length)box.appendChild(planBox);
  const run=document.createElement('button');run.className='btn main';
  run.textContent=__L('▶ 스케줄 실행 (등록 ')+G.plan.length+__L('개)');
  const capacity=document.createElement('small');capacity.style.display='none';
  box.appendChild(capacity);
  run.onclick=()=>{if(run.disabled)return;if(!G.plan.length){window.__poglAlert(__L('먼저 스케줄을 등록하세요.'));return;}run.disabled=true;runPlan(0);};
+ if(!G.plan.length)run.style.display='none';
  box.appendChild(run);
  const replay=document.getElementById('tourReplay');replay.onclick=()=>startDashboardTour(menuButtons,run,box,true);
- if(!startDashboardTour(menuButtons,run,box)&&!showRetryTourOffer(menuButtons,run,box))scheduleGuide(menuButtons,run,box);
+ scheduleGuide(menuButtons,run,box); /* 자동 튜토리얼 제거: ? 버튼으로만 다시 보기 */
 }
 function edu(){const box=document.getElementById('choices');box.innerHTML='';
  document.getElementById('story').textContent=__L('【학원 등록】 무엇을 배워볼까? 7년 후의 나를 위해.');
@@ -453,7 +452,7 @@ const HINTS={soeun:{line:__L('"이번 학기, 늘 같은 자리에서 책 읽던
 const OT_KEYS=['jiyu','jiho'];
 const IDEAL_LINE={s:__L('나는 내일을 차근차근 준비하는 여유 있는 사람이 좋아.'),e:__L('나는 자기한테 어울리는 분위기를 아는 사람이 좋아.'),b:__L('나는 궁금한 게 생기면 답을 끝까지 찾아보는 사람이 좋아.'),c:__L('나는 처음 만난 사람도 편하게 웃게 해주는 사람이 좋아.'),h:__L('나는 책 한 권을 읽고도 오래 이야기할 수 있는 사람이 좋아.'),i:__L('나는 말하지 않아도 분위기의 변화를 먼저 알아채는 사람이 좋아.'),f:__L('나는 같이 오래 걸어도 즐거워하는 사람이 좋아.')};
 const FIRST_IMPRESSION={soeun:'h',chloe:'c',luna:'i',rachel:'h',mia:'i',hayoon:'h',sera:'c',nana:'i',hadi:'i',jiyu:'i',jiho:'i',derek:'c',orion:'i',adam:'h',gangsan:'h',luca:'c',teo:'i',maru:'c',sion:'i',kai:'c'};
-const BASIC_OT={jiyu:__L('안녕, 나는 지유야. 같은 학교라니 반갑다. 잘 지내보자. 새벽 편의점에 오면 내가 먼저 인사할게.'),jiho:__L('안녕, 나는 지호야. 잘 지내보자! 근처 편의점에 자주 들르는데, 마주치면 같이 뭐라도 먹자.')};
+const BASIC_OT={jiyu:__L('저기, 괜찮아? 얼굴이 하얗게 질렸어. 나 지유야, 같은 신입생. OT 강의실은 저쪽이야. 같이 가자.'),jiho:__L('저기, 괜찮아? 멍하니 서 있길래. 나 지호야, 같은 신입생. OT 강의실은 저쪽이야. 같이 가자.')};
 function availableContact(c){return !SPECIAL.has(c.k)||SPECIAL_OK();}
 // Ordinary encounters keep these venues useful without revealing a locked special character.
 const VENUE_BACKUP={gym:{M:{key:'chloe',line:__L('운동을 끝내고 나오는데, 체육관 로비에서 클로이가 다음 공연 안무를 맞추고 있었다.')},F:{key:'derek',line:__L('체육관에서 데릭이 운동 기구를 정리하다가 먼저 인사를 건넸다.')}},festival:{M:{key:'chloe',line:__L('축제 무대 뒤에서 공연 소품을 정리하던 클로이와 마주쳤다.')}}};
@@ -463,10 +462,14 @@ function writeHints(c){const story=document.getElementById('encStory');const hin
  const clue=document.createElement('small');clue.style.display='block';clue.style.marginTop='6px';clue.textContent='“'+IDEAL_LINE[c.pref[0]]+'”'+(FIRST_IMPRESSION[c.k]!==c.pref[0]?__L(' “그리고 ')+IDEAL_LINE[FIRST_IMPRESSION[c.k]].replace(/^나는 /,'').replace(/좋아\.$/,__L('마음이 가.'))+'”':'');story.appendChild(clue);}
 function orientation(step=0){const key=step===0?(G.g==='M'?'jiyu':'jiho'):null;if(!key){G.otDone=true;yearScreen();return;}const c=[...CHARS.F,...CHARS.M].find(x=>x.k===key);
  const romance=datePool().includes(c);show('s2');showVN(c);eventBackdrop('campus',true);
- document.getElementById('encBadge').textContent=__L('🎒 신입생 OT · 첫 인연');
- document.getElementById('encStory').textContent=romance?BASIC_OT[key]:(__L('안녕, 나는 ')+c.n+__L('야. 같은 과 동기네! 수업 시간에 또 보자.'));
- if(romance)writeHints(c);
- const box=document.getElementById('encChoices');box.innerHTML='';const b=document.createElement('button');b.className='btn main';b.textContent=__L('반가워! · 첫 스케줄 정하기');
+ /* 눈떠보니 학교: 천사 질문 직후 갑자기 스무 살 학교에 떨어진 장면.
+    천사의 마지막 말(마지막 밤 복선)이 멀어지며 지유/지호가 말을 건다. */
+ document.getElementById('encBadge').textContent=__L('☀️ 눈떠보니 학교 · 스무 살 첫날');
+ const story=document.getElementById('encStory');story.textContent='';
+ const wake=document.createElement('p');wake.textContent=__L('…어? 여긴 어디지. 분명 어제까지는… 거울 속 얼굴이 스무 살이다. 학교? 진짜로 돌아온 거야?');story.appendChild(wake);
+ const whisper=document.createElement('p');whisper.style.cssText='color:#8A6D3B;font-style:italic';whisper.textContent=__L('멀어지는 목소리 — “마지막 밤에 다시 만나자. 네 선택, 지켜볼게.”');story.appendChild(whisper);
+ const line=document.createElement('p');line.textContent=romance?BASIC_OT[key]:(__L('안녕, 나는 ')+c.n+__L('야. 같은 과 동기네! 수업 시간에 또 보자.'));story.appendChild(line);
+ const box=document.getElementById('encChoices');box.innerHTML='';const b=document.createElement('button');b.className='btn main';b.textContent=__L('따라가기 · 첫날 시작');
  b.onclick=()=>{if(b.disabled)return;b.disabled=true;if(romance)recordMeet(c);orientation(step+1);};box.appendChild(b);}
 function pickHintChar(){const pool=datePool().filter(availableContact);const starter=pool.find(c=>OT_KEYS.includes(c.k));if(starter&&!isUnlocked('edu'))return starter;const fresh=pool.filter(c=>!(G.meets[c.k]||0));const list=fresh.length?fresh:pool;return list[Math.floor(Math.random()*list.length)];}
 function showYearFiveBriefing(){
@@ -544,9 +547,8 @@ function startDashboardTour(buttons,run,box,replay=false){
 }
 function scheduleGuide(buttons,run,box){
  let key,subject,title,copy;
- if(!guideSeen('met')&&Object.keys(G.meets).length){key='met';subject=document.getElementById('metButton');title=__L('첫 만남이 기록됐어요');copy=__L('「만난 인연」은 이번 판에서 만난 사람의 장소, 만남 횟수, 호감도를 보는 곳이에요.');}
- else if(!guideSeen('run')&&G.plan.length){key='run';subject=run;title=__L('등록한 스케줄 실행하기');copy=__L('등록은 계획만 잡아요. 실행을 누르면 등록한 활동을 차례로 하고, 마지막에 쉬는 곳을 골라요.');}
- else{key=Object.keys(buttons).find(k=>!guideSeen(k));if(!key)return;subject=buttons[key];[title,copy]=GUIDE_COPY[key];}
+ if(!guideSeen('run')&&G.plan.length){key='run';subject=run;title=__L('등록한 스케줄 실행하기');copy=__L('등록은 계획만 잡아요. 실행을 누르면 등록한 활동을 차례로 하고, 마지막에 쉬는 곳을 골라요.');}
+ else{key=Object.keys(buttons).find(k=>['edu','club','shop','gym'].includes(k)&&!guideSeen(k));if(!key)return;subject=buttons[key];[title,copy]=GUIDE_COPY[key];} /* 새 메뉴가 열릴 때만 한 줄 안내 */
  if(!subject)return;
  const card=document.createElement('div');card.className='story';card.style.cssText='margin-top:12px;border:2px solid #C9A24B';
  const h=document.createElement('strong');h.textContent='💡 '+title;card.appendChild(h);

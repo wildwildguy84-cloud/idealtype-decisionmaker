@@ -577,11 +577,67 @@
       '복사에 실패했어요. 아래 내용을 직접 복사해 주세요.\n': 'コピーに失敗しました。下の内容を直接コピーしてください。\n'
     }
   };
+
+  var EXTRA4 = {
+ "en": {
+  "20살로 돌아가면, 누구와 이어질까?": "If you went back to 20, who would you end up with?",
+  "20살로 돌아가기": "Go back to age 20",
+  "남자": "Male",
+  "여자": "Female",
+  "성별": "Gender",
+  "“마지막 밤에 다시 만나자. 네 선택, 지켜볼게.”": "“Let’s meet again on the last night. I’ll be watching your choices.”",
+  "갑자기 100만원이 생겼다!": "You suddenly get 1 million won!",
+  "일단 저축·투자": "Save and invest it",
+  "옷이랑 머리부터 바꾼다": "New clothes and hair first",
+  "듣고 싶던 강의를 산다": "Buy that course you wanted",
+  "축제에서 내 자리는?": "At the festival, your role is?",
+  "부스 돈 계산 담당": "Booth money manager",
+  "무대 앞 얼굴 담당": "Face of the stage",
+  "기획·동선 담당": "Planning and flow",
+  "7년 뒤 나는?": "Seven years from now, I am…",
+  "돈 걱정 없는 사람": "Free from money worries",
+  "어딜 가도 눈에 띄는 사람": "Someone who stands out anywhere",
+  "뭐든 해내는 사람": "Someone who gets anything done",
+  "☀️ 눈떠보니 학교 · 스무 살 첫날": "☀️ You wake up at school · Day one at 20",
+  "…어? 여긴 어디지. 분명 어제까지는… 거울 속 얼굴이 스무 살이다. 학교? 진짜로 돌아온 거야?": "…Huh? Where am I? Just yesterday I was… The face in the mirror is twenty. School? Did I really come back?",
+  "멀어지는 목소리 — “마지막 밤에 다시 만나자. 네 선택, 지켜볼게.”": "A fading voice — “Let’s meet again on the last night. I’ll be watching your choices.”",
+  "저기, 괜찮아? 얼굴이 하얗게 질렸어. 나 지유야, 같은 신입생. OT 강의실은 저쪽이야. 같이 가자.": "Hey, are you okay? You look pale. I’m Jiyu, a fellow freshman. The orientation hall is that way. Let’s go together.",
+  "저기, 괜찮아? 멍하니 서 있길래. 나 지호야, 같은 신입생. OT 강의실은 저쪽이야. 같이 가자.": "Hey, are you okay? You were just standing there. I’m Jiho, a fellow freshman. The orientation hall is that way. Let’s go together.",
+  "따라가기 · 첫날 시작": "Follow · Start day one"
+ },
+ "ja": {
+  "20살로 돌아가면, 누구와 이어질까?": "20歳に戻れたら、誰と結ばれる？",
+  "20살로 돌아가기": "20歳に戻る",
+  "남자": "男性",
+  "여자": "女性",
+  "성별": "性別",
+  "“마지막 밤에 다시 만나자. 네 선택, 지켜볼게.”": "「最後の夜にまた会おう。あなたの選択、見守ってるね。」",
+  "갑자기 100만원이 생겼다!": "突然100万ウォンが手に入った！",
+  "일단 저축·투자": "まず貯金・投資",
+  "옷이랑 머리부터 바꾼다": "服と髪を変える",
+  "듣고 싶던 강의를 산다": "聞きたかった講座を買う",
+  "축제에서 내 자리는?": "学園祭で私の担当は？",
+  "부스 돈 계산 담당": "屋台のお金担当",
+  "무대 앞 얼굴 담당": "ステージ前の顔担当",
+  "기획·동선 담당": "企画・動線担当",
+  "7년 뒤 나는?": "7年後の私は？",
+  "돈 걱정 없는 사람": "お金の心配がない人",
+  "어딜 가도 눈에 띄는 사람": "どこでも目立つ人",
+  "뭐든 해내는 사람": "何でもやり遂げる人",
+  "☀️ 눈떠보니 학교 · 스무 살 첫날": "☀️ 目覚めたら学校・20歳の初日",
+  "…어? 여긴 어디지. 분명 어제까지는… 거울 속 얼굴이 스무 살이다. 학교? 진짜로 돌아온 거야?": "…え？ここはどこ。昨日までは確かに…鏡の中の顔は20歳。学校？本当に戻ってきたの？",
+  "멀어지는 목소리 — “마지막 밤에 다시 만나자. 네 선택, 지켜볼게.”": "遠ざかる声——「最後の夜にまた会おう。あなたの選択、見守ってるね。」",
+  "저기, 괜찮아? 얼굴이 하얗게 질렸어. 나 지유야, 같은 신입생. OT 강의실은 저쪽이야. 같이 가자.": "ねえ、大丈夫？顔が真っ青だよ。私はジユ、同じ新入生。OTの教室はあっち。一緒に行こう。",
+  "저기, 괜찮아? 멍하니 서 있길래. 나 지호야, 같은 신입생. OT 강의실은 저쪽이야. 같이 가자.": "ねえ、大丈夫？ぼーっと立ってたから。私はジホ、同じ新入生。OTの教室はあっち。一緒に行こう。",
+  "따라가기 · 첫날 시작": "ついていく・初日スタート"
+ }
+};
   ['en', 'ja'].forEach(function (l) {
     DICT[l] = DICT[l] || {};
     for (var k in EXTRA[l]) DICT[l][k] = EXTRA[l][k];
     for (var k2 in EXTRA2[l]) DICT[l][k2] = EXTRA2[l][k2];
     for (var k3 in EXTRA3[l]) DICT[l][k3] = EXTRA3[l][k3];
+    for (var k4 in EXTRA4[l]) DICT[l][k4] = EXTRA4[l][k4];
   });
   function savedLang() {
     try { var v = window.__poglMem && window.__poglMem.getItem('it_lang'); if (v) return v; } catch (e) {}

@@ -23,14 +23,6 @@
 })();
 
 
-/* 오프닝 스킵 버튼 */
-(function(){
- var wrap=document.getElementById('opening914');if(!wrap)return;
- if(document.getElementById('openingSkip'))return;var b=document.createElement('button');b.id='openingSkip';b.type='button';b.textContent='SKIP ›';
- b.onclick=function(){if(typeof beginDream914==='function')beginDream914();};
- wrap.appendChild(b);
-})();
-
 /* 소리 버튼 구석으로 */
 (function(){var a=document.getElementById('openingAudio'),w=document.getElementById('opening914');
  if(a&&w){w.appendChild(a);a.style.cssText='position:absolute;top:14px;left:14px;z-index:4;background:rgba(30,39,72,.5);color:#FFF4D6;border:1px solid rgba(255,244,214,.55);border-radius:999px;padding:7px 14px;font-size:13px;backdrop-filter:blur(4px)';}})();
@@ -48,7 +40,7 @@
 /* 오프닝 자막 (영상 밖) */
 (function(){var w=document.getElementById('opening914');if(!w||document.getElementById('openingCaption'))return;
  var c=document.createElement('div');c.id='openingCaption';
- c.textContent=__L('“당신의 꿈에 왔어요. 과거로 돌아가 새로운 인연을 시작하세요.”');
+ c.textContent=__L('“마지막 밤에 다시 만나자. 네 선택, 지켜볼게.”');
  c.style.cssText='margin:12px 20px 0;padding:12px 16px;border:1.5px solid #C9A25E;border-radius:14px;background:#FFFDF4;color:#4A3F2A;font-family:Gowun Batang,serif;text-align:center;font-size:15px';
  var a=w.querySelector('.opening-actions');w.insertBefore(c,a);})();
 

@@ -27,7 +27,7 @@
 <!-- AdSense (복희: 승인 후 주석 해제)
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6250048545024645" crossorigin="anonymous"></script>
 -->
-<link rel="stylesheet" href="style.css?v=1798016000">
+<link rel="stylesheet" href="style.css?v=1798022000">
 </head>
 <body>
 <div id="app">
@@ -38,15 +38,15 @@
 
 <!-- 0. 꿈의 프롤로그 -->
 <section class="screen on" id="s0">
- <h1 class="dream-title">20살로 돌아가기 전날 밤</h1>
+ <h1 class="dream-title">20살로 돌아가면, 누구와 이어질까?</h1>
  <div id="opening914">
   <div class="opening-frame"><video id="openingVideo" autoplay muted playsinline loop preload="auto" aria-label="꿈속 천사 오프닝 영상" src="opening-portrait.mp4"></video></div>
-  <div class="opening-actions"><button type="button" class="btn main" id="openingStart" onclick="beginDream914()">START</button><button class="btn ghost" type="button" id="openingAudio" onclick="toggleOpeningAudio914()">소리 켜기</button></div>
+  <div class="opening-actions"><div class="gender-toggle" role="group" aria-label="성별"><button type="button" data-g="M" class="on" onclick="setOpeningGender('M',this)">남자</button><button type="button" data-g="F" onclick="setOpeningGender('F',this)">여자</button></div><button type="button" class="btn main" id="openingStart" onclick="beginDream914()">20살로 돌아가기</button></div>
  </div>
  <div class="dream-stage" id="dreamQuestionScene" hidden>
   <img id="dreamAngel" alt="꿈속에서 손을 내미는 천사" width="1024" height="1365" src="assets/opening/dream-angel.jpg">
   <div class="dream-dialog" aria-label="천사와의 대화">
-   <p id="dreamStory" aria-live="polite">“당신의 꿈에 왔어요. 과거로 돌아가 새로운 인연을 시작하세요.”</p>
+   <p id="dreamStory" aria-live="polite">“마지막 밤에 다시 만나자. 네 선택, 지켜볼게.”</p>
    <div id="dreamChoices"></div>
   </div>
  </div>
@@ -227,13 +227,13 @@
 /* 저장소: localStorage 래퍼 (언어·튜토리얼·보유 카드·천사 선물) */
 window.__poglMem={getItem:function(k){try{return localStorage.getItem(k)}catch(e){return null}},setItem:function(k,v){try{localStorage.setItem(k,String(v))}catch(e){}},removeItem:function(k){try{localStorage.removeItem(k)}catch(e){}}};
 /* 스크립트 로딩 전 클릭해도 오류가 나지 않게 임시 가드 (game.js가 덮어씀) */
-['beginDream914','openDrawer','closeDrawer','toggleOpeningAudio914','openWardrobe','focusSchedule','showCollection','share','toPast','show','yearScreen','toggleMute','setVol'].forEach(function(n){if(typeof window[n]!=='function')window[n]=function(){};});
+['beginDream914','setOpeningGender','openDrawer','closeDrawer','toggleOpeningAudio914','openWardrobe','focusSchedule','showCollection','share','toPast','show','yearScreen','toggleMute','setVol'].forEach(function(n){if(typeof window[n]!=='function')window[n]=function(){};});
 </script>
-<script src="i18n-data.js?v=1798009220"></script>
-<script src="i18n.js?v=1798009220"></script>
-<script src="patch.js?v=1798009220"></script>
+<script src="i18n-data.js?v=1798022000"></script>
+<script src="i18n.js?v=1798022000"></script>
+<script src="patch.js?v=1798022000"></script>
 <script src="secret-data.js?v=1798012000"></script>
-<script src="game.js?v=1798009220"></script>
-<script src="patch.js?v=1798009220"></script>
+<script src="game.js?v=1798022000"></script>
+<script src="patch.js?v=1798022000"></script>
 </body>
 </html>
