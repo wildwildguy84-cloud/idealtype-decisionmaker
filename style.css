@@ -526,3 +526,52 @@ html,body{overscroll-behavior:none;overscroll-behavior-y:none}
 /* 만남 화면(.vn)도 같은 dvh 문제라 함께 고정 */
 .vn{max-height:48svh!important;width:min(100%,calc(48svh*0.8))!important}
 #choices .btn small{display:none!important}
+
+/* 돌아가기 버튼: 전체 폭 남색으로 눈에 띄게 */
+#choices .btn.back-btn{grid-column:1/-1;min-height:52px;flex-direction:row;justify-content:center;align-items:center;background:linear-gradient(180deg,#2A3560,#1E2748);color:#EBD49C;border:2px solid #C9A25E;font-size:16px;letter-spacing:.02em;box-shadow:0 6px 16px rgba(30,39,72,.35)}
+#choices .btn.back-btn:active{transform:scale(.98)}
+/* 활동 버튼: 이름/스탯 두 줄 */
+#choices .btn.act-btn{justify-content:center;gap:6px;padding:12px 4px;word-break:keep-all}
+#choices .act-name{display:block;font-size:15px;font-weight:800;line-height:1.3}
+#choices .act-fx{display:block;font-size:12px;font-weight:600;color:#8A6D3B;line-height:1.35}
+
+/* === i18n (KO/EN/JA) === */
+.lang-select{display:flex;justify-content:center;gap:6px;margin:0 48px 10px}
+.lang-btn{border:1.5px solid var(--line,#E3D5C3);background:rgba(255,253,248,.92);color:#6b5232;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer;line-height:1.2}
+.lang-btn.on{background:#1E2748;color:#EBD49C;border-color:#C9A25E}
+.lang-row{display:flex;align-items:center;gap:10px;margin:10px 0 4px}
+.lang-row .lang-select{margin:0}
+html[lang="en"] body{font-family:'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif}
+html[lang="ja"] body{font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif}
+html[lang="en"] .btn,html[lang="en"] .story,html[lang="en"] .room-actions button{overflow-wrap:break-word;word-break:normal}
+html[lang="en"] #choices .btn.act-btn{word-break:normal}
+html[lang="en"] #choices .btn{font-size:13px;line-height:1.3}
+html[lang="en"] #choices .btn .bi{width:38px!important;height:38px!important}
+html[lang="en"] #s0 .dream-title{font-size:clamp(16px,5.2vw,21px)}
+
+/* EN/JA text profile card (KO keeps the image card) */
+.pbox.ptext{max-width:360px}
+.ptext-art{height:300px;object-fit:cover;object-position:center top}
+.ptext-body{padding:16px 20px 20px;color:var(--navy,#1E2748)}
+.ptext-body h3{margin:0 0 6px;font-size:24px}
+.ptext-body h3 span{font-size:13px;color:#8a6d3b;letter-spacing:1px}
+.ptext-meta{font-size:13px;line-height:1.55;color:#5b5470}
+.ptext-quote{margin:14px 0;padding:12px 14px;border-radius:14px;background:#FBF1DC;font-size:15px;line-height:1.6}
+.ptext-row{margin-top:8px;font-size:13.5px;line-height:1.55}
+
+#s0 .dream-stage img{object-position:center 15%!important}
+
+/* === 오류 개선 (2026-12-22) === */
+/* 만남/내 방 이미지 교체 시 이전 이미지가 잠깐 보이는 현상 방지 */
+.vn img,#roomAvatar{transition:opacity .25s ease}
+.vn{background:linear-gradient(180deg,#3B4470,#1E2748)}
+/* 천사의 선물 버튼: 고정 위치에서 화면 흐름 안으로 (선택지 가림 방지) */
+#poglShopBtn{border:none;border-radius:999px;padding:7px 14px;background:#1E2748;color:#EBD49C;
+ font-weight:700;font-size:13px;box-shadow:0 3px 10px rgba(0,0,0,.22);cursor:pointer;
+ vertical-align:middle;margin:0 0 10px 8px;white-space:nowrap}
+#s1 .room-summary #poglShopBtn{margin:0}
+@media (min-width:700px) and (orientation:landscape){
+ #s2 #poglShopBtn{grid-column:1/-1;grid-row:1;justify-self:end;margin:0 52px 0 0}}
+#s2 #encBadge{max-width:calc(100% - 178px);vertical-align:middle}
+#s2 #poglShopBtn{margin:0 48px 10px 8px}
+html[lang="en"] .guide p,html[lang="en"] .guide h2,html[lang="en"] .guide h3{word-break:normal;overflow-wrap:break-word}

@@ -1,3 +1,4 @@
+/* 웹사이트판: Pogl 개선사항 이식 (언어·사건·오류수정), 유료 상점/코스튬 구매 제외, 무료 선물로 조정 */
 
 /* ===== Supabase 이벤트 수집 (복희: URL/KEY만 넣어주세요) ===== */
 const TT={gid:'idealtype',url:'https://bszikuqbrelwjmwcpkgd.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJzemlrdXFicmVsd2ptd2Nwa2dkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMTc0MDYsImV4cCI6MjExMTg5MzQwNn0.ng1OTlHEHbM9tDNJp3mkXK6qupdC8J3cjzs4gjrTtuA',sid:(window.crypto&&crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),
@@ -5,12 +6,12 @@ send(d){if(!this.url||this.url.startsWith('__'))return;try{fetch(this.url+'/rest
 
 /* ===== BGM 엔진: 상황별 가사 없는 배경음악 4트랙 + 크로스페이드 =====
    (복희: Netlify 배포 시 아래 URL 4개만 호스팅 파일 경로로 교체하면 됩니다) */
-const BGM={morning:'assets/bgm/morning.mp3',shop:'assets/bgm/shop.mp3',reveal:'assets/bgm/reveal.mp3',ending:'assets/bgm/ending.mp3'};
+const BGM={};/* Pogl 패키지에는 BGM 파일을 올리지 않음 (음악 제거 결정) */
 let bgmCurName=null,bgmActive=0,bgmFade=null,bgmMuted=false,lastScreenBGM='morning';
 let bgmVol=0.25;/* v7.5 */
 const bgmEls=(typeof Audio!=='undefined')?[new Audio(),new Audio()]:[];
 bgmEls.forEach(a=>{if(a)a.loop=true;});
-function playBGM(name){lastScreenBGM=name;if(bgmCurName===name)return;bgmCurName=name;
+function playBGM(name){lastScreenBGM=name;return;/* 음악 제거 — 재생하지 않음 */
  if(!bgmEls.length||bgmMuted)return;
  const url=BGM[name];if(!url)return;
  const a=bgmEls[bgmActive],b=bgmEls[1-bgmActive];
@@ -21,92 +22,95 @@ function playBGM(name){lastScreenBGM=name;if(bgmCurName===name)return;bgmCurName
   b.volume=bgmVol*p;a.volume=bgmVol*(1-p);
   if(p>=1){try{a.pause();}catch(e){}bgmActive=1-bgmActive;if(bgmFade)clearInterval(bgmFade);}},50);}
 function toggleMute(){bgmMuted=!bgmMuted;const btn=document.getElementById('muteBtn2');
- if(bgmMuted){bgmEls.forEach(a=>{try{a.pause();}catch(e){}});if(btn)btn.textContent='🔇 소리 끔';}
- else{bgmCurName=null;playBGM(lastScreenBGM);if(btn)btn.textContent='🔊 소리 켬';}}/* v7.5: 음량·음소거는 내서랍으로 */
-function updMonth(){const b=document.getElementById('yearBadge');if(b)b.textContent=(20+G.year)+'살 · '+(G.year+1)+'년차 · '+(G.month||1)+'월';}
-const PLACEN={band:'🎸 밴드동아리',book:'📚 독서모임',code:'💻 코딩스터디',cafe:'☕ 카페',gym:'🏋️ 체육관',store:'🏪 편의점',tut:'📖 과외',model:'⭐ 모델',quick:'🧹 단기알바',home:'🏠 집',fest:'🎪 축제',festival:'🎪 축제',library:'📚 도서관',hometown:'🏠 고향',cafestreet:'☕ 카페거리'};
+ if(bgmMuted){bgmEls.forEach(a=>{try{a.pause();}catch(e){}});if(btn)btn.textContent=__L('🔇 소리 끔');}
+ else{bgmCurName=null;playBGM(lastScreenBGM);if(btn)btn.textContent=__L('🔊 소리 켬');}}/* v7.5: 음량·음소거는 내서랍으로 */
+function updMonth(){const b=document.getElementById('yearBadge');if(b)b.textContent=(20+G.year)+__L('살 · ')+(G.year+1)+__L('년차 · ')+(G.month||1)+__L('월');}
+const PLACEN={band:__L('🎸 밴드동아리'),book:__L('📚 독서모임'),code:__L('💻 코딩스터디'),cafe:__L('☕ 카페'),gym:__L('🏋️ 체육관'),store:__L('🏪 편의점'),tut:__L('📖 과외'),model:__L('⭐ 모델'),quick:__L('🧹 단기알바'),home:__L('🏠 집'),fest:__L('🎪 축제'),festival:__L('🎪 축제'),library:__L('📚 도서관'),hometown:__L('🏠 고향'),cafestreet:__L('☕ 카페거리')};
 function setVol(v){bgmVol=v/100;const a=bgmEls[bgmActive];if(a&&!bgmMuted)a.volume=bgmVol;}
-function getOwned(){try{return JSON.parse(localStorage.getItem('it_owned')||'[]');}catch(e){return [];}}
+function getOwned(){try{return JSON.parse(window.__poglMem.getItem('it_owned')||'[]');}catch(e){return [];}}
 function openDrawer(){const d=document.getElementById('drawer');if(!d)return;d.style.display='block';
- const lb=document.getElementById('muteBtn2');if(lb)lb.textContent=bgmMuted?'🔇 소리 켜기':'🔊 소리 끄기';}
+ const lb=document.getElementById('muteBtn2');if(lb)lb.textContent=bgmMuted?__L('🔇 소리 켜기'):__L('🔊 소리 끄기');}
 function closeDrawer(){const d=document.getElementById('drawer');if(d)d.style.display='none';}
 
 const ILLUST={adam:'assets/illust/adam.webp',chloe:'assets/illust/chloe.webp',derek:'assets/illust/derek.webp',gangsan:'assets/illust/gangsan.webp',hadi:'assets/illust/hadi.webp',hayoon:'assets/illust/hayoon.webp',jiho:'assets/illust/jiho.webp',jiyu:'assets/illust/jiyu.webp',kai:'assets/illust/kai.webp',luca:'assets/illust/luca.webp',luna:'assets/illust/luna.webp',maru:'assets/illust/maru.webp',mia:'assets/illust/mia.webp',nana:'assets/illust/nana.webp',orion:'assets/illust/orion.webp',rachel:'assets/illust/rachel.webp',sera:'assets/illust/sera.webp',sion:'assets/illust/sion.webp',soeun:'assets/illust/soeun.webp',teo:'assets/illust/teo.webp'};
 
 ILLUST.kangsan=ILLUST.gangsan;ILLUST.theo=ILLUST.teo;/* v6.3: 캐릭터키(gangsan/teo)와 일러스트키(kangsan/theo) 불일치 보정 */
-const STATN={s:'재력',e:'외모',b:'두뇌',c:'화술',h:'교양',i:'직관',f:'체력'};
-const CLUBN={band:'🎸 밴드동아리',book:'📚 독서모임',code:'💻 코딩스터디'};
+const STATN={s:__L('재력'),e:__L('외모'),b:__L('두뇌'),c:__L('화술'),h:__L('교양'),i:__L('직관'),f:__L('체력')};
+const CLUBN={band:__L('🎸 밴드동아리'),book:__L('📚 독서모임'),code:__L('💻 코딩스터디')};
+/* 변화량 표시: "호감도 12 → 14 (+2)" */
+function deltaTxt(label,before,after){const d=after-before;return label+' '+before+' → '+after+' ('+(d>=0?'+':'')+d+')';}
+function bondDeltaTxt(c,before,after){return c.n+' '+deltaTxt(__L('호감도'),before,after);}
 
 /* 군 복무 시스템 (남성) — 복무기간은 실제 기준(육군·해병 18개월, 해군 20개월, 공군 21개월)
    휴가 현실화: 육군·해병은 훈련소 수료 휴가 없음, 해군·공군은 기초훈련 후 5일,
    1년차 일병 정기휴가 8일 / 2년차 상병 진급휴가 5일 + 정기 5일 = 10일 */
 const MILS={
-army:{n:'육군',m:'18개월',l1:8,l2:10,y1:'부대 배치 후 군 생활 1년차. 훈련소 수료 휴가는 없지만, 일병 여름 정기휴가 8일이 잡혔다.',y2:'상병 진급. 진급휴가 5일에 정기 5일이 더해져 10일의 휴가가 생겼다. 만기 출투입도 머지않았다.'},
-marine:{n:'해병대',m:'18개월',l1:8,l2:10,y1:'박지훈련 완료 후 군 생활 1년차. 해병의 여름 정기휴가 8일이 잡혔다.',y2:'상병 진급. 진급휴가 5일 + 정기 5일 = 10일. 만기 출투입이 눈앞이다.'},
-navy:{n:'해군',m:'20개월',l1:8,l2:10,y1:'기초군사훈련 수료 후 5일 휴가를 다녀왔다. 1년차 여름엔 정기휴가 8일도 있다.',y2:'상병 진급 휴가 5일 + 정기 5일 = 10일. 승선 일정 사이에 나오는 소중한 휴가다.'},
-air:{n:'공군',m:'21개월',l1:8,l2:10,y1:'기초군사훈련 수료 후 5일 휴가를 다녀왔다. 1년차 여름엔 정기휴가 8일도 있다.',y2:'상병 진급 휴가 5일 + 정기 5일 = 10일. 비행장 일과 사이에 나오는 휴가다.'}};
+army:{n:__L('육군'),m:__L('18개월'),l1:8,l2:10,y1:__L('부대 배치 후 군 생활 1년차. 훈련소 수료 휴가는 없지만, 일병 여름 정기휴가 8일이 잡혔다.'),y2:__L('상병 진급. 진급휴가 5일에 정기 5일이 더해져 10일의 휴가가 생겼다. 만기 출투입도 머지않았다.')},
+marine:{n:__L('해병대'),m:__L('18개월'),l1:8,l2:10,y1:__L('박지훈련 완료 후 군 생활 1년차. 해병의 여름 정기휴가 8일이 잡혔다.'),y2:__L('상병 진급. 진급휴가 5일 + 정기 5일 = 10일. 만기 출투입이 눈앞이다.')},
+navy:{n:__L('해군'),m:__L('20개월'),l1:8,l2:10,y1:__L('기초군사훈련 수료 후 5일 휴가를 다녀왔다. 1년차 여름엔 정기휴가 8일도 있다.'),y2:__L('상병 진급 휴가 5일 + 정기 5일 = 10일. 승선 일정 사이에 나오는 소중한 휴가다.')},
+air:{n:__L('공군'),m:__L('21개월'),l1:8,l2:10,y1:__L('기초군사훈련 수료 후 5일 휴가를 다녀왔다. 1년차 여름엔 정기휴가 8일도 있다.'),y2:__L('상병 진급 휴가 5일 + 정기 5일 = 10일. 비행장 일과 사이에 나오는 휴가다.')}};
 
 /* 휴가 목적지 × 만나는 캐릭터 (이성 전용: F 플레이어→남성 캐릭, M 플레이어→여성 캐릭) */
 const VACMAP={hong:{F:'derek',M:'chloe'},gang:{F:'orion',M:'luna'},home:{F:'jiho',M:'soeun'},book:{F:'adam',M:'rachel'},festival:{F:'sion',M:'hadi'},library:{F:'gangsan',M:'hayoon'}};
 
 /* 스타일 상점 아이템 12종 (옷·머리·스타일) — 구매 시 스탯 영구 상승 + 일러스트 슬롯 연결 */
 const ITEMS=[
-{id:'suit',n:'맞춤 정장',cat:'옷',cost:60,fx:{c:1,e:1},art:'🤵'},
-{id:'hoodie',n:'오버핏 후디',cat:'옷',cost:25,fx:{f:1},art:'🧥'},
-{id:'dress',n:'플로럴 원피스',cat:'옷',cost:50,fx:{e:2},art:'👗'},
-{id:'tux',n:'초타 턱시도',cat:'옷',cost:120,fx:{e:1,c:1,s:1},art:'🕴️'},
-{id:'bangs',n:'앞머리 내리기',cat:'머리',cost:30,fx:{e:1},art:'💇'},
-{id:'perm',n:'볼륨 펌',cat:'머리',cost:45,fx:{e:1,c:1},art:'💇‍♂️'},
-{id:'short',n:'두툼 숏컷',cat:'머리',cost:35,fx:{i:1,e:1},art:'✂️'},
-{id:'glasses',n:'빈티지 안경',cat:'스타일',cost:40,fx:{b:1,h:1},art:'👓'},
-{id:'watch',n:'클래식 시계',cat:'스타일',cost:90,fx:{s:1,e:1},art:'⌚'},
-{id:'sneakers',n:'한정판 스니커즈',cat:'스타일',cost:70,fx:{f:1,e:1},art:'👟'},
-{id:'perfume',n:'시그니처 향수',cat:'스타일',cost:55,fx:{c:2},art:'🧴'},
-{id:'gymfit',n:'트레이닝복 세트',cat:'스타일',cost:30,fx:{f:2},art:'🎽'}];
+{id:'suit',n:__L('맞춤 정장'),cat:__L('옷'),cost:60,fx:{c:1,e:1},art:'🤵'},
+{id:'hoodie',n:__L('오버핏 후디'),cat:__L('옷'),cost:25,fx:{f:1},art:'🧥'},
+{id:'dress',n:__L('플로럴 원피스'),cat:__L('옷'),cost:50,fx:{e:2},art:'👗'},
+{id:'tux',n:__L('초타 턱시도'),cat:__L('옷'),cost:120,fx:{e:1,c:1,s:1},art:'🕴️'},
+{id:'bangs',n:__L('앞머리 내리기'),cat:__L('머리'),cost:30,fx:{e:1},art:'💇'},
+{id:'perm',n:__L('볼륨 펌'),cat:__L('머리'),cost:45,fx:{e:1,c:1},art:'💇‍♂️'},
+{id:'short',n:__L('두툼 숏컷'),cat:__L('머리'),cost:35,fx:{i:1,e:1},art:'✂️'},
+{id:'glasses',n:__L('빈티지 안경'),cat:__L('스타일'),cost:40,fx:{b:1,h:1},art:'👓'},
+{id:'watch',n:__L('클래식 시계'),cat:__L('스타일'),cost:90,fx:{s:1,e:1},art:'⌚'},
+{id:'sneakers',n:__L('한정판 스니커즈'),cat:__L('스타일'),cost:70,fx:{f:1,e:1},art:'👟'},
+{id:'perfume',n:__L('시그니처 향수'),cat:__L('스타일'),cost:55,fx:{c:2},art:'🧴'},
+{id:'gymfit',n:__L('트레이닝복 세트'),cat:__L('스타일'),cost:30,fx:{f:2},art:'🎽'}];
 
 /* 인연 캐릭터: place=만나는 장소, cond=내 스탯에서 관심 조건 */
 /* v6.3: cond=만남 조건(특수스탯 화술c·교양h·직관i), pref=호감 조건[선호스탯 외모e·재력s·두뇌b, 기준치] → 데이트 성공·엔딩 연인 후보 */
 const CHARS={
-F:[{k:'soeun',n:'소은',r:'인간(동양)',mbti:'ENFJ',age:20,job:'국문과 · 작가 지망',art:'🌸',place:'book',
-    q:'따뜻한 뇌섹남이 좋아! 옆에 있으면 마음이 편안해지는 사람.',cond:s=>s.h>=3,pref:['b',4]},
-   {k:'chloe',n:'클로이',r:'인간(서구)',mbti:'ESFP',age:21,job:'연극영화과 · 감성 텃밭',art:'🌻',place:'band',
-    q:'나는 시원시원하게 웃는 사람이 좋더라! 함께 있으면 하루가 짧아.',cond:s=>s.c>=3,pref:['e',3]},
-   {k:'luna',n:'루나',r:'외계인(엘프계)',mbti:'INFP',age:19,job:'우주 유학생 · 밤하늘 수집가',art:'🌌',place:'gym',
-    q:'스펙보다 눈빛이 좋은 사람이 좋아~ 포근한 사람.',cond:s=>s.i>=3,pref:['e',4]},
-   {k:'rachel',n:'레이첼',r:'인조인간(안드로이드)',mbti:'INTJ',age:22,job:'정보과 · 시스템 설계 인재',art:'🤖',place:'code',
-    q:'지적이고 차분한 사람이 내 이상형이야. 논리 없는 대화는 거부한다.',cond:s=>s.h>=4,pref:['b',5]},
-   {k:'mia',n:'미아',r:'인조인간(바리스타 모델)',mbti:'ISFP',age:20,job:'카페 알바 로봇 · 라떼 아트 1등',art:'☕',place:'cafe',
-    q:'손님들의 하루를 지켜보는 게 취미예요. 여유 있는 사람이 좋아.',cond:s=>s.i>=2,pref:['s',3]},
-   {k:'hayoon',n:'하윤',r:'인간(동양)',mbti:'ISTJ',age:21,job:'사학과 · 큐레이터 지망',art:'🏺',place:'library',
-    q:'기록을 남기는 사람이 좋아요. 시간을 견디는 것만큼 멋진 일은 없죠.',cond:s=>s.h>=4,pref:['b',4]},
-   {k:'sera',n:'세라',r:'인간(서구)',mbti:'ENTP',age:22,job:'경영학과 · 마케팅 신동',art:'📈',place:'tut',
-    q:'같이 커서 성장할 사람이 좋아. 재능은 부려먹어야 맛있지!',cond:s=>s.c>=4,pref:['b',4]},
-   {k:'nana',n:'나나',r:'인간',mbti:'ESFJ',age:19,job:'미디어커뮤니케이션과 · 콘텐츠 크리에이터',art:'📸',place:'model',
-    q:'빛나는 사람이 좋아~ 일상의 재미를 콘텐츠로 만드는 트렌드 메이커!',cond:s=>s.i>=4,pref:['e',5]},
-   {k:'hadi',n:'하디',r:'외계인(수성계)',mbti:'ISTP',age:23,job:'우주선 정비사 · 페스티벌 스태프',art:'🔧',place:'festival',
-    q:'말보다 손이 먼저 가는 사람이 좋아. 부러지면 고쳐줄게.',cond:s=>s.i>=3,pref:['s',3]},
-   {k:'jiyu',n:'지유',r:'인간(동양)',mbti:'INFP',age:20,job:'심리학과 · 밤샘 상담러',art:'🌙',place:'store',
-    q:'말 안 해도 알아채는 사람이 좋아. 새벽편의점이 내 소울푸드야.',cond:s=>s.i>=4,pref:['b',3]}],
-M:[{k:'jiho',n:'지호',r:'인간(동양)',mbti:'ISFJ',age:20,job:'경영학과 · 택스 완주형',art:'🌿',place:'store',
-    q:'세심하게 챙겨주는 사람이 좋아. 밥 같이 먹어주는 것만으로 큰 행운이야.',cond:s=>s.i>=3,pref:['s',3]},
-   {k:'derek',n:'데릭',r:'인간(서구)',mbti:'ESTP',age:21,job:'체육과 · 잘생긴 테토남',art:'🔥',place:'band',
-    q:'나가주는 테토남! 같이 놀 사람 찾았어.',cond:s=>s.c>=3,pref:['e',4]},
-   {k:'orion',n:'오리온',r:'외계인(성운계)',mbti:'ENTP',age:19,job:'행성 간 교환학생 · 별 수집가',art:'🪐',place:'model',
-    q:'정해진 틀은 싫어. 함께 있으면 시간이 멈추는 사람이 좋아.',cond:s=>s.i>=3,pref:['e',4]},
-   {k:'adam',n:'아담',r:'인조인간(휴노이드)',mbti:'ENTJ',age:23,job:'AI공학과 · 설계된 완벽남',art:'⚙️',place:'tut',
-    q:'목표를 같이하는 사람이 좋아. 재능은 노력보다 방향이야.',cond:s=>s.h>=4,pref:['b',5]},
-   {k:'gangsan',n:'강산',r:'인간(동양)',mbti:'INTP',age:21,job:'물리학과 · 우주 토론러',art:'🔭',place:'library',
-    q:'질문 많은 사람이 좋아. 답은 같이 찾으면 되니까.',cond:s=>s.h>=4,pref:['b',4]},
-   {k:'luca',n:'루카',r:'인간(서구)',mbti:'ESFP',age:22,job:'요리학원 수강생 · 브런치 장인',art:'🍝',place:'cafe',
-    q:'같이 먹으면 세상 다 먹는 거야! 내 브런치 세트 어때?',cond:s=>s.c>=2,pref:['s',3]},
-   {k:'teo',n:'테오',r:'인조인간(휴노이드)',mbti:'ENTJ',age:22,job:'데이터과 · 시스템 설계자',art:'📊',place:'code',
-    q:'효율적인 인연을 찾고 있어. 네 로직이 궁금하다.',cond:s=>s.i>=3,pref:['b',5]},
-   {k:'maru',n:'마루',r:'외계인(목성계)',mbti:'ESTP',age:20,job:'행성 체육동아리장',art:'⚽',place:'gym',
-    q:'몸 움직이는 사람이 좋아! 가끔 쉬어가는 것도 재능이야.',cond:s=>s.c>=3,pref:['e',4]},
-   {k:'sion',n:'시온',r:'인간(동양)',mbti:'ISFP',age:21,job:'인디뮤지션 · 축제 버스킹',art:'🎧',place:'festival',
-    q:'내 노래에 네 하루를 얹어줄래? 감성 있는 사람이 좋아.',cond:s=>s.i>=3,pref:['e',3]},
-   {k:'kai',n:'카이',r:'인간(서구)',mbti:'ESTJ',age:23,job:'스타트업 인턴 · 새벽 메일러',art:'💼',place:'book',
-    q:'목표를 같이 그리는 사람이 좋아. 계획은 곧 다정함이야.',cond:s=>s.c>=3,pref:['s',4]}]
+F:[{k:'soeun',n:__L('소은'),r:__L('인간(동양)'),mbti:'ENFJ',age:20,job:__L('국문과 · 작가 지망'),art:'🌸',place:'book',
+    q:__L('따뜻한 뇌섹남이 좋아! 옆에 있으면 마음이 편안해지는 사람.'),cond:s=>s.h>=3,pref:['b',4]},
+   {k:'chloe',n:__L('클로이'),r:__L('인간(서구)'),mbti:'ESFP',age:21,job:__L('연극영화과 · 감성 텃밭'),art:'🌻',place:'band',
+    q:__L('나는 시원시원하게 웃는 사람이 좋더라! 함께 있으면 하루가 짧아.'),cond:s=>s.c>=3,pref:['e',3]},
+   {k:'luna',n:__L('루나'),r:__L('외계인(엘프계)'),mbti:'INFP',age:19,job:__L('우주 유학생 · 밤하늘 수집가'),art:'🌌',place:'gym',
+    q:__L('스펙보다 눈빛이 좋은 사람이 좋아~ 포근한 사람.'),cond:s=>s.i>=3,pref:['e',4]},
+   {k:'rachel',n:__L('레이첼'),r:__L('인조인간(안드로이드)'),mbti:'INTJ',age:22,job:__L('정보과 · 시스템 설계 인재'),art:'🤖',place:'code',
+    q:__L('지적이고 차분한 사람이 내 이상형이야. 논리 없는 대화는 거부한다.'),cond:s=>s.h>=4,pref:['b',5]},
+   {k:'mia',n:__L('미아'),r:__L('인조인간(바리스타 모델)'),mbti:'ISFP',age:20,job:__L('카페 알바 로봇 · 라떼 아트 1등'),art:'☕',place:'cafe',
+    q:__L('손님들의 하루를 지켜보는 게 취미예요. 여유 있는 사람이 좋아.'),cond:s=>s.i>=2,pref:['s',3]},
+   {k:'hayoon',n:__L('하윤'),r:__L('인간(동양)'),mbti:'ISTJ',age:21,job:__L('사학과 · 큐레이터 지망'),art:'🏺',place:'library',
+    q:__L('기록을 남기는 사람이 좋아요. 시간을 견디는 것만큼 멋진 일은 없죠.'),cond:s=>s.h>=4,pref:['b',4]},
+   {k:'sera',n:__L('세라'),r:__L('인간(서구)'),mbti:'ENTP',age:22,job:__L('경영학과 · 마케팅 신동'),art:'📈',place:'tut',
+    q:__L('같이 커서 성장할 사람이 좋아. 재능은 부려먹어야 맛있지!'),cond:s=>s.c>=4,pref:['b',4]},
+   {k:'nana',n:__L('나나'),r:__L('인간'),mbti:'ESFJ',age:19,job:__L('미디어커뮤니케이션과 · 콘텐츠 크리에이터'),art:'📸',place:'model',
+    q:__L('빛나는 사람이 좋아~ 일상의 재미를 콘텐츠로 만드는 트렌드 메이커!'),cond:s=>s.i>=4,pref:['e',5]},
+   {k:'hadi',n:__L('하디'),r:__L('외계인(수성계)'),mbti:'ISTP',age:23,job:__L('우주선 정비사 · 페스티벌 스태프'),art:'🔧',place:'festival',
+    q:__L('말보다 손이 먼저 가는 사람이 좋아. 부러지면 고쳐줄게.'),cond:s=>s.i>=3,pref:['s',3]},
+   {k:'jiyu',n:__L('지유'),r:__L('인간(동양)'),mbti:'INFP',age:20,job:__L('심리학과 · 밤샘 상담러'),art:'🌙',place:'store',
+    q:__L('말 안 해도 알아채는 사람이 좋아. 새벽편의점이 내 소울푸드야.'),cond:s=>s.i>=4,pref:['b',3]}],
+M:[{k:'jiho',n:__L('지호'),r:__L('인간(동양)'),mbti:'ISFJ',age:20,job:__L('경영학과 · 택스 완주형'),art:'🌿',place:'store',
+    q:__L('세심하게 챙겨주는 사람이 좋아. 밥 같이 먹어주는 것만으로 큰 행운이야.'),cond:s=>s.i>=3,pref:['s',3]},
+   {k:'derek',n:__L('데릭'),r:__L('인간(서구)'),mbti:'ESTP',age:21,job:__L('체육과 · 잘생긴 테토남'),art:'🔥',place:'band',
+    q:__L('나가주는 테토남! 같이 놀 사람 찾았어.'),cond:s=>s.c>=3,pref:['e',4]},
+   {k:'orion',n:__L('오리온'),r:__L('외계인(성운계)'),mbti:'ENTP',age:19,job:__L('행성 간 교환학생 · 별 수집가'),art:'🪐',place:'model',
+    q:__L('정해진 틀은 싫어. 함께 있으면 시간이 멈추는 사람이 좋아.'),cond:s=>s.i>=3,pref:['e',4]},
+   {k:'adam',n:__L('아담'),r:__L('인조인간(휴노이드)'),mbti:'ENTJ',age:23,job:__L('AI공학과 · 설계된 완벽남'),art:'⚙️',place:'tut',
+    q:__L('목표를 같이하는 사람이 좋아. 재능은 노력보다 방향이야.'),cond:s=>s.h>=4,pref:['b',5]},
+   {k:'gangsan',n:__L('강산'),r:__L('인간(동양)'),mbti:'INTP',age:21,job:__L('물리학과 · 우주 토론러'),art:'🔭',place:'library',
+    q:__L('질문 많은 사람이 좋아. 답은 같이 찾으면 되니까.'),cond:s=>s.h>=4,pref:['b',4]},
+   {k:'luca',n:__L('루카'),r:__L('인간(서구)'),mbti:'ESFP',age:22,job:__L('요리학원 수강생 · 브런치 장인'),art:'🍝',place:'cafe',
+    q:__L('같이 먹으면 세상 다 먹는 거야! 내 브런치 세트 어때?'),cond:s=>s.c>=2,pref:['s',3]},
+   {k:'teo',n:__L('테오'),r:__L('인조인간(휴노이드)'),mbti:'ENTJ',age:22,job:__L('데이터과 · 시스템 설계자'),art:'📊',place:'code',
+    q:__L('효율적인 인연을 찾고 있어. 네 로직이 궁금하다.'),cond:s=>s.i>=3,pref:['b',5]},
+   {k:'maru',n:__L('마루'),r:__L('외계인(목성계)'),mbti:'ESTP',age:20,job:__L('행성 체육동아리장'),art:'⚽',place:'gym',
+    q:__L('몸 움직이는 사람이 좋아! 가끔 쉬어가는 것도 재능이야.'),cond:s=>s.c>=3,pref:['e',4]},
+   {k:'sion',n:__L('시온'),r:__L('인간(동양)'),mbti:'ISFP',age:21,job:__L('인디뮤지션 · 축제 버스킹'),art:'🎧',place:'festival',
+    q:__L('내 노래에 네 하루를 얹어줄래? 감성 있는 사람이 좋아.'),cond:s=>s.i>=3,pref:['e',3]},
+   {k:'kai',n:__L('카이'),r:__L('인간(서구)'),mbti:'ESTJ',age:23,job:__L('스타트업 인턴 · 새벽 메일러'),art:'💼',place:'book',
+    q:__L('목표를 같이 그리는 사람이 좋아. 계획은 곧 다정함이야.'),cond:s=>s.c>=3,pref:['s',4]}]
 };
 
 const INITIAL_STAT_POINTS=10;
@@ -115,43 +119,51 @@ function hpMax(){return 15+(G.stats&&G.stats.f||0)*2;}/* v7.3: 체력 스탯 1�
 
 /* 연간 상황 서사 (7년 = 20~26살) */
 const YEARSTORY=[
-'오늘은 대학 첫 수업 날. 캠퍼스에 신입생들의 목소리가 가득하다.',
-'기말이 끝나고 길고 긴 방학이 시작됐다. 작년보다 나아진 나여야 하는데.',
-'봄이 왔다. 벚꽃 아래에서 다들 누군가를 보고 있다. 나는?',
-'캠퍼스에 소문이 돈다. "요즘 뜨는 사람" 리스트에 내 이름이… 있을지도?',
-'중반전. 스펙이 쌓이기 시작하면 세상이 조금씩 넓어진다.',
-'무덤덤하게 지나가던 어느 날, 누군가 내게 먼저 말을 걸어온다.',
-'7년차 마지막 해. 돌아보면 아쉬움, 앞을 보면 떨림. 마지막 선택을 해보자.'];
+__L('오늘은 대학 첫 수업 날. 캠퍼스에 신입생들의 목소리가 가득하다.'),
+__L('기말이 끝나고 길고 긴 방학이 시작됐다. 작년보다 나아진 나여야 하는데.'),
+__L('봄이 왔다. 벚꽃 아래에서 다들 누군가를 보고 있다. 나는?'),
+__L('캠퍼스에 소문이 돈다. "요즘 뜨는 사람" 리스트에 내 이름이… 있을지도?'),
+__L('중반전. 스펙이 쌓이기 시작하면 세상이 조금씩 넓어진다.'),
+__L('무덤덤하게 지나가던 어느 날, 누군가 내게 먼저 말을 걸어온다.'),
+__L('7년차 마지막 해. 돌아보면 아쉬움, 앞을 보면 떨림. 마지막 선택을 해보자.')];
 
 const DREAM_QUESTIONS=[
- ['새 학기를 앞두고 빈 주말이 생겼어. 뭘 할래?', [['s','작은 중고 장터를 열어 용돈을 모은다.'],['e','옷장을 열고 내게 어울리는 첫날 옷을 고른다.'],['b','관심 있던 수업의 책을 미리 읽어본다.']]],
- ['친구들과 축제 부스를 맡게 됐어. 네가 맡고 싶은 일은?', [['b','복잡한 동선과 운영 방식을 정리한다.'],['s','재료비를 계산하고 수익이 남는 가격을 정한다.'],['e','부스의 색과 의상을 골라 눈길을 끈다.']]],
- ['낯선 동네에 혼자 도착했어. 어디가 먼저 눈에 들어와?', [['e','유리창 너머 나만의 스타일을 찾을 수 있는 편집숍.'],['b','처음 보는 책이 가득한 작은 서점.'],['s','좋은 물건을 싸게 구할 수 있는 골목 시장.']]],
- ['미래의 나에게 딱 한 가지 선물을 보낼 수 있다면?', [['s','새로운 일을 시작할 때 쓸 비상금.'],['b','몰랐던 세상을 이해하게 해 줄 배움의 기회.'],['e','어디서든 나답게 보이는 자신감.']]],
- ['내일 아침, 사람들이 너를 어떤 사람으로 기억했으면 해?', [['e','자기만의 분위기가 있는 사람.'],['s','기회를 발견하고 자기 힘으로 길을 만드는 사람.'],['b','어려운 문제 앞에서도 끝까지 답을 찾는 사람.']]]
+ [__L('새 학기를 앞두고 빈 주말이 생겼어. 뭘 할래?'), [['s',__L('작은 중고 장터를 열어 용돈을 모은다.')],['e',__L('옷장을 열고 내게 어울리는 첫날 옷을 고른다.')],['b',__L('관심 있던 수업의 책을 미리 읽어본다.')]]],
+ [__L('친구들과 축제 부스를 맡게 됐어. 네가 맡고 싶은 일은?'), [['b',__L('복잡한 동선과 운영 방식을 정리한다.')],['s',__L('재료비를 계산하고 수익이 남는 가격을 정한다.')],['e',__L('부스의 색과 의상을 골라 눈길을 끈다.')]]],
+ [__L('낯선 동네에 혼자 도착했어. 어디가 먼저 눈에 들어와?'), [['e',__L('유리창 너머 나만의 스타일을 찾을 수 있는 편집숍.')],['b',__L('처음 보는 책이 가득한 작은 서점.')],['s',__L('좋은 물건을 싸게 구할 수 있는 골목 시장.')]]],
+ [__L('미래의 나에게 딱 한 가지 선물을 보낼 수 있다면?'), [['s',__L('새로운 일을 시작할 때 쓸 비상금.')],['b',__L('몰랐던 세상을 이해하게 해 줄 배움의 기회.')],['e',__L('어디서든 나답게 보이는 자신감.')]]],
+ [__L('내일 아침, 사람들이 너를 어떤 사람으로 기억했으면 해?'), [['e',__L('자기만의 분위기가 있는 사람.')],['s',__L('기회를 발견하고 자기 힘으로 길을 만드는 사람.')],['b',__L('어려운 문제 앞에서도 끝까지 답을 찾는 사람.')]]]
 ];
 function setGender(g){if(g!=='M'&&g!=='F')return;G.g=g;TT.send({event_type:'start',question_text:'gender',choice_text:g});}
-function toggleOpeningAudio914(){if(G.dreamStarted)return;const v=document.getElementById('openingVideo');v.muted=!v.muted;document.getElementById('openingAudio').textContent=v.muted?'소리 켜기':'소리 끄기';if(v.play){const playback=v.play();if(playback?.catch)playback.catch(()=>{});}}
+function toggleOpeningAudio914(){if(G.dreamStarted)return;const v=document.getElementById('openingVideo');v.muted=!v.muted;document.getElementById('openingAudio').textContent=v.muted?__L('소리 켜기'):__L('소리 끄기');if(v.play){const playback=v.play();if(playback?.catch)playback.catch(()=>{});}}
 function beginDream914(){if(G.dreamStarted)return;const v=document.getElementById('openingVideo');if(v.pause)v.pause();G.dreamStarted=true;G.dreamStep=0;playBGM('morning');renderDream();}
 function renderDream(){const story=document.getElementById('dreamStory'),box=document.getElementById('dreamChoices');box.innerHTML='';
  const state=G, opening=document.getElementById('opening914'),scene=document.getElementById('dreamQuestionScene');setLandBg('opening914','dream');
  opening.hidden=!!state.dreamStarted;scene.hidden=!state.dreamStarted;
- if(!state.dreamStarted){const video=document.getElementById('openingVideo');video.muted=true;document.getElementById('openingAudio').textContent='소리 켜기';if(video.play){const playback=video.play();if(playback?.catch)playback.catch(()=>{});}return;}
+ if(!state.dreamStarted){const video=document.getElementById('openingVideo');video.muted=true;document.getElementById('openingAudio').textContent=__L('소리 켜기');if(video.play){const playback=video.play();if(playback?.catch)playback.catch(()=>{});}return;}
  const i=state.dreamStep;
- if(i<DREAM_QUESTIONS.length){const [q,opts]=DREAM_QUESTIONS[i];story.textContent='천사의 질문 '+(i+1)+'/5 · “'+q+'”';for(const [k,label] of opts)dreamButton(label,()=>{if(G!==state||state.dreamStep!==i)return;state.stats[k]+=2;state.left-=2;state.dreamStep++;renderDream();});return;}
- const scores='재력 '+state.stats.s+' · 외모 '+state.stats.e+' · 지능 '+state.stats.b;
- if(!state.g){story.textContent='“마지막으로, 당신의 성별은?”';for(const [g,label] of [['M','남자'],['F','여자']])dreamButton(label,()=>{setGender(g);renderDream();});return;}
- story.textContent='“이제 눈을 떠. 너의 스무 살이 시작될 거야.” · '+scores;dreamButton('20살의 아침, 눈뜨기',start);
+ if(i<DREAM_QUESTIONS.length){const [q,opts]=DREAM_QUESTIONS[i];story.textContent=(state._lastGain?state._lastGain+' · ':'')+__L('천사의 질문 ')+(i+1)+'/5 · “'+q+'”';for(const [k,label] of opts)dreamButton(label,()=>{if(G!==state||state.dreamStep!==i)return;const v0=state.stats[k]||0;state.stats[k]=v0+2;state._lastGain=deltaTxt(STATN[k],v0,state.stats[k]);state.left-=2;state.dreamStep++;renderDream();});return;}
+ const scores=__L('재력 ')+state.stats.s+__L(' · 외모 ')+state.stats.e+__L(' · 지능 ')+state.stats.b;
+ if(!state.g){story.textContent=__L('“마지막으로, 당신의 성별은?”');for(const [g,label] of [['M',__L('남자')],['F',__L('여자')]])dreamButton(label,()=>{setGender(g);renderDream();});return;}
+ story.textContent=(state._lastGain?state._lastGain+' · ':'')+__L('“이제 눈을 떠. 너의 스무 살이 시작될 거야.” · ')+scores;dreamButton(__L('20살의 아침, 눈뜨기'),start);
  function dreamButton(label,fn){const b=document.createElement('button');b.type='button';b.className='btn main';b.textContent=label;b.onclick=()=>{if(b.disabled||G!==state)return;b.disabled=true;fn();};box.appendChild(b);}}
 function start(){if(!G.g||G.dreamStep!==DREAM_QUESTIONS.length||G.left!==0||G.dreamAwake)return;G.dreamAwake=true;
  G.startRich=G.stats.s>=7;G.lotto=false;G.gold=G.startRich?200:20;/* v6.3: 재력 7 이상 시작 시 초기 자본 200(기본 20), 아니면 7 달성 시 로또 100골드 */playBGM('morning');if(!G.otDone)orientation();else yearScreen();}
 const LAND_ART={"campus":'assets/land/campus.webp',"class":'assets/land/class.webp',"band":'assets/land/band.webp',"book_club":'assets/land/book_club.webp',"code":'assets/land/code.webp',"gym":'assets/land/gym.webp',"cafe":'assets/land/cafe.webp',"clean":'assets/land/clean.webp',"store":'assets/land/store.webp',"tutor":'assets/land/tutor.webp',"model":'assets/land/model.webp',"home":'assets/land/home.webp',"style":'assets/land/style.webp',"library":'assets/land/library.webp',"festival":'assets/land/festival.webp',"enlist":'enlist.webp',"army":'army.webp',"marine":'assets/land/marine.webp',"navy":'assets/land/navy.webp',"air":'assets/land/air.webp',"leave_hongdae":'assets/land/leave_hongdae.webp',"leave_gangneung":'assets/land/leave_gangneung.webp',"leave_hometown_cafe":'assets/land/leave_hometown_cafe.webp',"leave_bookstore":'assets/land/leave_bookstore.webp',"leave_festival":'assets/land/leave_festival.webp',"leave_library":'assets/land/leave_library.webp',"dream":'assets/land/dream.webp',"shop":'assets/land/shop.webp',"graduation":'assets/land/graduation.webp',"office":'assets/land/office.webp',"ending":'assets/land/ending.webp'};
 const LOCATION_ART={band:'band',book:'book_club',code:'code',gym:'gym',cafe:'cafe',store:'store',tut:'tutor',model:'model',library:'library',festival:'festival'};
 const LEAVE_ART={hong:'leave_hongdae',gang:'leave_gangneung',home:'leave_hometown_cafe',book:'leave_bookstore',festival:'leave_festival',library:'leave_library'};
-function setLandBg(id,key){const n=document.getElementById(id);if(n)n.style.backgroundImage=LAND_ART[key]?'url('+LAND_ART[key]+')':'';}
+function setLandBg(id,key){const n=document.getElementById(id);if(!n)return;
+ const url=LAND_ART[key];const token=(n.dataset.bgToken=(+n.dataset.bgToken||0)+1);
+ if(!url){n.style.backgroundImage='';return;}
+ const im=new Image();im.onload=()=>{if(+n.dataset.bgToken===token)n.style.backgroundImage='url('+url+')';};
+ im.onerror=()=>{if(+n.dataset.bgToken===token)n.style.backgroundImage='';};
+ im.src=url;if(im.complete&&im.naturalWidth)n.style.backgroundImage='url('+url+')';}
 function eventBackdrop(key,portrait=false){setLandBg('vn',key);setLandBg('eventArt',key);const n=document.getElementById('eventArt');if(n)n.hidden=!!portrait||!LAND_ART[key];}
 function show(id){if(id==='s2')eventBackdrop(null);const b={s3:'graduation',s4:'ending',s5:'ending',s6:'ending',s7:'shop'}[id];if(b)setLandBg(id,b);document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));const el=document.getElementById(id);if(el){el.classList.remove('hidden');el.classList.add('on');}
- if(id==='s2'){const v=document.getElementById('vn');if(v)v.style.display='none';const es=document.getElementById('encStory');if(es)es.classList.remove('vnstory');}
+ if(id==='s2'){const v=document.getElementById('vn');if(v)v.style.display='none';const es=document.getElementById('encStory');if(es){es.classList.remove('vnstory');es.textContent='';}
+  const eb=document.getElementById('encBadge');if(eb)eb.textContent='';const ec=document.getElementById('encChoices');if(ec)ec.innerHTML='';
+  const vi=document.getElementById('vnImg');if(vi)vi.style.opacity='0';
+  const vn2=document.getElementById('vnName');if(vn2)vn2.textContent='';const vs=document.getElementById('vnSub');if(vs)vs.textContent='';}
  try{window.scrollTo(0,0);}catch(e){}}/* v6.3: s3 hidden 해제(리빌 미표시 버그), 화면 전환 시 스크롤 상단, VN 초기화 */
 
 function renderGauges(){let h='';for(const k in STATN){const v=G.stats[k];
@@ -159,19 +171,19 @@ function renderGauges(){let h='';for(const k in STATN){const v=G.stats[k];
  document.getElementById('gauges').innerHTML=h;}
 function renderRight(){const _pj=(G.plan||[]).reduce((a,p)=>a+(p.earn||0)-(p.cost||0),0);/* v6.3: 예약된 스케줄 비용을 반영한 사용가능 골드 표시 */
  if(document.getElementById('apNow')){document.getElementById('apNow').textContent=G.hp;document.getElementById('apMax').textContent=hpMax();}/* v7.3: 상단 행동력 바 동기화 */
- document.getElementById('gold').innerHTML=G.gold+'만원'+(_pj?'<small style="display:block;font-size:11px;color:var(--sub);font-weight:400">예약 반영 시 '+(G.gold+_pj)+'만원</small>':'');
- let h='';if(G.club)h+='<div class="sched-item">소속: <b>'+(CLUBN[G.club]||G.club)+'</b></div>';
- if(G.stats.e>=7)h+='<div class="sched-item">⭐ 모델 섭외 제안 옴</div>';
- if(G.stats.b>=7)h+='<div class="sched-item">⭐ 고소득 과외 가능</div>';
- if(G.stats.h+G.stats.b>=10)h+='<div class="sched-item">🎓 학위 준비 중</div>';
- if(G.mil&&G.milY<2)h+='<div class="sched-item">🪖 '+MILS[G.mil].n+' 복무 중 ('+MILS[G.mil].m+')</div>';
- if(G.plan&&G.plan.length)h+='<div class="sched-item">📋 등록된 스케줄:<br>'+G.plan.map((p,i)=>'• <b>'+p.label.split(' — ')[0].split(' · ')[0]+'</b> <span style="cursor:pointer;color:#D4577A" onclick="cancelPlan('+i+')">✕취소</span>').join('<br>')+'</div>';/* v7.7: 줄바꿈+✕취소(행동력 복구) */
+ document.getElementById('gold').innerHTML=G.gold+__L('만원')+(_pj?__L('<small style="display:block;font-size:11px;color:var(--sub);font-weight:400">예약 반영 시 ')+(G.gold+_pj)+__L('만원</small>'):'');
+ let h='';if(G.club)h+=__L('<div class="sched-item">소속: <b>')+(CLUBN[G.club]||G.club)+'</b></div>';
+ if(G.stats.e>=7)h+=__L('<div class="sched-item">⭐ 모델 섭외 제안 옴</div>');
+ if(G.stats.b>=7)h+=__L('<div class="sched-item">⭐ 고소득 과외 가능</div>');
+ if(G.stats.h+G.stats.b>=10)h+=__L('<div class="sched-item">🎓 학위 준비 중</div>');
+ if(G.mil&&G.milY<2)h+='<div class="sched-item">🪖 '+MILS[G.mil].n+__L(' 복무 중 (')+MILS[G.mil].m+')</div>';
+ if(G.plan&&G.plan.length)h+=__L('<div class="sched-item">📋 등록된 스케줄:<br>')+G.plan.map((p,i)=>'• <b>'+p.label.split(' — ')[0].split(' · ')[0]+'</b> <span style="cursor:pointer;color:#D4577A" onclick="cancelPlan('+i+__L(')">✕취소</span>')).join('<br>')+'</div>';/* v7.7: 줄바꿈+✕취소(행동력 복구) */
  const nItems=G.items?Object.keys(G.items).length:0;
- if(nItems)h+='<div class="sched-item">🛍️ 보유 스타일 아이템 <b>'+nItems+'종</b></div>';
+ if(nItems)h+=__L('<div class="sched-item">🛍️ 보유 스타일 아이템 <b>')+nItems+__L('종</b></div>');
  document.getElementById('schedList').innerHTML=h;}
 
-/* === v8.2: 메뉴 점진 해금 — 첫 판은 최소 메뉴만(선택장애 방지), 연차마다 해금 · 재시작에도 유지(localStorage) === */
-const ROUTE=[['edu','교육'],['club','동아리'],['shop','스타일 상점'],['gym','체육관']];
+/* === v8.2: 메뉴 점진 해금 — 첫 판은 최소 메뉴만(선택장애 방지), 연차마다 해금 · 재시작에도 유지(window.__poglMem) === */
+const ROUTE=[['edu',__L('교육')],['club',__L('동아리')],['shop',__L('스타일 상점')],['gym',__L('체육관')]];
 function datePool(){return CHARS[G.g==='M'?'F':'M'];}
 function activeContacts(){const saved=G.activeContacts||(G.activeContacts={});for(const c of datePool())if((G.meets[c.k]||0)>=2&&(G.bonds[c.k]||0)>0)saved[c.k]=true;return datePool().filter(c=>saved[c.k]);}
 function isUnlocked(k){const index=ROUTE.findIndex(([key])=>key===k);return index<0||activeContacts().length>index;}
@@ -181,149 +193,168 @@ const SPECIAL=new Set(['luna','hadi','orion','maru']);
 function SPECIAL_OK(){const cnt=['s','e','b','c','h','i','f'].filter(k=>(G.stats[k]||0)>=5).length;return cnt>=2&&['club','gym','hobby','shop'].every(isUnlocked);}
 
 const ROOM_ART={"heroine_default": 'assets/room/heroine_default.webp', "heroine_campus": 'assets/room/heroine_campus.webp', "heroine_dress": 'heroine_dress.webp', "heroine_sleep": 'assets/room/heroine_sleep.webp', "hero_default": 'assets/room/hero_default.webp', "hero_date": 'assets/room/hero_date.webp', "hero_suit": 'hero_suit.webp'};
-const ROOM_LABEL={"heroine_default": "기본 흰 티셔츠와 청바지", "heroine_campus": "캠퍼스룩", "heroine_dress": "아이보리 드레스", "heroine_sleep": "슬립 잠옷", "hero_default": "기본 흰 티셔츠와 청바지", "hero_date": "니트와 재킷 데이트룩", "hero_suit": "정장"};
+const ROOM_LABEL={"heroine_default": __L("기본 흰 티셔츠와 청바지"), "heroine_campus": __L("캠퍼스룩"), "heroine_dress": __L("아이보리 드레스"), "heroine_sleep": __L("슬립 잠옷"), "hero_default": __L("기본 흰 티셔츠와 청바지"), "hero_date": __L("니트와 재킷 데이트룩"), "hero_suit": __L("정장")};
 function roomOutfits(){const prefix=G.g==='M'?'hero_':'heroine_';return Object.keys(ROOM_ART).filter(key=>key.startsWith(prefix));}
-function renderRoomAvatar(){const keys=roomOutfits(),key=keys.includes(G.roomWear)?G.roomWear:keys.find(k=>k.endsWith('_default'));const avatar=document.getElementById('roomAvatar');avatar.src=ROOM_ART[key];document.getElementById('roomLook').textContent=ROOM_LABEL[key];}
+function swapImg(img,url){if(!img||!url)return;if(img.getAttribute('src')===url){img.style.opacity='1';return;}
+ img.style.opacity='0';img.onload=()=>{if(img.getAttribute('src')===url)img.style.opacity='1';};
+ img.onerror=()=>{img.style.opacity='1';};img.src=url;
+ if(img.complete&&img.naturalWidth)img.style.opacity='1';}
+function renderRoomAvatar(){const keys=roomOutfits(),key=keys.includes(G.roomWear)?G.roomWear:keys.find(k=>k.endsWith('_default'));const avatar=document.getElementById('roomAvatar');swapImg(avatar,ROOM_ART[key]);document.getElementById('roomLook').textContent=ROOM_LABEL[key];}
 function focusSchedule(){const panel=document.getElementById('schedulePanel');if(panel?.scrollIntoView)panel.scrollIntoView({block:'start',behavior:'smooth'});}
 function openWardrobe(){if(document.getElementById('wardrobeSheet'))return;
- const d=document.createElement('dialog');d.id='wardrobeSheet';d.setAttribute('aria-label','나의 옷장');const app=document.getElementById('app');let fallback=false,prior;
+ const d=document.createElement('dialog');d.id='wardrobeSheet';d.setAttribute('aria-label',__L('나의 옷장'));const app=document.getElementById('app');let fallback=false,prior;
  const close=()=>{if(fallback)app.inert=prior;if(d.close&&d.open)d.close();d.remove();};
- const head=document.createElement('h2');head.textContent='나의 옷장';d.appendChild(head);
- const info=document.createElement('p');info.textContent='의상 연출은 무료이며 능력치에는 영향을 주지 않아요.';d.appendChild(info);
+ const head=document.createElement('h2');head.textContent=__L('나의 옷장');d.appendChild(head);
+ const info=document.createElement('p');info.textContent=__L('기본 의상은 무료예요. 마음에 드는 옷을 골라 입어보세요.');d.appendChild(info);
  const grid=document.createElement('div');grid.className='wardrobe-grid';d.appendChild(grid);
- for(const key of roomOutfits()){const b=document.createElement('button');b.type='button';const img=document.createElement('img');img.src=ROOM_ART[key];img.alt='';b.appendChild(img);const name=document.createElement('span');name.textContent=ROOM_LABEL[key];b.appendChild(name);b.onclick=()=>{G.roomWear=key;renderRoomAvatar();close();};grid.appendChild(b);}
- const store=document.createElement('button');store.className='btn main';store.disabled=!isUnlocked('shop');store.textContent=store.disabled?'🔒 스타일 상점 해금 후 구매 가능':'스타일 상점 열기';store.onclick=()=>{if(!isUnlocked('shop'))return;close();shop();};d.appendChild(store);
- const done=document.createElement('button');done.className='btn ghost';done.textContent='닫기';done.onclick=close;d.appendChild(done);d.addEventListener('cancel',e=>{e.preventDefault();close();});document.body.appendChild(d);try{d.showModal();}catch(e){fallback=true;prior=app.inert;app.inert=true;d.setAttribute('open','');}}
+ for(const key of roomOutfits()){const b=document.createElement('button');b.type='button';const img=document.createElement('img');img.src=ROOM_ART[key];img.alt='';b.appendChild(img);const name=document.createElement('span');name.textContent=ROOM_LABEL[key]+(G.roomWear===key?__L(' · 착용 중'):'');b.appendChild(name);b.onclick=()=>{G.roomWear=key;renderRoomAvatar();close();};grid.appendChild(b);}
+ const store=document.createElement('button');store.className='btn main';store.disabled=!isUnlocked('shop');store.textContent=store.disabled?__L('🔒 스타일 상점 해금 후 구매 가능'):__L('스타일 상점 열기');store.onclick=()=>{if(!isUnlocked('shop'))return;close();shop();};d.appendChild(store);
+ const done=document.createElement('button');done.className='btn ghost';done.textContent=__L('닫기');done.onclick=close;d.appendChild(done);d.addEventListener('cancel',e=>{e.preventDefault();close();});document.body.appendChild(d);try{d.showModal();}catch(e){fallback=true;prior=app.inert;app.inert=true;d.setAttribute('open','');}}
 function yearScreen(){const y=G.year;if(y===5&&!G.briefingDone){showYearFiveBriefing();return;}playBGM('shop');show('s1');G.afterEnc=null;G.plan=G.plan||[];
  if(G.g==='M'&&y===2&&!G.mil){enlist();return;}
  if(G.mil&&G.milY<2){milYear();return;}
  if(G.mil&&!G.discharged){discharge();return;}
- document.getElementById('yearBadge').textContent=(20+y)+'살 · '+(y+1)+'년차 · '+(G.month||1)+'월';setLandBg('roomHome','home');renderRoomAvatar();
+ document.getElementById('yearBadge').textContent=(20+y)+__L('살 · ')+(y+1)+__L('년차 · ')+(G.month||1)+__L('월');if(window.__poglFreeMilestone)__poglFreeMilestone();setLandBg('roomHome','home');renderRoomAvatar();
  const pe=document.getElementById('prevEcho');
- if(y>0){pe.style.display='block';pe.innerHTML='⤷ 작년에 한 일: <b>'+G.lastChoice+'</b>';}else pe.style.display='none';
+ if(y>0){pe.style.display='block';pe.innerHTML=__L('⤷ 작년에 한 일: <b>')+G.lastChoice+'</b>';}else pe.style.display='none';
  renderGauges();renderRight();
  const story=document.getElementById('story');story.textContent='';
- const narrative=document.createElement('p');narrative.className='year-narrative';narrative.textContent='【'+(20+y)+'살】 '+(YEARSTORY[y]||'');story.appendChild(narrative);
- const help=document.createElement('p');help.className='schedule-help';help.textContent='활동을 등록한 뒤 ‘스케줄 실행’을 눌러요. 일반 활동 1개: 4개월 · 행동력 5 소모. 실행이 끝나면 쉴 곳을 골라요.';story.appendChild(help);
+ const narrative=document.createElement('p');narrative.className='year-narrative';narrative.textContent='【'+(20+y)+__L('살】 ')+(YEARSTORY[y]||'');story.appendChild(narrative);
+ const help=document.createElement('p');help.className='schedule-help';help.textContent=__L('활동을 등록한 뒤 ‘스케줄 실행’을 눌러요. 일반 활동 1개: 4개월 · 행동력 5 소모. 실행이 끝나면 쉴 곳을 골라요.');story.appendChild(help);
  const met=document.getElementById('metButton');met.onclick=()=>showCollection();met.style.outline='';
  const box=document.getElementById('choices');box.innerHTML='';
  const mk=(html,fn)=>{const b=document.createElement('button');b.className='btn';b.innerHTML=html;b.onclick=fn;box.appendChild(b);};
  /* v8.2: 메뉴 점진 해금 — 잠긴 메뉴는 🔒 비활성 버튼으로 숨겨 보임(히든 메뉴) */
- const MENUS={edu:['🎓 교육 등록<small>-30만원 · 화술/교양/직관/체력/두뇌 중 택1</small>',edu],
-  club:['🎸 동아리 등록<small>-10만원 · 밴드 / 독서모임 / 코딩스터디 — 인연을 만나는 곳</small>',club],
-  alba:['💼 알바 등록<small>편의점 +40만원(재력+2) · 과외 +70만원(두뇌+2) · 모델 +100만원(외모+2)</small>',alba],
-  gym:['🏋️ 체육관 등록<small>-20만원 · 체력+1 외모+2</small>',gym],
-  hobby:['🎨 취미 등록<small>-10만원 · 취미 스탯 상승 · 인연 이벤트</small>',hobby],
-  shop:['🛍️ 스타일 상점<small>옷·머리·스타일 '+ITEMS.length+'종 + ⚡에너지 드링크 · 즉시 구매</small>',shop]};
+ const MENUS={edu:[__L('🎓 교육 등록<small>-30만원 · 화술/교양/직관/체력/두뇌 중 택1</small>'),edu],
+  club:[__L('🎸 동아리 등록<small>-10만원 · 밴드 / 독서모임 / 코딩스터디 — 인연을 만나는 곳</small>'),club],
+  alba:[__L('💼 알바 등록<small>편의점 +40만원(재력+2) · 과외 +70만원(두뇌+2) · 모델 +100만원(외모+2)</small>'),alba],
+  gym:[__L('🏋️ 체육관 등록<small>-20만원 · 체력+1 외모+2</small>'),gym],
+  hobby:[__L('🎨 취미 등록<small>-10만원 · 취미 스탯 상승 · 인연 이벤트</small>'),hobby],
+  shop:[__L('🛍️ 스타일 상점<small>옷·머리·스타일 ')+ITEMS.length+__L('종 + ⚡에너지 드링크 · 즉시 구매</small>'),shop]};
  const menuButtons={};for(const k of ['hobby','alba',...ROUTE.map(([key])=>key)])if(isUnlocked(k)){mk(...MENUS[k]);menuButtons[k]=box.lastElementChild||box.children[box.children.length-1];}
  const next=ROUTE.find(([key])=>!isUnlocked(key));
  const matched=datePool().filter(relationshipMatch);
- if(matched.length){const clear=document.createElement('div');clear.className='story';clear.textContent='✔ 인연 매치 클리어 · '+matched.map(c=>c.n).join(', ')+' · 이야기는 계속됩니다';box.appendChild(clear);}
+ if(matched.length){const clear=document.createElement('div');clear.className='story';clear.textContent=__L('✔ 인연 매치 클리어 · ')+matched.map(c=>c.n).join(', ')+__L(' · 이야기는 계속됩니다');box.appendChild(clear);}
  if(next){const b=document.createElement('button');b.className='btn';b.disabled=true;b.innerHTML='<span class="bi">🔒</span>'+next[1];box.appendChild(b);}
  const run=document.createElement('button');run.className='btn main';
- run.textContent='▶ 스케줄 실행 (등록 '+G.plan.length+'개)';
+ run.textContent=__L('▶ 스케줄 실행 (등록 ')+G.plan.length+__L('개)');
  const capacity=document.createElement('small');capacity.style.display='none';
  box.appendChild(capacity);
- run.onclick=()=>{if(run.disabled)return;if(!G.plan.length){alert('먼저 스케줄을 등록하세요.');return;}run.disabled=true;runPlan(0);};
+ run.onclick=()=>{if(run.disabled)return;if(!G.plan.length){window.__poglAlert(__L('먼저 스케줄을 등록하세요.'));return;}run.disabled=true;runPlan(0);};
  box.appendChild(run);
  const replay=document.getElementById('tourReplay');replay.onclick=()=>startDashboardTour(menuButtons,run,box,true);
  if(!startDashboardTour(menuButtons,run,box)&&!showRetryTourOffer(menuButtons,run,box))scheduleGuide(menuButtons,run,box);
 }
 function edu(){const box=document.getElementById('choices');box.innerHTML='';
- document.getElementById('story').textContent='【학원 등록】 무엇을 배워볼까? 7년 후의 나를 위해.';
- [['c','스피치 학원'],['h','독서·전시'],['i','트렌드 분석'],['f','헬스장 PT'],['b','인강·스터디']].forEach(([k,t])=>{
+ document.getElementById('story').textContent=__L('【학원 등록】 무엇을 배워볼까? 7년 후의 나를 위해.');
+ [['c',__L('스피치 학원')],['h',__L('독서·전시')],['i',__L('트렌드 분석')],['f',__L('헬스장 PT')],['b',__L('인강·스터디')]].forEach(([k,t])=>{
   const n=3;/* v8.0: 유료 교육(30만원)은 전 항목 +3 */
   const b=document.createElement('button');b.className='btn';b.textContent=t+' ('+STATN[k]+' +'+n+')';
-  b.onclick=()=>addPlan({cost:30,fx:{[k]:n},label:t});box.appendChild(b);});
- backBtn(box);}
+  b.onclick=()=>addPlan({cost:30,fx:{[k]:n},label:t});if(planAvail()<30)b.disabled=true;box.appendChild(b);});
+ backBtn(box);gateSubmenu(box);}
 function club(){const box=document.getElementById('choices');box.innerHTML='';
- if(G.club){document.getElementById('story').textContent='이미 '+(CLUBN[G.club]||G.club)+' 소속이다. 활동을 이어가며 유대를 깊게 한다.';}
- else document.getElementById('story').textContent='【동아리】 어디에 몸을 담아볼까? 동료들이 곧 인연이 되기도 한다.';
- const opts=[['band','🎸 밴드동아리','화술+2 · -10만원'],['book','📚 독서모임','교양+2 · -10만원'],['code','💻 코딩스터디','두뇌+2 · -10만원']];
+ if(G.club){document.getElementById('story').textContent=__L('이미 ')+(CLUBN[G.club]||G.club)+__L(' 소속이다. 활동을 이어가며 유대를 깊게 한다.');}
+ else document.getElementById('story').textContent=__L('【동아리】 어디에 몸을 담아볼까? 동료들이 곧 인연이 되기도 한다.');
+ const opts=[['band',__L('🎸 밴드동아리'),__L('화술+2 · -10만원')],['book',__L('📚 독서모임'),__L('교양+2 · -10만원')],['code',__L('💻 코딩스터디'),__L('두뇌+2 · -10만원')]];
  opts.forEach(([k,t,info])=>{const b=document.createElement('button');b.className='btn';b.innerHTML=t+'<br><span style="font-size:12px;font-weight:400">'+info+'</span>';
   const clubFx={band:{c:2},book:{h:2},code:{b:2}}[k]||{c:1};/* v8.0: 동아리 활동 시 연관 기본 스탯 +2 */
-  b.onclick=()=>{G.club=k;addPlan({cost:10,fx:clubFx,label:t,place:k});};box.appendChild(b);});
- backBtn(box);}
+  b.onclick=()=>{G.club=k;addPlan({cost:10,fx:clubFx,label:t,place:k});};if(planAvail()<10)b.disabled=true;box.appendChild(b);});
+ backBtn(box);gateSubmenu(box);}
 function alba(){const box=document.getElementById('choices');box.innerHTML='';
- document.getElementById('story').textContent='【알바】 돈을 벌어 스펙에 투자한다. 일터에서 인연이 생기기도 한다.';
- const opts=[['quick','🧹 단기 알바(청소)','+10만원 · 체력+1'],['store','🏪 편의점 알바','+40만원 · 재력+2'],['tut','📖 과외','+70만원 · 두뇌+2 · 두뇌 3↑'],['model','⭐ 모델 일','+100만원 · 외모+2 · 외모 5↑']];
+ document.getElementById('story').textContent=__L('【알바】 돈을 벌어 스펙에 투자한다. 일터에서 인연이 생기기도 한다.');
+ const opts=[['quick',__L('🧹 단기 알바(청소)'),__L('+10만원 · 체력+1')],['store',__L('🏪 편의점 알바'),__L('+40만원 · 재력+2')],['tut',__L('📖 과외'),__L('+70만원 · 두뇌+2 · 두뇌 3↑')],['model',__L('⭐ 모델 일'),__L('+100만원 · 외모+2 · 외모 5↑')]];
  opts.forEach(([k,a,b2])=>{const b=document.createElement('button');b.className='btn';b.innerHTML=a+'<br><span style="font-size:12px;font-weight:400">'+b2+'</span>';
-  b.onclick=()=>{if(k==='tut'&&G.stats.b<3){alert('두뇌 3점 이상 필요합니다.');return;}if(k==='model'&&G.stats.e<5){alert('외모 5점 이상 필요합니다.');return;}
+  if(k==='tut'&&G.stats.b<3)b.disabled=true;if(k==='model'&&G.stats.e<5)b.disabled=true;
+  b.onclick=()=>{if(k==='tut'&&G.stats.b<3){window.__poglAlert(__L('두뇌 3점 이상 필요합니다.'));return;}if(k==='model'&&G.stats.e<5){window.__poglAlert(__L('외모 5점 이상 필요합니다.'));return;}
    addPlan({earn:{quick:10,store:40,tut:70,model:100}[k],fx:{quick:{f:1},store:{s:2},tut:{b:2},model:{e:2}}[k],label:a,place:k==='quick'?null:k});};box.appendChild(b);});
- backBtn(box);}
-function gym(){addPlan({cost:20,fx:{f:1,e:2},label:'🏋️ 체육관 훈련',place:'gym'});}
+ backBtn(box);gateSubmenu(box);}
+function gym(){addPlan({cost:20,fx:{f:1,e:2},label:__L('🏋️ 체육관 훈련'),place:'gym'});}
 
 function enlist(){show('s2');eventBackdrop('enlist');
- document.getElementById('encBadge').textContent='🪖 입영 통지서';
- document.getElementById('encStory').textContent='22살, 입영 통지서가 도착했다. 남자는 간다 — 어디로 갈까? (복무기간은 실제 기준)';
+ document.getElementById('encBadge').textContent=__L('🪖 입영 통지서');
+ document.getElementById('encStory').textContent=__L('22살, 입영 통지서가 도착했다. 남자는 간다 — 어디로 갈까? (복무기간은 실제 기준)');
  const box=document.getElementById('encChoices');box.innerHTML='';
- [['army','🪖 육군 · 18개월'],['marine','⚓ 해병대 · 18개월'],['navy','🚢 해군 · 20개월'],['air','✈️ 공군 · 21개월']].forEach(([k,t])=>{
+ [['army',__L('🪖 육군 · 18개월')],['marine',__L('⚓ 해병대 · 18개월')],['navy',__L('🚢 해군 · 20개월')],['air',__L('✈️ 공군 · 21개월')]].forEach(([k,t])=>{
   const b=document.createElement('button');b.className='btn';b.textContent=t;
   b.onclick=()=>{G.mil=k;G.milY=0;TT.send({event_type:'answer',question_id:'mil',question_text:'enlist',choice_text:k});yearScreen();};
   box.appendChild(b);});}
 
-function milYear(){G.milY++;
+function milYear(){G.milY++;milEvent(()=>milYearChoices());}
+function milYearChoices(){
  const mil=MILS[G.mil];show('s2');eventBackdrop(G.mil);
- document.getElementById('encBadge').textContent='🪖 '+mil.n+' 복무 '+(G.milY===1?'1년차':'2년차');
+ document.getElementById('encBadge').textContent='🪖 '+mil.n+__L(' 복무 ')+(G.milY===1?__L('1년차'):__L('2년차'));
  document.getElementById('encStory').textContent=G.milY===1?mil.y1:mil.y2;
  const box=document.getElementById('encChoices');box.innerHTML='';
  const days=G.milY===1?mil.l1:mil.l2;
  const b=document.createElement('button');b.className='btn';
- b.innerHTML='🏖️ 휴가 계획 세우기<small>'+days+'일 — 가는 곳에 따라 사람을 만난다</small>';
+ b.innerHTML=__L('🏖️ 휴가 계획 세우기<small>')+days+__L('일 — 가는 곳에 따라 사람을 만난다</small>');
  b.onclick=()=>vacation();box.appendChild(b);
  const b2=document.createElement('button');b2.className='btn';
- b2.innerHTML='💪 휴가를 아껴 복무에 집중한다<small>체력+1 · 복무금 +30만원</small>';
-  b2.onclick=()=>{G.stats.f++;G.gold+=30;G.lastChoice='복무 집중';
+ b2.innerHTML=__L('💪 휴가를 아껴 복무에 집중한다<small>체력+1 · 복무금 +30만원</small>');
+  b2.onclick=()=>{const f0=G.stats.f||0,g0=G.gold;G.stats.f=f0+1;G.gold+=30;G.lastChoice=__L('복무 집중');
+  if(typeof showStamp==='function')showStamp('up',deltaTxt(STATN.f,f0,G.stats.f)+' · '+deltaTxt(__L('잔액'),g0,G.gold)+__L('만원'));
   TT.send({event_type:'answer',question_id:'milY'+G.milY,question_text:'military',choice_text:'focus'});
   endYearCheck();};
  box.appendChild(b2);}
 
 function vacation(){show('s2');eventBackdrop(G.mil);const mil=MILS[G.mil];
  const days=G.milY===1?mil.l1:mil.l2;
- document.getElementById('encBadge').textContent='🏖️ '+mil.n+' 휴가 '+days+'일';
- document.getElementById('encStory').textContent=G.milY===1?'일병 계급장을 달고 나온 휴가다. 세상이 반갑다. 어디로 갈까?':'상병이 되어 나온 휴가다. 만기를 앞두고 오는 마지막 긴 휴가일 수도 있다. 어디로 갈까?';
+ document.getElementById('encBadge').textContent='🏖️ '+mil.n+__L(' 휴가 ')+days+__L('일');
+ document.getElementById('encStory').textContent=G.milY===1?__L('일병 계급장을 달고 나온 휴가다. 세상이 반갑다. 어디로 갈까?'):__L('상병이 되어 나온 휴가다. 만기를 앞두고 오는 마지막 긴 휴가일 수도 있다. 어디로 갈까?');
  const box=document.getElementById('encChoices');box.innerHTML='';
- [['hong','🎶 홍대 거리','오랜만에 친구랑 홍대를 가볼까… 저멀리 버스킹하는 사람이 보인다. 발소리가 멈춘다.'],
- ['gang','🌊 강릉 바닷가','밤바다 앞에서 파도 소리를 듣는데, 옆에서 누군가 별을 세고 있다.'],
- ['home','☕ 고향 뒷길 카페','동네 카페에서 휴대폰을 보고 있는데, 낯익은 얼굴이 문을 연다.'],
- ['book','📚 서울의 큰 서점','만원 안에서 딱 한 권, 그 사람 손에 들린 책이 눈에 들어온다.'],
- ['festival','🎪 대학로 축제','막이 내려간 축제장, 무대 뒤 어딘가에서 기타 소리가 들린다.'],
- ['library','🏛️ 대형 도서관','휴가 중에도 공부는 해야지… 하고 들어간 도서관, 맞은편에 누군가 앉아 있다.']].forEach(([k,t,fl])=>{
+ [['hong',__L('🎶 홍대 거리'),__L('오랜만에 친구랑 홍대를 가볼까… 저멀리 버스킹하는 사람이 보인다. 발소리가 멈춘다.')],
+ ['gang',__L('🌊 강릉 바닷가'),__L('밤바다 앞에서 파도 소리를 듣는데, 옆에서 누군가 별을 세고 있다.')],
+ ['home',__L('☕ 고향 뒷길 카페'),__L('동네 카페에서 휴대폰을 보고 있는데, 낯익은 얼굴이 문을 연다.')],
+ ['book',__L('📚 서울의 큰 서점'),__L('만원 안에서 딱 한 권, 그 사람 손에 들린 책이 눈에 들어온다.')],
+ ['festival',__L('🎪 대학로 축제'),__L('막이 내려간 축제장, 무대 뒤 어딘가에서 기타 소리가 들린다.')],
+ ['library',__L('🏛️ 대형 도서관'),__L('휴가 중에도 공부는 해야지… 하고 들어간 도서관, 맞은편에 누군가 앉아 있다.')]].forEach(([k,t,fl])=>{
   const b=document.createElement('button');b.className='btn';
-  b.innerHTML=t+'<small>동선에 겹치는 사람이 있다</small>';
+  b.innerHTML=t+__L('<small>동선에 겹치는 사람이 있다</small>');
   b.onclick=()=>{const ck=VACMAP[k][G.g];const c=datePool().find(x=>x.k===ck);const backup=c&&!availableContact(c)?venueBackup(k):null;G.afterEnc=endYearCheck;if(backup)encounter(backup.c,backup.line,LEAVE_ART[k]);else if(c)encounter(c,fl,LEAVE_ART[k]);else endYearCheck();};
   box.appendChild(b);});}
 
 function hobby(){const box=document.getElementById('choices');box.innerHTML='';
- document.getElementById('story').textContent='【취미 등록】 돈은 들지만 나는 넓어진다. 취미가 인연을 부르기도 한다.';
+ document.getElementById('story').textContent=__L('【취미 등록】 돈은 들지만 나는 넓어진다. 취미가 인연을 부르기도 한다.');
  /* v6.3: 재테크(재력)·피부관리(외모) 추가 */
- const opts=[['🎸 기타 독학','화술+1 체력+1','band',{c:1,f:1}],['✍️ 블로그 쓰기','교양+1 직관+1','book',{h:1,i:1}],['☕ 카페 투어','직관+1 화술+1','cafe',{i:1,c:1}],['📈 재테크 공부','재력+2 직관+1',null,{s:2,i:1}],['💄 피부·스타일 관리','외모+2',null,{e:2}],['📖 도서관 데이트','교양+1 두뇌+1','library',{h:1,b:1}],['🎪 축제 스태프','직관+1 화술+1','festival',{i:1,c:1}]];/* v7.6: 도서관·축제 장소 추가 — 하윤·강산·시온·하디 도달 가능화 */
- opts.forEach(([t,fx,place,fxs])=>{const b=document.createElement('button');b.className='btn';b.textContent=t+' · '+fx+' · -10만원';
-  b.onclick=()=>addPlan({cost:10,fx:fxs,label:t,place});box.appendChild(b);});
- backBtn(box);}
+ const opts=[[__L('🎸 기타 독학'),__L('화술+1 체력+1'),'band',{c:1,f:1}],[__L('✍️ 블로그 쓰기'),__L('교양+1 직관+1'),'book',{h:1,i:1}],[__L('☕ 카페 투어'),__L('직관+1 화술+1'),'cafe',{i:1,c:1}],[__L('📈 재테크 공부'),__L('재력+2 직관+1'),null,{s:2,i:1}],[__L('💄 피부·스타일 관리'),__L('외모+2'),null,{e:2}],[__L('📖 도서관 데이트'),__L('교양+1 두뇌+1'),'library',{h:1,b:1}],[__L('🎪 축제 스태프'),__L('직관+1 화술+1'),'festival',{i:1,c:1}]];/* v7.6: 도서관·축제 장소 추가 — 하윤·강산·시온·하디 도달 가능화 */
+ opts.forEach(([t,fx,place,fxs])=>{const b=document.createElement('button');b.className='btn act-btn';b.innerHTML='<span class="act-name">'+t+'</span><span class="act-fx">'+fx+'</span>';
+  b.onclick=()=>addPlan({cost:10,fx:fxs,label:t,place});if(planAvail()<10)b.disabled=true;box.appendChild(b);});
+ backBtn(box);gateSubmenu(box);}
 
-const REST_OPTIONS={home:{name:'🏠 집에서 쉬기',cost:0},cafe:{name:'☕ 커피숍에서 쉬기',cost:5},hotel:{name:'🏨 호텔에서 쉬기',cost:10,recover:10},luxury:{name:'✨ 특급호텔에서 쉬기',cost:20,full:true}};
+const REST_OPTIONS={home:{name:__L('🏠 집에서 쉬기'),cost:0},cafe:{name:__L('☕ 커피숍에서 쉬기'),cost:5},hotel:{name:__L('🏨 호텔에서 쉬기'),cost:10,recover:10},luxury:{name:__L('✨ 특급호텔에서 쉬기'),cost:20,full:true}};
 function choosePostScheduleRest(){if(G.restPending)return;G.restPending=true;show('s2');eventBackdrop('home');
- document.getElementById('encBadge').textContent='🌙 스케줄 완료 · 휴식 선택';
- const story=document.getElementById('encStory');story.textContent='쉴 곳을 하나 고르면 즉시 회복하고 다음으로 넘어가요. 휴식은 스케줄 칸을 쓰지 않아요.';
- const balance=document.createElement('strong');balance.style.display='block';balance.textContent='💰 잔여 금액: '+G.gold+'만원';story.appendChild(balance);
+ document.getElementById('encBadge').textContent=__L('🌙 스케줄 완료 · 휴식 선택');
+ const story=document.getElementById('encStory');story.textContent=__L('쉴 곳을 하나 고르면 즉시 회복하고 다음으로 넘어가요. 휴식은 스케줄 칸을 쓰지 않아요.');
+ const balance=document.createElement('strong');balance.style.display='block';balance.textContent=__L('💰 잔여 금액: ')+G.gold+__L('만원');story.appendChild(balance);
  const box=document.getElementById('encChoices');box.innerHTML='';
  for(const [key,o] of Object.entries(REST_OPTIONS)){const b=document.createElement('button');b.className='btn';b.disabled=G.gold<o.cost;
- b.innerHTML=o.name+'<small>'+o.cost+'만원 · '+(o.full?'행동력 전부 회복':'행동력 +'+(o.recover||5))+(key==='hotel'?' · 외모 +1 · 체력 +1':key==='cafe'?' · 외모 7 이상이면 인연 이벤트 기회':'')+(b.disabled?' · 잔액 부족':'')+'</small>';
+ b.innerHTML=o.name+'<small>'+o.cost+__L('만원 · ')+(o.full?__L('행동력 전부 회복'):__L('행동력 +')+(o.recover||5))+(key==='hotel'?__L(' · 외모 +1 · 체력 +1'):key==='cafe'?__L(' · 외모 7 이상이면 인연 이벤트 기회'):'')+(b.disabled?__L(' · 잔액 부족'):'')+'</small>';
  b.onclick=()=>takeRest(key,b);box.appendChild(b);}}
 function takeRest(key,button){const o=REST_OPTIONS[key];if(!G.restPending||!o||(button&&button.disabled)||G.gold<o.cost)return;
  G.restPending=false;G.restCompletedYear=G.year;if(button)button.disabled=true;
- G.gold-=o.cost;if(key==='hotel'){G.stats.e+=1;G.stats.f+=1;}
+ const g0=G.gold,h0=G.hp,e0=G.stats.e||0,f0=G.stats.f||0;
+ G.gold-=o.cost;if(key==='hotel'){G.stats.e=e0+1;G.stats.f=f0+1;}
  G.hp=o.full?hpMax():Math.min(hpMax(),G.hp+(o.recover||5));renderGauges();renderRight();
+ if(typeof showStamp==='function'){const parts=[deltaTxt(__L('행동력'),h0,G.hp)];
+  if(key==='hotel')parts.push(deltaTxt(STATN.e,e0,G.stats.e),deltaTxt(STATN.f,f0,G.stats.f));
+  if(o.cost)parts.push(deltaTxt(__L('잔액'),g0,G.gold)+__L('만원'));
+  showStamp('up',parts.join(' · '));}
  if(key==='cafe'&&(G.stats.e||0)>=7&&Math.random()<0.5){const c=datePool().find(x=>x.place==='cafe'&&availableContact(x)&&x.cond(G.stats));
-  if(c){G.afterEnc=()=>endYearCheck(false);encounter(c,'커피를 마시며 쉬는데, 옆자리에서 반가운 목소리가 들렸다.');return;}}
+  if(c){G.afterEnc=()=>endYearCheck(false);encounter(c,__L('커피를 마시며 쉬는데, 옆자리에서 반가운 목소리가 들렸다.'));return;}}
  endYearCheck(false);}
 
-function backBtn(box){const b=document.createElement('button');b.className='btn ghost';b.textContent='← 스케줄 화면으로';b.onclick=()=>yearScreen();box.appendChild(b);}
+function planAvail(){return G.gold+(G.plan||[]).reduce((s,p)=>s+(p.earn||0)-(p.cost||0),0);}
+function gateSubmenu(box,cost){/* 행동력 5 미만이면 등록 불가 안내 + 버튼 비활성 */
+ if(G.hp>=5)return;
+ const note=document.createElement('div');note.className='story';note.style.cssText='grid-column:1/-1;margin:0 0 4px';
+ note.textContent=__L('행동력이 부족해요. 돌아가서 등록한 스케줄을 실행하고 휴식으로 회복하세요.');
+ box.insertBefore(note,box.firstChild);
+ box.querySelectorAll('.btn:not(.back-btn)').forEach(b=>b.disabled=true);}
+function backBtn(box){const b=document.createElement('button');b.className='btn back-btn';b.textContent=__L('← 스케줄 화면으로');b.onclick=()=>yearScreen();box.appendChild(b);}
 function addPlan(o){/* v7.9: 연간 3개 제한 삭제 — 행동력으로 횟수 제어 */
- if(G.hp<5){alert('행동력이 5 이상 있어야 활동을 등록할 수 있어요. 등록한 스케줄을 먼저 실행하고, 끝나면 휴식을 골라 회복하세요.');return;}/* v7.8: 차단 후 등록 진단(return 복원) */
+ if(G.hp<5){window.__poglAlert(__L('행동력이 5 이상 있어야 활동을 등록할 수 있어요. 등록한 스케줄을 먼저 실행하고, 끝나면 휴식을 골라 회복하세요.'));return;}/* v7.8: 차단 후 등록 진단(return 복원) */
  const proj=G.plan.reduce((s,p)=>s+(p.earn||0)-(p.cost||0),0);
- if((o.cost||0)>0&&G.gold+proj-(o.cost||0)<0){alert('잔액이 부족합니다. (예약된 스케줄 비용 포함 사용 가능 '+(G.gold+proj)+'만원 / 필요 '+o.cost+'만원)\n🧹 단기 알바를 먼저 등록해 모으면 됩니다.');return;}
+ if((o.cost||0)>0&&G.gold+proj-(o.cost||0)<0){window.__poglAlert(__L('잔액이 부족합니다. (예약된 스케줄 비용 포함 사용 가능 ')+(G.gold+proj)+__L('만원 / 필요 ')+o.cost+__L('만원)\n🧹 단기 알바를 먼저 등록해 모으면 됩니다.'));return;}
  G.hp-=5;/* v7.7: 등록 즉시 행동력 -5 (⚡배지에 바로 반영) */
  G.plan.push(o);
  TT.send({event_type:'answer',question_id:'plan'+(G.year+1),question_text:'plan',choice_text:o.label});
@@ -335,6 +366,8 @@ function runPlan(i){if(i>=G.plan.length){G.lastChoice=G.plan.map(p=>p.label).joi
  if(o.fx)for(const k in o.fx)G.stats[k]+=o.fx[k];
  G.schedN=G.schedN||{};const sl=o.label.split(' — ')[0].split(' · ')[0];G.schedN[sl]=(G.schedN[sl]||0)+1;/* v7.3: 스케줄 반복 카운트 */
  renderGauges();renderRight();
+ maybeScheduleEvent(i,o,()=>runPlanRest(i,o,sl));}
+function runPlanRest(i,o,sl){
  if(o.place&&Math.random()<0.5){const hit=scheduleContact(o.place);
   if(hit){G.afterEnc=()=>runPlan(i+1);encounter(hit.c,hit.line,LOCATION_ART[o.place]);return;}}
  if(G.schedN[sl]>=3&&Math.random()<0.5){let pool=CHARS[G.g==='M'?'F':'M'].filter(c=>availableContact(c)&&c.cond(G.stats));if(!pool.length)pool=datePool().filter(availableContact);/* v7.7: 조건 미충족이면 전원 풀 폴백 */const c=pool[Math.floor(Math.random()*pool.length)];/* v7.3: 같은 스케줄 3회 반복 시 50% 확률로 랜덤 인연 조우 */
@@ -344,65 +377,65 @@ function runPlan(i){if(i>=G.plan.length){G.lastChoice=G.plan.map(p=>p.label).joi
  try{setTimeout(()=>runPlan(i+1),500);}catch(e){runPlan(i+1);}/* v8.0: 진행 실패 시 즉시 재시도 폴백 */}
 function endYearCheck(recover=true){if(G.year===5&&G.restCompletedYear!==G.year){choosePostScheduleRest();return;}if(recover)G.hp=Math.min(hpMax(),G.hp+10+((G.stats.f||0)>0?G.stats.f+1:0));G.month=1;updMonth();G.year++;if(G.year>=7)reveal();else yearEnd();/* v8.3: 7년 단축 */}/* v8.0: 연말 회복(+10+체력(>0)이면 체력+1 추가) + 연도 진행·인연 조우 복원 */
 const HINT_CAST=['soeun','chloe','luna','rachel','mia','hayoon','sera','nana','hadi','jiyu','jiho','derek','orion','adam','gangsan','luca','teo','maru','sion','kai'];/* v7.6: 20명 전원 */
-const HINTS={soeun:{line:'"이번 학기, 늘 같은 자리에서 책 읽던 사람… 나야. 다음엔 인사할게."',hint:'📚 독서모임·도서관 쪽에서 마주칠 수 있어'},chloe:{line:'"방금 그 리프, 음정 좋았어! 합주실 밖에서 듣고 있었지."',hint:'🎸 밴드동아리에서 만날 수 있어'},luna:{line:'"러닝머신 옆 사람, 숨 하나 안 차리나? 같이 달릴래?"',hint:'🏋️ 체육관 등록에서 만날 수 있어'},jiho:{line:'"새벽 편의점 단골이시죠? 오늘도 캔커피 챙겨가세요."',hint:'🏪 편의점 알바에서 만날 수 있어'},luca:{line:'"오늘 브런치는 내가 살게. 대신 다음엔 얘기 좀 해줘."',hint:'☕ 카페 투어 취미에서 만날 수 있어'},rachel:{line:'"그 코드, 한 줄이면 고쳐져. 코딩스터디에서 보겠어?"',hint:'💻 코딩스터디에서 만날 수 있어'},sera:{line:'"이 문제 3분 안에 풀면 과외해줄게. 도전해볼래?"',hint:'📖 과외 알바에서 만날 수 있어'},nana:{line:'"카메라 앞에서 저런 눈 처음이야. 다음 촬영에서 또 보자."',hint:'⭐ 모델 일에서 만날 수 있어'},
- hayoon:{line:'"연대기 노트 정리하는데… 옆자리, 비어 있어."',hint:'📚 도서관 데이트 취미에서 만날 수 있어'},
- mia:{line:'"오늘의 라떼 아트, 네 얼굴로 갈까? 농담 반 진심 반."',hint:'☕ 카페 투어 취미에서 만날 수 있어'},
- hadi:{line:'"스피커가 또 꺼졌다면 불러줘. 10초면 고쳐줄게."',hint:'🎪 축제 스태프 취미에서 만날 수 있어'},
- jiyu:{line:'"새벽엔 우유가 약이다. 오늘도 잘 부탁해요, 단골님."',hint:'🏪 편의점 알바에서 만날 수 있어'},
- kai:{line:'"새벽에 읽은 페이지, 아침 메일로 보낼게. 같이 읽을래?"',hint:'📚 독서모임·도서관에서 만날 수 있어'},
- jiho:{line:'"캔커피 하나 얹어갔어요. 편의점에서 또 보겠어요."',hint:'🏪 편의점 알바에서 만날 수 있어'},
- derek:{line:'"오늘 드럼 비트, 네 심장 박동이랑 딱 맞던데?"',hint:'🎸 밴드동아리에서 만날 수 있어'},
- orion:{line:'"지구의 밤하늘, 심심하네. 내 별자리 보여줄까?"',hint:'⭐ 모델 일에서 만날 수 있어'},
- adam:{line:'"너의 7년 계획표, 한 줄 비워뒀다. 무엇을 적을래?"',hint:'📖 과외 알바에서 만날 수 있어'},
- gangsan:{line:'"왜 그렇게 생각해? — 그 질문에 답하는 사람이 좋아."',hint:'📚 도서관 데이트 취미에서 만날 수 있어'},
- teo:{line:'"너의 코드 리뷰, 7장 보고서로 준비해왔어."',hint:'💻 코딩스터디에서 만날 수 있어'},
- sion:{line:'"다음 곡 제목, 네 별명으로 짓고 싶은데 — 듣고 있을래?"',hint:'🎪 축제 스태프 취미에서 만날 수 있어'},
- maru:{line:'"스쿼트 랙, 나란히 쓸래? 강도는 내가 맞춰줄게."',hint:'🏋️ 체육관 등록에서 만날 수 있어'}};/* v7.6: 20명 전원 대사 */
+const HINTS={soeun:{line:__L('"이번 학기, 늘 같은 자리에서 책 읽던 사람… 나야. 다음엔 인사할게."'),hint:__L('📚 독서모임·도서관 쪽에서 마주칠 수 있어')},chloe:{line:__L('"방금 그 리프, 음정 좋았어! 합주실 밖에서 듣고 있었지."'),hint:__L('🎸 밴드동아리에서 만날 수 있어')},luna:{line:__L('"러닝머신 옆 사람, 숨 하나 안 차리나? 같이 달릴래?"'),hint:__L('🏋️ 체육관 등록에서 만날 수 있어')},jiho:{line:__L('"새벽 편의점 단골이시죠? 오늘도 캔커피 챙겨가세요."'),hint:__L('🏪 편의점 알바에서 만날 수 있어')},luca:{line:__L('"오늘 브런치는 내가 살게. 대신 다음엔 얘기 좀 해줘."'),hint:__L('☕ 카페 투어 취미에서 만날 수 있어')},rachel:{line:__L('"그 코드, 한 줄이면 고쳐져. 코딩스터디에서 보겠어?"'),hint:__L('💻 코딩스터디에서 만날 수 있어')},sera:{line:__L('"이 문제 3분 안에 풀면 과외해줄게. 도전해볼래?"'),hint:__L('📖 과외 알바에서 만날 수 있어')},nana:{line:__L('"카메라 앞에서 저런 눈 처음이야. 다음 촬영에서 또 보자."'),hint:__L('⭐ 모델 일에서 만날 수 있어')},
+ hayoon:{line:__L('"연대기 노트 정리하는데… 옆자리, 비어 있어."'),hint:__L('📚 도서관 데이트 취미에서 만날 수 있어')},
+ mia:{line:__L('"오늘의 라떼 아트, 네 얼굴로 갈까? 농담 반 진심 반."'),hint:__L('☕ 카페 투어 취미에서 만날 수 있어')},
+ hadi:{line:__L('"스피커가 또 꺼졌다면 불러줘. 10초면 고쳐줄게."'),hint:__L('🎪 축제 스태프 취미에서 만날 수 있어')},
+ jiyu:{line:__L('"새벽엔 우유가 약이다. 오늘도 잘 부탁해요, 단골님."'),hint:__L('🏪 편의점 알바에서 만날 수 있어')},
+ kai:{line:__L('"새벽에 읽은 페이지, 아침 메일로 보낼게. 같이 읽을래?"'),hint:__L('📚 독서모임·도서관에서 만날 수 있어')},
+ jiho:{line:__L('"캔커피 하나 얹어갔어요. 편의점에서 또 보겠어요."'),hint:__L('🏪 편의점 알바에서 만날 수 있어')},
+ derek:{line:__L('"오늘 드럼 비트, 네 심장 박동이랑 딱 맞던데?"'),hint:__L('🎸 밴드동아리에서 만날 수 있어')},
+ orion:{line:__L('"지구의 밤하늘, 심심하네. 내 별자리 보여줄까?"'),hint:__L('⭐ 모델 일에서 만날 수 있어')},
+ adam:{line:__L('"너의 7년 계획표, 한 줄 비워뒀다. 무엇을 적을래?"'),hint:__L('📖 과외 알바에서 만날 수 있어')},
+ gangsan:{line:__L('"왜 그렇게 생각해? — 그 질문에 답하는 사람이 좋아."'),hint:__L('📚 도서관 데이트 취미에서 만날 수 있어')},
+ teo:{line:__L('"너의 코드 리뷰, 7장 보고서로 준비해왔어."'),hint:__L('💻 코딩스터디에서 만날 수 있어')},
+ sion:{line:__L('"다음 곡 제목, 네 별명으로 짓고 싶은데 — 듣고 있을래?"'),hint:__L('🎪 축제 스태프 취미에서 만날 수 있어')},
+ maru:{line:__L('"스쿼트 랙, 나란히 쓸래? 강도는 내가 맞춰줄게."'),hint:__L('🏋️ 체육관 등록에서 만날 수 있어')}};/* v7.6: 20명 전원 대사 */
 const OT_KEYS=['jiyu','jiho'];
-const IDEAL_LINE={s:'나는 내일을 차근차근 준비하는 여유 있는 사람이 좋아.',e:'나는 자기한테 어울리는 분위기를 아는 사람이 좋아.',b:'나는 궁금한 게 생기면 답을 끝까지 찾아보는 사람이 좋아.',c:'나는 처음 만난 사람도 편하게 웃게 해주는 사람이 좋아.',h:'나는 책 한 권을 읽고도 오래 이야기할 수 있는 사람이 좋아.',i:'나는 말하지 않아도 분위기의 변화를 먼저 알아채는 사람이 좋아.',f:'나는 같이 오래 걸어도 즐거워하는 사람이 좋아.'};
+const IDEAL_LINE={s:__L('나는 내일을 차근차근 준비하는 여유 있는 사람이 좋아.'),e:__L('나는 자기한테 어울리는 분위기를 아는 사람이 좋아.'),b:__L('나는 궁금한 게 생기면 답을 끝까지 찾아보는 사람이 좋아.'),c:__L('나는 처음 만난 사람도 편하게 웃게 해주는 사람이 좋아.'),h:__L('나는 책 한 권을 읽고도 오래 이야기할 수 있는 사람이 좋아.'),i:__L('나는 말하지 않아도 분위기의 변화를 먼저 알아채는 사람이 좋아.'),f:__L('나는 같이 오래 걸어도 즐거워하는 사람이 좋아.')};
 const FIRST_IMPRESSION={soeun:'h',chloe:'c',luna:'i',rachel:'h',mia:'i',hayoon:'h',sera:'c',nana:'i',hadi:'i',jiyu:'i',jiho:'i',derek:'c',orion:'i',adam:'h',gangsan:'h',luca:'c',teo:'i',maru:'c',sion:'i',kai:'c'};
-const BASIC_OT={jiyu:'안녕, 나는 지유야. 같은 학교라니 반갑다. 잘 지내보자. 새벽 편의점에 오면 내가 먼저 인사할게.',jiho:'안녕, 나는 지호야. 잘 지내보자! 근처 편의점에 자주 들르는데, 마주치면 같이 뭐라도 먹자.'};
+const BASIC_OT={jiyu:__L('안녕, 나는 지유야. 같은 학교라니 반갑다. 잘 지내보자. 새벽 편의점에 오면 내가 먼저 인사할게.'),jiho:__L('안녕, 나는 지호야. 잘 지내보자! 근처 편의점에 자주 들르는데, 마주치면 같이 뭐라도 먹자.')};
 function availableContact(c){return !SPECIAL.has(c.k)||SPECIAL_OK();}
 // Ordinary encounters keep these venues useful without revealing a locked special character.
-const VENUE_BACKUP={gym:{M:{key:'chloe',line:'운동을 끝내고 나오는데, 체육관 로비에서 클로이가 다음 공연 안무를 맞추고 있었다.'},F:{key:'derek',line:'체육관에서 데릭이 운동 기구를 정리하다가 먼저 인사를 건넸다.'}},festival:{M:{key:'chloe',line:'축제 무대 뒤에서 공연 소품을 정리하던 클로이와 마주쳤다.'}}};
+const VENUE_BACKUP={gym:{M:{key:'chloe',line:__L('운동을 끝내고 나오는데, 체육관 로비에서 클로이가 다음 공연 안무를 맞추고 있었다.')},F:{key:'derek',line:__L('체육관에서 데릭이 운동 기구를 정리하다가 먼저 인사를 건넸다.')}},festival:{M:{key:'chloe',line:__L('축제 무대 뒤에서 공연 소품을 정리하던 클로이와 마주쳤다.')}}};
 function venueBackup(place){const b=VENUE_BACKUP[place]?.[G.g];const c=b&&datePool().find(x=>x.k===b.key&&availableContact(x));return c?{c,line:b.line}:null;}
 function scheduleContact(place){const c=datePool().find(c=>c.place===place&&availableContact(c)&&(c.cond(G.stats)||place==='store'&&OT_KEYS.includes(c.k)));return c?{c}:venueBackup(place);}
-function writeHints(c){const story=document.getElementById('encStory');const hint=document.createElement('small');hint.style.display='block';hint.style.marginTop='8px';hint.textContent='💡 장소 힌트: '+(BASIC_OT[c.k]?'편의점 알바를 하다 보면 다시 만날 수 있어.':HINTS[c.k]?.hint||PLACEN[c.place]||'다음 스케줄에서 만날 수도 있어.');story.appendChild(hint);
- const clue=document.createElement('small');clue.style.display='block';clue.style.marginTop='6px';clue.textContent='“'+IDEAL_LINE[c.pref[0]]+'”'+(FIRST_IMPRESSION[c.k]!==c.pref[0]?' “그리고 '+IDEAL_LINE[FIRST_IMPRESSION[c.k]].replace(/^나는 /,'').replace(/좋아\.$/,'마음이 가.')+'”':'');story.appendChild(clue);}
+function writeHints(c){const story=document.getElementById('encStory');const hint=document.createElement('small');hint.style.display='block';hint.style.marginTop='8px';hint.textContent=__L('💡 장소 힌트: ')+(BASIC_OT[c.k]?__L('편의점 알바를 하다 보면 다시 만날 수 있어.'):HINTS[c.k]?.hint||PLACEN[c.place]||__L('다음 스케줄에서 만날 수도 있어.'));story.appendChild(hint);
+ const clue=document.createElement('small');clue.style.display='block';clue.style.marginTop='6px';clue.textContent='“'+IDEAL_LINE[c.pref[0]]+'”'+(FIRST_IMPRESSION[c.k]!==c.pref[0]?__L(' “그리고 ')+IDEAL_LINE[FIRST_IMPRESSION[c.k]].replace(/^나는 /,'').replace(/좋아\.$/,__L('마음이 가.'))+'”':'');story.appendChild(clue);}
 function orientation(step=0){const key=step===0?(G.g==='M'?'jiyu':'jiho'):null;if(!key){G.otDone=true;yearScreen();return;}const c=[...CHARS.F,...CHARS.M].find(x=>x.k===key);
  const romance=datePool().includes(c);show('s2');showVN(c);eventBackdrop('campus',true);
- document.getElementById('encBadge').textContent='🎒 신입생 OT · 첫 인연';
- document.getElementById('encStory').textContent=romance?BASIC_OT[key]:('안녕, 나는 '+c.n+'야. 같은 과 동기네! 수업 시간에 또 보자.');
+ document.getElementById('encBadge').textContent=__L('🎒 신입생 OT · 첫 인연');
+ document.getElementById('encStory').textContent=romance?BASIC_OT[key]:(__L('안녕, 나는 ')+c.n+__L('야. 같은 과 동기네! 수업 시간에 또 보자.'));
  if(romance)writeHints(c);
- const box=document.getElementById('encChoices');box.innerHTML='';const b=document.createElement('button');b.className='btn main';b.textContent='반가워! · 첫 스케줄 정하기';
+ const box=document.getElementById('encChoices');box.innerHTML='';const b=document.createElement('button');b.className='btn main';b.textContent=__L('반가워! · 첫 스케줄 정하기');
  b.onclick=()=>{if(b.disabled)return;b.disabled=true;if(romance)recordMeet(c);orientation(step+1);};box.appendChild(b);}
 function pickHintChar(){const pool=datePool().filter(availableContact);const starter=pool.find(c=>OT_KEYS.includes(c.k));if(starter&&!isUnlocked('edu'))return starter;const fresh=pool.filter(c=>!(G.meets[c.k]||0));const list=fresh.length?fresh:pool;return list[Math.floor(Math.random()*list.length)];}
 function showYearFiveBriefing(){
  const run=G;if(run.briefingOpen)return;run.briefingOpen=true;show('s2');
- document.getElementById('encBadge').textContent='📖 5년차 마무리 · 앞으로 2년';
+ document.getElementById('encBadge').textContent=__L('📖 5년차 마무리 · 앞으로 2년');
  const story=document.getElementById('encStory');story.textContent='';story.setAttribute('aria-live','polite');
  const candidates=datePool().filter(c=>(G.meets[c.k]||0)>0).sort((a,b)=>Number(relationshipMatch(b))-Number(relationshipMatch(a))||(G.bonds[b.k]||0)-(G.bonds[a.k]||0)||G.meets[b.k]-G.meets[a.k]).slice(0,3);
- const lines=['이제 2년 남았다.','졸업 전에 꼭 애인을 만든다.',candidates.length?'가능성 있는 인연은… '+candidates.map(c=>c.n).join(', ')+'.':'가능성 있는 인연은… 아직 없네. 남은 2년 동안 먼저 말을 걸어보자.'];
- const box=document.getElementById('encChoices');box.innerHTML='';const next=document.createElement('button');next.className='btn main';next.textContent='브리핑 읽는 중…';next.disabled=true;box.appendChild(next);
+ const lines=[__L('이제 2년 남았다.'),__L('졸업 전에 꼭 애인을 만든다.'),candidates.length?__L('가능성 있는 인연은… ')+candidates.map(c=>c.n).join(', ')+'.':__L('가능성 있는 인연은… 아직 없네. 남은 2년 동안 먼저 말을 걸어보자.')];
+ const box=document.getElementById('encChoices');box.innerHTML='';const next=document.createElement('button');next.className='btn main';next.textContent=__L('브리핑 읽는 중…');next.disabled=true;box.appendChild(next);
  const drawerButton=document.getElementById('muteBtn');drawerButton.disabled=true;
- let i=0;const step=()=>{if(G!==run)return;if(i===lines.length){next.disabled=false;next.textContent='읽었어 · 남은 2년 시작';return;}const row=document.createElement('p');row.textContent=lines[i++];story.appendChild(row);setTimeout(step,Math.max(950,Math.min(2400,row.textContent.length*54)));};
+ let i=0;const step=()=>{if(G!==run)return;if(i===lines.length){next.disabled=false;next.textContent=__L('읽었어 · 남은 2년 시작');return;}const row=document.createElement('p');row.textContent=lines[i++];story.appendChild(row);setTimeout(step,Math.max(950,Math.min(2400,row.textContent.length*54)));};
  next.onclick=()=>{if(next.disabled||G!==run)return;run.briefingOpen=false;run.briefingDone=true;drawerButton.disabled=false;story.removeAttribute('aria-live');yearScreen();};step();
 }
-const GUIDE_COPY={alba:['첫 스케줄 등록','알바를 골라 활동을 등록해요. 등록할 때 행동력 5가 들고, 실제 보상은 스케줄을 실행한 뒤 받아요.'],edu:['교육이 열렸어요','돈을 내고 고른 기본 스탯을 키워요.'],club:['동아리가 열렸어요','관심 있는 동아리에서 스탯을 키우고 새 인연을 만나 보세요.'],hobby:['취미로 첫 스케줄 등록','취미를 골라 스탯을 키우고 도서관이나 축제에서 인연을 만나 보세요. 돈이 필요하면 알바를 선택해도 돼요.'],shop:['스타일 상점이 열렸어요','아이템과 에너지 드링크를 즉시 구매할 수 있어요.'],gym:['체육관이 열렸어요','운동을 스케줄에 등록해 체력과 외모를 키워요.']};
+const GUIDE_COPY={alba:[__L('첫 스케줄 등록'),__L('알바를 골라 활동을 등록해요. 등록할 때 행동력 5가 들고, 실제 보상은 스케줄을 실행한 뒤 받아요.')],edu:[__L('교육이 열렸어요'),__L('돈을 내고 고른 기본 스탯을 키워요.')],club:[__L('동아리가 열렸어요'),__L('관심 있는 동아리에서 스탯을 키우고 새 인연을 만나 보세요.')],hobby:[__L('취미로 첫 스케줄 등록'),__L('취미를 골라 스탯을 키우고 도서관이나 축제에서 인연을 만나 보세요. 돈이 필요하면 알바를 선택해도 돼요.')],shop:[__L('스타일 상점이 열렸어요'),__L('아이템과 에너지 드링크를 즉시 구매할 수 있어요.')],gym:[__L('체육관이 열렸어요'),__L('운동을 스케줄에 등록해 체력과 외모를 키워요.')]};
 const guideSession=new Set();
-function guideSeen(key){if(guideSession.has(key))return true;try{return localStorage.getItem('it_tutorial_v89_'+key)==='1';}catch(e){return false;}}
-function markGuide(key){guideSession.add(key);try{localStorage.setItem('it_tutorial_v89_'+key,'1');}catch(e){}}
+function guideSeen(key){if(guideSession.has(key))return true;try{return window.__poglMem.getItem('it_tutorial_v89_'+key)==='1';}catch(e){return false;}}
+function markGuide(key){guideSession.add(key);try{window.__poglMem.setItem('it_tutorial_v89_'+key,'1');}catch(e){}}
 function showRetryTourOffer(buttons,run,box){
  if(G.year!==0||!G.isRetry||G.tourOfferHandled)return false;
  if(document.getElementById('tourOffer'))return true;
  const d=document.createElement('dialog');d.id='tourOffer';d.setAttribute('aria-labelledby','tourOfferTitle');
- const title=document.createElement('strong');title.id='tourOfferTitle';title.textContent='튜토리얼 볼까요?';d.appendChild(title);
+ const title=document.createElement('strong');title.id='tourOfferTitle';title.textContent=__L('튜토리얼 볼까요?');d.appendChild(title);
  const actions=document.createElement('div');actions.className='tourOfferActions';d.appendChild(actions);
  const app=document.getElementById('app');const wasInert=app.inert;let fallback=false;
  const exit=()=>{G.tourOfferHandled=true;if(fallback)app.inert=wasInert;if(d.close&&d.open)d.close();d.remove();};
  const add=(text,kind,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn '+kind;b.textContent=text;b.onclick=()=>{exit();fn();};actions.appendChild(b);};
  const play=()=>scheduleGuide(buttons,run,box);
- add('튜토리얼 보기','main',()=>startDashboardTour(buttons,run,box,true));add('바로 플레이','ghost',play);
+ add(__L('튜토리얼 보기'),'main',()=>startDashboardTour(buttons,run,box,true));add(__L('바로 플레이'),'ghost',play);
  d.addEventListener('cancel',e=>{e.preventDefault();exit();play();});document.body.appendChild(d);
  try{if(!d.showModal)throw Error('dialog unsupported');d.showModal();}catch(e){fallback=true;app.inert=true;d.setAttribute('open','');}return true;
 }
@@ -411,13 +444,13 @@ function startDashboardTour(buttons,run,box,replay=false){
  if(!replay&&(G.year!==0||G.isRetry||G.tourOfferHandled))return false;
  const g=id=>document.getElementById(id);
  const steps=[
- ['행동력','스케줄에 일반 활동을 하나 등록할 때 ⚡ 5를 써요. 모든 활동을 실행하면 휴식 장소를 고를 수 있어요.',g('apPill')||g('apBar')],
- ['만난 인연','이번 판에서 만난 사람의 장소, 만남 횟수, 호감도를 확인해요. OT에서 처음 만난 인연도 이미 기록돼 있어요.',g('metButton')],
- ['스탯','오른쪽 바가 현재 능력치예요. 바를 누르면 설명이 나와요.',g('statOverlay')],
- ['잔액','지금 가진 돈이에요. 재력이 높으면 달마다 수입이 들어와요.',g('gold')],
- ['내 서랍','배경음악을 켜거나 끄고 음량을 조절하는 곳이에요.',g('muteBtn')],
- ['스케줄 등록','취미나 알바에서 원하는 활동을 고르면 스케줄에 등록돼요. 인연을 활성화하면 새 메뉴가 열려요.',buttons.hobby],
- ['스케줄 실행','등록한 활동을 차례대로 실행하고 보상을 받아요. 모두 끝나면 잔여 금액을 보고 쉴 곳을 고릅니다.',run]];
+ [__L('행동력'),__L('스케줄에 일반 활동을 하나 등록할 때 ⚡ 5를 써요. 모든 활동을 실행하면 휴식 장소를 고를 수 있어요.'),g('apPill')||g('apBar')],
+ [__L('만난 인연'),__L('이번 판에서 만난 사람의 장소, 만남 횟수, 호감도를 확인해요. OT에서 처음 만난 인연도 이미 기록돼 있어요.'),g('metButton')],
+ [__L('스탯'),__L('오른쪽 바가 현재 능력치예요. 바를 누르면 설명이 나와요.'),g('statOverlay')],
+ [__L('잔액'),__L('지금 가진 돈이에요. 재력이 높으면 달마다 수입이 들어와요.'),g('gold')],
+ [__L('설정'),__L('언어를 바꾸는 곳이에요.'),g('muteBtn')],
+ [__L('스케줄 등록'),__L('취미나 알바에서 원하는 활동을 고르면 스케줄에 등록돼요. 인연을 활성화하면 새 메뉴가 열려요.'),buttons.hobby],
+ [__L('스케줄 실행'),__L('등록한 활동을 차례대로 실행하고 보상을 받아요. 모두 끝나면 잔여 금액을 보고 쉴 곳을 고릅니다.'),run]];
  let index=0,highlight;
  const spot=document.createElement('div');spot.id='dashboardSpotlight';spot.setAttribute('aria-hidden','true');document.body.appendChild(spot);
  const dialog=document.createElement('dialog');dialog.id='dashboardTour';dialog.setAttribute('aria-labelledby','tourTitle');dialog.setAttribute('aria-describedby','tourDescription');
@@ -425,7 +458,7 @@ function startDashboardTour(buttons,run,box,replay=false){
  const copy=document.createElement('div');copy.id='tourDescription';copy.style.marginTop='6px';dialog.appendChild(copy);
  const actions=document.createElement('div');actions.className='tour-actions';dialog.appendChild(actions);
  const make=(t,cls)=>{const b=document.createElement('button');b.type='button';b.className='btn '+cls;b.textContent=t;actions.appendChild(b);return b;};
- const skip=make('끝내기','ghost'), prev=make('이전','ghost'), next=make('다음','main');
+ const skip=make(__L('끝내기'),'ghost'), prev=make(__L('이전'),'ghost'), next=make(__L('다음'),'main');
  const place=()=>{if(!highlight||!highlight.getBoundingClientRect||!dialog.getBoundingClientRect)return;
   const r=highlight.getBoundingClientRect(), gap=12, edge=10, vp=window.visualViewport, ox=vp?.offsetLeft||0, oy=vp?.offsetTop||0, vw=ox+(vp?.width||window.innerWidth), vh=oy+(vp?.height||window.innerHeight);
   const reserve=g('app').getBoundingClientRect(), appStyle=getComputedStyle(g('app'));
@@ -444,7 +477,7 @@ function startDashboardTour(buttons,run,box,replay=false){
  const app=g('app');let fallback=false,wasInert=false;
  const finish=()=>{if(fallback&&app)app.inert=wasInert;if(window.removeEventListener){window.removeEventListener('resize',place);window.visualViewport?.removeEventListener('resize',place);window.visualViewport?.removeEventListener('scroll',place);window.removeEventListener('scroll',place,true);}spot.remove();document.body.classList.remove('dashboard-tour-active');G.tourOfferHandled=true;markGuide('dashboard93');markGuide('met');markGuide('alba');if(dialog.close&&dialog.open)dialog.close();dialog.remove();try{window.scrollTo(0,0);}catch(e){}};
  const paint=()=>{const [t,d,node]=steps[index];highlight=node;
- title.textContent=(index+1)+'/'+steps.length+' · '+t;copy.textContent=d;prev.disabled=index===0;next.textContent=index===steps.length-1?'안내 완료':'다음';
+ title.textContent=(index+1)+'/'+steps.length+' · '+t;copy.textContent=d;prev.disabled=index===0;next.textContent=index===steps.length-1?__L('안내 완료'):__L('다음');
  if(node&&index>0&&node.scrollIntoView)node.scrollIntoView({block:'center',behavior:'instant'});place();requestAnimationFrame(()=>{place();requestAnimationFrame(place);});};
  prev.onclick=()=>{if(index>0){index--;paint();}};next.onclick=()=>{if(index===steps.length-1)finish();else{index++;paint();}};skip.onclick=finish;
  dialog.addEventListener('cancel',e=>{e.preventDefault();finish();});document.body.appendChild(dialog);document.body.classList.add('dashboard-tour-active');
@@ -452,46 +485,48 @@ function startDashboardTour(buttons,run,box,replay=false){
 }
 function scheduleGuide(buttons,run,box){
  let key,subject,title,copy;
- if(!guideSeen('met')&&Object.keys(G.meets).length){key='met';subject=document.getElementById('metButton');title='첫 만남이 기록됐어요';copy='「만난 인연」은 이번 판에서 만난 사람의 장소, 만남 횟수, 호감도를 보는 곳이에요.';}
- else if(!guideSeen('run')&&G.plan.length){key='run';subject=run;title='등록한 스케줄 실행하기';copy='등록은 계획만 잡아요. 실행을 누르면 등록한 활동을 차례로 하고, 마지막에 쉬는 곳을 골라요.';}
+ if(!guideSeen('met')&&Object.keys(G.meets).length){key='met';subject=document.getElementById('metButton');title=__L('첫 만남이 기록됐어요');copy=__L('「만난 인연」은 이번 판에서 만난 사람의 장소, 만남 횟수, 호감도를 보는 곳이에요.');}
+ else if(!guideSeen('run')&&G.plan.length){key='run';subject=run;title=__L('등록한 스케줄 실행하기');copy=__L('등록은 계획만 잡아요. 실행을 누르면 등록한 활동을 차례로 하고, 마지막에 쉬는 곳을 골라요.');}
  else{key=Object.keys(buttons).find(k=>!guideSeen(k));if(!key)return;subject=buttons[key];[title,copy]=GUIDE_COPY[key];}
  if(!subject)return;
  const card=document.createElement('div');card.className='story';card.style.cssText='margin-top:12px;border:2px solid #C9A24B';
  const h=document.createElement('strong');h.textContent='💡 '+title;card.appendChild(h);
  const text=document.createElement('p');text.textContent=copy;card.appendChild(text);
- const go=document.createElement('button');go.className='btn main';go.textContent=key==='met'?'만난 인연 확인하기':key==='run'?'등록한 스케줄 실행하기':key==='alba'?'알바로 첫 스케줄 정하기':key==='hobby'?'취미 고르기':'새 메뉴 열어보기';card.appendChild(go);
- const later=document.createElement('button');later.className='btn ghost';later.textContent='안내 닫기';card.appendChild(later);
+ const go=document.createElement('button');go.className='btn main';go.textContent=key==='met'?__L('만난 인연 확인하기'):key==='run'?__L('등록한 스케줄 실행하기'):key==='alba'?__L('알바로 첫 스케줄 정하기'):key==='hobby'?__L('취미 고르기'):__L('새 메뉴 열어보기');card.appendChild(go);
+ const later=document.createElement('button');later.className='btn ghost';later.textContent=__L('안내 닫기');card.appendChild(later);
  box.insertBefore(card,box.firstChild||null);const old=key==='met'?()=>showCollection():subject.onclick;
  subject.style.outline='2px solid #C68D2A';
  const act=()=>{markGuide(key);card.remove();subject.style.outline='';subject.onclick=old;if(old)old();};
  subject.onclick=act;go.onclick=act;
  later.onclick=()=>{markGuide(key);yearScreen();};
 }
-function recordMeet(c){G.meets[c.k]=(G.meets[c.k]||0)+1;G.bonds[c.k]=(G.bonds[c.k]||0)+2;}/* v7.7: 조우도 실제 만남 — 만난 인연 기록+호감도+2 */
-const EPILOGUE={soeun:'도서관 사서가 됐다. 내가 읽어주는 책을 좋아하는 아이들이 생겼고, 퇴근길엔 여전히 세상 이야기를 나눈다. 꿈은 언제나 사람과 책 사이에 있었다.',chloe:'밴드에서 해체와 재결합을 세 번 겪었다. 이제는 작은 라이브 클럽에서 내 노래를 아는 사람이 손을 흔든다. 그게 나의 꿈이자 일이 됐다.',luna:'고향 항성으로 돌아가 연구자가 됐다. 지구의 밤하늘을 사진 한 장으로 간직했고, 다시 오기로 약속했다.',rachel:'카페를 하나 차렸다. 손님들의 하루를 기억하는 사장 — 그래도 그 일이 내 취미이자 자랑이다.',mia:'새벽 편의점 알바를 하며 시를 쓴다. 첫 시집은 조금 늦게, 그래도 꼭 낼 거다. 밤은 아직 내 편이다.',hayoon:'기록을 직업으로 만들었다. 대필 작가가 됐고, 언젠가 내 이름이 적힌 일기장도 낼 생각이다.',sera:'코딩 스터디 멤버들과 스타트업을 함께했다. 커서 성장하는 사람들 곁에서 — 아직도 그게 나의 방식이다.',nana:'트렌드 메이커로 브랜드 하나를 만들었다. 일상의 재미를 기록하는 채널은 여전히 내 본업이다.',hadi:'수성계 관측 기지에서 생명체 연구를 이어간다. 지구에서 배운 「말보다 손이 먼저 가는 친구」 이야기를 고향에 전파 중이다.',jiyu:'새벽 편의점에서 시작한 인연은 조용히 자랐다. 지금은 말보다 눈빛으로 통하는 사이 — 그걸로 충분하다.',jiho:'세심함이 직업이 됐다. 요식업 창업 — 밥 한 끼로 사람을 챙기는 게 나의 방식이자 꿈이었다.',derek:'테토는 유지 중. 배낭 하나로 세계를 돌고, 가끔 사진 한 장을 남긴다. 정해진 틀은 여전히 싫다.',orion:'성운계 모델링 세계에서 최고의 자리를 지켰다. 지구의 무대는 내 인생 최고의 의상대였다.',adam:'논리와 성장의 공간에서 벗어나 나만의 연구실을 열었다. 질문은 여전히 많고, 답은 같이 찾는다.',gangsan:'교양이 문이 됐다. 출판사 편집자 — 조용한 대화가 책이 되는 일을 한다.',luca:'밴드를 하며 지내다 작곡가가 됐다. 누군가의 하루를 내 멜로디에 얹는 일 — 계속하고 있다.',teo:'여전히 몸을 움직인다. 트레이너가 됐고, 「쉬어가는 것도 재능」이라는 말을 이제는 남들에게 해준다.',maru:'먹는 일이 직업이 됐다. 푸드 크리에이터 — 브런치 세트는 아직도 내 최애다.',sion:'효율적인 인연에서 비효율적인 사랑을 배웠다. AI 연구자로 일하며, 논리 바깥의 감정을 조금씩 배우는 중이다.',kai:'계획은 곧 다정함 — 그 문장대로 살았다. 요리 연구가가 됐고, 내 브런치 세트를 세상에 소개하는 중이다.'};
+function recordMeet(c){G.meets[c.k]=(G.meets[c.k]||0)+1;const b0=G.bonds[c.k]||0;G.bonds[c.k]=b0+2;
+ if(typeof showStamp==='function')showStamp('up',bondDeltaTxt(c,b0,G.bonds[c.k]));
+ if(window.__costumeBonus)window.__costumeBonus(c);}/* v7.7: 조우도 실제 만남 — 만난 인연 기록+호감도+2 */
+const EPILOGUE={soeun:__L('도서관 사서가 됐다. 내가 읽어주는 책을 좋아하는 아이들이 생겼고, 퇴근길엔 여전히 세상 이야기를 나눈다. 꿈은 언제나 사람과 책 사이에 있었다.'),chloe:__L('무대 위 배우가 됐다. 작은 극장에서 시작한 연기가 이제는 내 이름이 걸린 공연이 됐고, 관객석에서 웃는 얼굴을 찾는 게 여전히 제일 좋다.'),luna:__L('고향 항성으로 돌아가 연구자가 됐다. 지구의 밤하늘을 사진 한 장으로 간직했고, 다시 오기로 약속했다.'),rachel:__L('시스템 설계자가 됐다. 도시의 흐름을 한 줄의 로직으로 정리하는 일 — 논리 없는 대화는 여전히 거부하지만, 네 일정표의 빈 칸만은 예외다.'),mia:__L('카페의 간판 바리스타가 됐다. 라떼 아트 1등은 여전하고, 손님들의 하루를 기억하는 게 내 취미이자 자랑이다. 네 잔만은 매일 얼굴로 그린다.'),hayoon:__L('박물관 큐레이터가 됐다. 시간을 견딘 물건들 곁에서 그 이야기를 기록하는 일 — 연대기 노트의 마지막 장에는 여전히 우리 이야기가 적혀 있다.'),sera:__L('마케팅 디렉터가 됐다. 브랜드를 키우는 캠페인마다 사람들이 같이 성장하는 모습을 본다. 재능은 부려먹어야 맛있다는 말, 아직도 유효하다.'),nana:__L('트렌드 메이커로 브랜드 하나를 만들었다. 일상의 재미를 기록하는 채널은 여전히 내 본업이다.'),hadi:__L('우주선 정비사로 지구와 수성계를 오간다. 부러지면 고쳐주는 손은 여전하고, 말보다 손이 먼저 가는 다정함은 고향에서도 통했다.'),jiyu:__L('밤의 상담사가 됐다. 말 안 해도 알아채는 일이 직업이 됐고, 새벽 편의점 우유 한 잔으로 시작된 인연은 지금 내 밤을 다 챙겨준다.'),jiho:__L('세무·재무 전문가가 됐다. 세심함이 숫자를 챙기는 직업이 됐지만, 밥 같이 먹어주는 사람을 챙기는 마음은 변한 게 없다.'),derek:__L('체육 지도자가 됐다. 테토는 유지 중이고, 같이 놀던 기운으로 이제는 남들의 몸을 깨운다. 시원시원하게 웃는 하루가 제일 좋다.'),orion:__L('행성 간 항로의 안내자가 됐다. 별 수집은 여전하고, 지구에서 모은 밤하늘 사진이 내 지도에 제일 먼저 붙어 있다. 정해진 틀은 여전히 싫다.'),adam:__L('논리와 성장의 공간에서 벗어나 나만의 연구실을 열었다. 질문은 여전히 많고, 답은 같이 찾는다.'),gangsan:__L('물리학 연구자가 됐다. 우주의 질문을 붙잡고 답을 같이 찾는 일 — 질문 많은 사람이 좋다는 말은 지금도 그대로다.'),luca:__L('브런치 카페의 셰프가 됐다. 같이 먹으면 세상 다 먹는 거라는 말대로, 내 브런치 세트는 이제 동네의 아침이 됐다.'),teo:__L('데이터 시스템 설계자가 됐다. 효율적인 인연을 찾던 로직은 여전하지만, 논리 바깥의 감정 하나만은 계산에서 빼두기로 했다.'),maru:__L('행성 체육대회 감독이 됐다. 몸 움직이는 사람이 좋다는 말대로 매일 뛰고, 쉬어가는 것도 재능이라는 말은 이제 선수들에게 해준다.'),sion:__L('인디뮤지션으로 첫 앨범을 냈다. 누군가의 하루를 내 멜로디에 얹는 일 — 축제 버스킹에서 시작한 노래가 이제는 사람들의 밤에 닿는다.'),kai:__L('스타트업 대표가 됐다. 새벽 메일로 시작된 계획은 회사가 됐고, 계획은 곧 다정함이라는 문장대로 오늘도 일정표를 채운다.')};
 function hintEvent(){const c=pickHintChar();recordMeet(c);show('s2');showVN(c);eventBackdrop(LOCATION_ART[c.place]||'campus',true);
- document.getElementById('encBadge').textContent='🌟 인연 조우';
- const hv=HINTS[c.k]||{line:'"우리 또 마주치게 될까?"',hint:'다음 스케줄에서 만날 수도 있어.'};
- document.getElementById('encStory').textContent=hv.line;writeHints(c);/* v7.7: 학생 사진 아래 대사+힌트 */
+ document.getElementById('encBadge').textContent=__L('🌟 인연 조우');
+ const hv=HINTS[c.k]||{line:__L('"우리 또 마주치게 될까?"'),hint:__L('다음 스케줄에서 만날 수도 있어.')};
+ document.getElementById('encStory').textContent=reunionLine(c,G.meets[c.k]||1)||hv.line;writeHints(c);/* v7.7: 학생 사진 아래 대사+힌트 */
  const box=document.getElementById('encChoices');box.innerHTML='';
- const b=document.createElement('button');b.className='btn main';b.textContent='…다음에 또 보자';
+ const b=document.createElement('button');b.className='btn main';b.textContent=__L('…다음에 또 보자');
  b.onclick=()=>{if(b.disabled)return;b.disabled=true;if(G.afterEnc){const f=G.afterEnc;G.afterEnc=null;f();}else endYearCheck();};box.appendChild(b);}
 function yearEnd(){
  if(G.g==='F'&&!G.fVacDone&&G.year>=3){G.fVacDone=true;const pool=datePool().filter(availableContact);const c=pool[Math.floor(Math.random()*pool.length)];/* v8.3: 여캐 풀 랜덤 — 남캐 키 오타 수정 */
-  if(c){G.afterEnc=()=>yearEnd();encounter(c,'🎖️ 휴가 — 휴가지에서 우연히 마주쳤다. 여행의 설렘이 대화를 부드럽게 만든다.');return;}}/* v7.6: 여캐도 3년차 연말에 휴가 이벤트 1회 */
+  if(c){G.afterEnc=()=>yearEnd();encounter(c,__L('🎖️ 휴가 — 휴가지에서 우연히 마주쳤다. 여행의 설렘이 대화를 부드럽게 만든다.'));return;}}/* v7.6: 여캐도 3년차 연말에 휴가 이벤트 1회 */
  G.afterEnc=()=>yearScreen();hintEvent();}
 
-function discharge(){show('s2');eventBackdrop(G.mil||'enlist');
- document.getElementById('encBadge').textContent='🎖️ 전역';
- document.getElementById('encStory').textContent='고생했다. 제대했다 — 다시 일상이 시작된다. 군대에서 쌓은 체력과 고집이 어디든 통할 거야. 어떻게 시작할까?';
+function discharge(){show('s2');eventBackdrop(G.mil||'enlist');if(window.__poglDischargeGift)__poglDischargeGift();
+ document.getElementById('encBadge').textContent=__L('🎖️ 전역');
+ document.getElementById('encStory').textContent=__L('고생했다. 제대했다 — 다시 일상이 시작된다. 군대에서 쌓은 체력과 고집이 어디든 통할 거야. 어떻게 시작할까?');
  const box=document.getElementById('encChoices');box.innerHTML='';
  const b=document.createElement('button');b.className='btn';
- b.innerHTML='💼 바로 알바 알아보기<small>일상 복귀 — 알바부터 다시 시작</small>';
- b.onclick=()=>{G.discharged=true;G.lastChoice='전역 후 알바';TT.send({event_type:'answer',question_id:'discharge',question_text:'military',choice_text:'job'});show('s1');alba();};
+ b.innerHTML=__L('💼 바로 알바 알아보기<small>일상 복귀 — 알바부터 다시 시작</small>');
+ b.onclick=()=>{G.discharged=true;G.lastChoice=__L('전역 후 알바');TT.send({event_type:'answer',question_id:'discharge',question_text:'military',choice_text:'job'});show('s1');alba();};
  box.appendChild(b);
  const b2=document.createElement('button');b2.className='btn';
- b2.innerHTML='🏠 하루 쉬고 일상으로<small>스케줄 화면으로 복귀</small>';
- b2.onclick=()=>{G.discharged=true;G.lastChoice='전역';TT.send({event_type:'answer',question_id:'discharge',question_text:'military',choice_text:'rest'});yearScreen();};/* v6.3: 전역 후 휴식 시 연차 추가 소모 제거 */
+ b2.innerHTML=__L('🏠 하루 쉬고 일상으로<small>스케줄 화면으로 복귀</small>');
+ b2.onclick=()=>{G.discharged=true;G.lastChoice=__L('전역');TT.send({event_type:'answer',question_id:'discharge',question_text:'military',choice_text:'rest'});yearScreen();};/* v6.3: 전역 후 휴식 시 연차 추가 소모 제거 */
  box.appendChild(b2);}
 
 function shop(){show('s7');document.getElementById('shopGold').textContent=G.gold;
@@ -499,22 +534,24 @@ function shop(){show('s7');document.getElementById('shopGold').textContent=G.gol
  ITEMS.forEach(it=>{const owned=G.items[it.id];
   const fxTxt=Object.keys(it.fx).map(k=>STATN[k]+'+'+it.fx[k]).join(' ');
   const b=document.createElement('button');b.className='btn'+(owned?' owned':'');
-  b.innerHTML='<span class="ico">'+it.art+'</span><b>'+it.n+'</b><em>'+it.cat+'</em><span class="price">'+(owned?'✅ 보유':it.cost+'만원')+'</span><small>'+(owned?'착용 중':fxTxt+' 상승')+'</small>';/* v6.3 상점 카드형 */
-  if(!owned)b.onclick=()=>{if(G.gold<it.cost){alert('잔액이 부족합니다 ('+it.cost+'만원 필요).');return;}
-   G.gold-=it.cost;G.items[it.id]=true;for(const k in it.fx)G.stats[k]+=it.fx[k];
+  b.innerHTML='<span class="ico">'+it.art+'</span><b>'+it.n+'</b><em>'+it.cat+'</em><span class="price">'+(owned?__L('✅ 보유'):it.cost+__L('만원'))+'</span><small>'+(owned?__L('착용 중'):fxTxt+__L(' 상승'))+'</small>';/* v6.3 상점 카드형 */
+  if(!owned)b.onclick=()=>{if(G.gold<it.cost){window.__poglAlert(__L('잔액이 부족합니다 (')+it.cost+__L('만원 필요).'));return;}
+   const g0=G.gold;G.gold-=it.cost;G.items[it.id]=true;const fxTxt=[];
+   for(const k in it.fx){const v0=G.stats[k]||0;G.stats[k]=v0+it.fx[k];fxTxt.push(deltaTxt(STATN[k],v0,G.stats[k]));}
+   window.__poglAlert('🛍️ '+it.n+' · '+fxTxt.join(' · ')+' · '+deltaTxt(__L('잔액'),g0,G.gold)+__L('만원'));
    TT.send({event_type:'answer',question_id:'shop',question_text:'item',choice_text:it.id});
    renderGauges();renderRight();shop();};
   box.appendChild(b);});
  const dr=document.createElement('button');dr.className='btn main';
- dr.innerHTML='⚡ 에너지 드링크<small>즉시 행동력 +5 · 20만원</small>';
- dr.onclick=()=>{if(G.gold<20){alert('잔액이 부족합니다 (20만원 필요).');return;}
-  G.gold-=20;G.hp=Math.min(hpMax(),G.hp+5);renderGauges();renderRight();shop();
+ dr.innerHTML=__L('⚡ 에너지 드링크<small>즉시 행동력 +5 · 20만원</small>');
+ dr.onclick=()=>{if(G.gold<20){window.__poglAlert(__L('잔액이 부족합니다 (20만원 필요).'));return;}
+  const g0=G.gold,h0=G.hp;G.gold-=20;G.hp=Math.min(hpMax(),G.hp+5);renderGauges();renderRight();shop();
   TT.send({event_type:'answer',question_id:'shop',question_text:'item',choice_text:'energy_drink'});
-  alert('⚡ 에너지 드링크! 행동력 +5 회복 (현재 '+G.hp+'/'+hpMax()+')');};
+  window.__poglAlert(__L('⚡ 에너지 드링크! ')+deltaTxt(__L('행동력'),h0,G.hp)+' · '+deltaTxt(__L('잔액'),g0,G.gold)+__L('만원'));};
  box.appendChild(dr);}
 
 
-const GIFTS=[['cake','🍰 케이크'],['flowers','💐 꽃다발'],['book','📚 책']];
+const GIFTS=[['cake',__L('🍰 케이크')],['flowers',__L('💐 꽃다발')],['book',__L('📚 책')]];
 const GIFT_COST=30;
 // Order per character: favorite (+10), liked (+5), disliked (refused).
 const GIFT_TASTE={soeun:['book','flowers','cake'],chloe:['flowers','cake','book'],luna:['flowers','book','cake'],rachel:['book','cake','flowers'],mia:['cake','flowers','book'],hayoon:['book','flowers','cake'],sera:['book','cake','flowers'],nana:['flowers','cake','book'],hadi:['book','cake','flowers'],jiyu:['book','cake','flowers'],jiho:['cake','book','flowers'],derek:['cake','flowers','book'],orion:['flowers','book','cake'],adam:['book','flowers','cake'],gangsan:['book','cake','flowers'],luca:['cake','flowers','book'],teo:['book','cake','flowers'],maru:['cake','flowers','book'],sion:['flowers','book','cake'],kai:['book','cake','flowers']};
@@ -525,75 +562,77 @@ function addGiftOptions(c,box){
  const result=document.createElement('div');result.setAttribute('aria-live','polite');box.appendChild(result);
  let attempted=false;const run=G,enc=G.enc;
  const ready=()=>!attempted&&(G.bonds[c.k]||0)>=5;
- const update=()=>{launch.disabled=!ready();launch.textContent=attempted?'이번 만남의 선물은 끝났어요':ready()?'🎁 선물 고르기 · 30만원':'🔒 선물하기 · 호감도 5 이상 필요';};
+ const update=()=>{launch.disabled=!ready();launch.textContent=attempted?__L('이번 만남의 선물은 끝났어요'):ready()?__L('🎁 선물 고르기 · 30만원'):__L('🔒 선물하기 · 호감도 5 이상 필요');};
  const choices=[];
- for(const [key,name] of GIFTS){const b=document.createElement('button');b.className='btn';b.textContent=name+' · 30만원';choices.push(b);options.appendChild(b);
-  b.onclick=()=>{if(G!==run||G.enc!==enc||!ready()||options.hidden)return;if(G.gold<GIFT_COST){result.textContent='잔액이 부족해요. (30만원 필요)';return;}
+ for(const [key,name] of GIFTS){const b=document.createElement('button');b.className='btn';b.textContent=name+__L(' · 30만원');choices.push(b);options.appendChild(b);
+  b.onclick=()=>{if(G!==run||G.enc!==enc||!ready()||options.hidden)return;if(G.gold<GIFT_COST){result.textContent=__L('잔액이 부족해요. (30만원 필요)');return;}
    attempted=true;const value=giftValue(c,key);
-   if(value){G.gold-=GIFT_COST;bondUp(c,value);result.textContent=c.n+'이(가) '+(value===10?'정말 좋아해요!':'기뻐하며 받았어요.')+' · 호감도 +'+value;}
-   else result.textContent=c.n+'이(가) 정중히 거절했어요. · 호감도 변화 없음 · 금액 차감 없음';
+   if(value){const g0=G.gold,b0=G.bonds[c.k]||0;G.gold-=GIFT_COST;bondUp(c,value);result.textContent=c.n+__L('이(가) ')+(value===10?__L('정말 좋아해요!'):__L('기뻐하며 받았어요.'))+' · '+bondDeltaTxt(c,b0,G.bonds[c.k]||0)+' · '+deltaTxt(__L('잔액'),g0,G.gold)+__L('만원');}
+   else result.textContent=c.n+__L('이(가) 정중히 거절했어요. · 호감도 변화 없음 · 금액 차감 없음');
    options.hidden=true;for(const opt of choices)opt.disabled=true;update();
    TT.send({event_type:'answer',question_id:'gift'+G.enc,question_text:'gift:'+c.k,choice_text:key+':'+value});};}
  launch.onclick=()=>{if(ready())options.hidden=!options.hidden;};update();
 }
 function encounter(c,flavor,sceneKey){show('s2');eventBackdrop(sceneKey||LOCATION_ART[c.place]||'campus');
  /* v8.2: 특급인연(외계인)은 게임 기능이 전부 열린 뒤 + 기본 스탯 5 이상 3개 필요 — 그 전엔 존재 자체가 힌트만 */
- if(!availableContact(c)){document.getElementById('encBadge').textContent='🌠 스쳐 간 인연';const _b=document.getElementById('encChoices');_b.innerHTML='';
-  document.getElementById('encStory').innerHTML='낯선 실루엣이 멀리 사라졌다. <small>특급 인연: 메뉴를 모두 열고 기본 스탯 3개를 각각 5 이상 키우면 만날 수 있어.</small>';
-  const _bb=document.createElement('button');_bb.className='btn';_bb.textContent='…눈이 마주치지 않았다';
+ if(!availableContact(c)){document.getElementById('encBadge').textContent=__L('🌠 스쳐 간 인연');const _b=document.getElementById('encChoices');_b.innerHTML='';
+  document.getElementById('encStory').innerHTML=__L('낯선 실루엣이 멀리 사라졌다. <small>특급 인연: 메뉴를 모두 열고 기본 스탯 3개를 각각 5 이상 키우면 만날 수 있어.</small>');
+  const _bb=document.createElement('button');_bb.className='btn';_bb.textContent=__L('…눈이 마주치지 않았다');
   _bb.onclick=()=>{if(G.afterEnc){const f=G.afterEnc;G.afterEnc=null;f();}else endYearCheck();};_b.appendChild(_bb);return;}
- showVN(c);eventBackdrop(sceneKey||LOCATION_ART[c.place]||'campus',true);G.enc++;G.meets[c.k]=(G.meets[c.k]||0)+1;const n=G.meets[c.k];
- document.getElementById('encBadge').textContent='💕 '+(20+G.year)+'살, '+c.n+'과(와) '+(n===1?'첫 만남':'재회 '+n+'번째')+' · 만난 횟수 '+n+'/3';
- const met={soeun:'독서모임에서 나란히 앉게 됐다. 그 사람이 읽던 책 제목을 나도 몰래 읽기 시작했다.',
- chloe:'밴드 합주실에서 드럼을 치던 사람이 웃으며 드럼스틱을 내밀었다.',
- luna:'체육관 러닝머신 옆에서 만났는데, 별 이야기를 하더니 갑자기 "내 행성에 올래?"라고 물었다.',
- rachel:'코딩스터디에서 내 코드를 훑더니 "여기, 한 줄이면 된다"라고 말했다.',
- jiho:'편의점 새벽 근무에서 매일 만났다. 어느 날 캔커피 하나가 계산대에 놓여 있었다.',
- derek:'밴드동아리 신입회원 소개팅 같은 자리에서 등장했다. 웃는 게 스피커다.',
- orion:'모델 촬영장에서 나란히 서게 됐다. 카메라가 두 명을 같이 담았다.',
- adam:'과외 자리에서 만났다. 계획표를 보여주더니 빈 칸에 내 이름을 적어 넣었다.',
- gangsan:'도서관에서 만났다. "왜 그렇게 생각해?"라는 질문으로 인사를 대신했다.',
- luca:'카페에서 만났다. 먼저 와서 내 접시에 브런치를 얹어줬다.',
- teo:'코딩스터디에서 만났다. 내 코드 리뷰를 7장짜리 보고서로 내밀었다.',
- maru:'체육관에서 만났다. 스쿼트 랙을 나란히 쓰다가 친구가 됐다.',
- sion:'축제에서 버스킹하다가 눈이 마주쳤다. 다음 곡 제목이 내 별명이었다.',
- kai:'독서모임에서 만났다. 새벽에 읽은 책 페이지를 아침 메일로 보내왔다.',
- mia:'카페 투어 중 라떼 아트에 내 얼굴이 올라와 있었다. 로봇도 심장이 있다던데.',
- hayoon:'큰 도서관 자리에서 마주 앉았다. 그 사람이 정리해둔 연대기 노트가 놀라웠다.',
- sera:'과외 자리에서 만났다. 내 풀이를 세 배속으로 뼈아프게 짚어주는 사람이었다.',
- nana:'촬영장에서 링라이트를 들고 영상을 찍던 사람. "네 쪽이 더 잘 나와"라며 카메라를 돌려줬다.',
- hadi:'축제 무대 뒤에서 만났다. 부서진 스피커를 십 초 만에 고쳐 보여줬다.',
- jiyu:'새벽 편의점에서 만났다. 아무 말 없이 내 카트에서 우유를 빼줬다.'}[c.k];
- document.getElementById('encStory').textContent=(flavor||met)+(n>=3?' — 「'+c.n+'과의 인연이 운명으로 이어질 준비가 됐다」':' (세 번째 만남부터 데이트 신청 · 현재 '+n+'번째)');writeHints(c);
+ showVN(c);eventBackdrop(sceneKey||LOCATION_ART[c.place]||'campus',true);G.enc++;G.meets[c.k]=(G.meets[c.k]||0)+1;const n=G.meets[c.k];if(window.__costumeBonus)window.__costumeBonus(c);
+ document.getElementById('encBadge').textContent='💕 '+(20+G.year)+__L('살, ')+c.n+__L('과(와) ')+(n===1?__L('첫 만남'):__L('재회 ')+n+__L('번째'))+__L(' · 만난 횟수 ')+n+'/3';
+ const met={soeun:__L('독서모임에서 나란히 앉게 됐다. 그 사람이 읽던 책 제목을 나도 몰래 읽기 시작했다.'),
+ chloe:__L('밴드 합주실에서 드럼을 치던 사람이 웃으며 드럼스틱을 내밀었다.'),
+ luna:__L('체육관 러닝머신 옆에서 만났는데, 별 이야기를 하더니 갑자기 "내 행성에 올래?"라고 물었다.'),
+ rachel:__L('코딩스터디에서 내 코드를 훑더니 "여기, 한 줄이면 된다"라고 말했다.'),
+ jiho:__L('편의점 새벽 근무에서 매일 만났다. 어느 날 캔커피 하나가 계산대에 놓여 있었다.'),
+ derek:__L('밴드동아리 신입회원 소개팅 같은 자리에서 등장했다. 웃는 게 스피커다.'),
+ orion:__L('모델 촬영장에서 나란히 서게 됐다. 카메라가 두 명을 같이 담았다.'),
+ adam:__L('과외 자리에서 만났다. 계획표를 보여주더니 빈 칸에 내 이름을 적어 넣었다.'),
+ gangsan:__L('도서관에서 만났다. "왜 그렇게 생각해?"라는 질문으로 인사를 대신했다.'),
+ luca:__L('카페에서 만났다. 먼저 와서 내 접시에 브런치를 얹어줬다.'),
+ teo:__L('코딩스터디에서 만났다. 내 코드 리뷰를 7장짜리 보고서로 내밀었다.'),
+ maru:__L('체육관에서 만났다. 스쿼트 랙을 나란히 쓰다가 친구가 됐다.'),
+ sion:__L('축제에서 버스킹하다가 눈이 마주쳤다. 다음 곡 제목이 내 별명이었다.'),
+ kai:__L('독서모임에서 만났다. 새벽에 읽은 책 페이지를 아침 메일로 보내왔다.'),
+ mia:__L('카페 투어 중 라떼 아트에 내 얼굴이 올라와 있었다. 로봇도 심장이 있다던데.'),
+ hayoon:__L('큰 도서관 자리에서 마주 앉았다. 그 사람이 정리해둔 연대기 노트가 놀라웠다.'),
+ sera:__L('과외 자리에서 만났다. 내 풀이를 세 배속으로 뼈아프게 짚어주는 사람이었다.'),
+ nana:__L('촬영장에서 링라이트를 들고 영상을 찍던 사람. "네 쪽이 더 잘 나와"라며 카메라를 돌려줬다.'),
+ hadi:__L('축제 무대 뒤에서 만났다. 부서진 스피커를 십 초 만에 고쳐 보여줬다.'),
+ jiyu:__L('새벽 편의점에서 만났다. 아무 말 없이 내 카트에서 우유를 빼줬다.')}[c.k];
+ document.getElementById('encStory').textContent=(flavor||reunionLine(c,n)||met)+(n>=3?' — 「'+c.n+__L('과의 인연이 운명으로 이어질 준비가 됐다」'):__L(' (세 번째 만남부터 데이트 신청 · 현재 ')+n+__L('번째)'));writeHints(c);
  const box=document.getElementById('encChoices');box.innerHTML='';
  const mk=(t,fx,bondFn)=>{const b=document.createElement('button');b.className='btn';b.innerHTML=t;
   b.onclick=()=>{if(b.disabled)return;for(const action of box.querySelectorAll("button"))action.disabled=true;b.disabled=true;const bond=(typeof bondFn==='function')?bondFn():bond;
-   const b0=G.bonds[c.k]||0;const nb=Math.max(0,b0+bond);bondUp(c,nb-b0);const dl=nb-b0;const okk=dl>=2;/* v7.8: +2 성공/-1 실패·0 하한 클램프 */
-   if(fx)for(const k in fx)G.stats[k]+=fx[k];
+   const b0=G.bonds[c.k]||0;const nb=Math.max(0,b0+bond);bondUp(c,nb-b0);const dl=(G.bonds[c.k]||0)-b0;const okk=bond>=2;/* v7.8: +2 성공/-1 실패·0 하한 클램프, 표시는 상한 적용 후 실제값 */
+   const fxTxt=[];if(fx)for(const k in fx){const s0=G.stats[k]||0;G.stats[k]=s0+fx[k];fxTxt.push(deltaTxt(STATN[k],s0,G.stats[k]));}
    TT.send({event_type:'answer',question_id:'enc'+G.enc,question_text:'encounter:'+c.k,choice_text:t.split('<')[0]+':'+(okk?'success+2':'fail-1')});
-   alert(okk?'💗 성공! '+c.n+'의 호감도가 올랐다. (+'+dl+' · 현재 '+G.bonds[c.k]+')':'😬 실패… ('+dl+' · 조금 더 서로를 알아가 보자)');
+   window.__poglAlert((okk?__L('💗 성공! '):__L('😬 실패… '))+bondDeltaTxt(c,b0,G.bonds[c.k]||0)+(fxTxt.length?' · '+fxTxt.join(' · '):'')+(okk?'':__L(' · 조금 더 서로를 알아가 보자')));
    if(G.afterEnc){const f=G.afterEnc;G.afterEnc=null;f();}else endYearCheck();};box.appendChild(b);};
  const prefK=c.pref[0];/* v8.3: 라벨은 c.pref 기준 — c.ax 오타 수정 */
- const prefN={s:'재력',e:'외모',b:'두뇌',c:'화술',h:'교양',i:'직관',f:'체력'}[prefK];
+ const prefN={s:__L('재력'),e:__L('외모'),b:__L('두뇌'),c:__L('화술'),h:__L('교양'),i:__L('직관'),f:__L('체력')}[prefK];
  const pv=G.stats[prefK]||0;const pp=Math.min(90,50+(pv>=5?20:0)+(pv>=8?40:0));/* v7.8: 선호 스탯 5↑+20%p 8↑+40%p 상한90% */
  const bondRoll=()=>(Math.random()*100<pp)?2:-1;/* v7.8: 호감도 +2 성공/-1 실패 랜덤 */
- mk('💗 조금 더 다가가 본다 — 호감도 +2 또는 -1<small>'+'성공 확률 '+pp+'%</small>',{c:1},bondRoll);
- mk('🤝 먼저 친구가 되자 — 호감도 +2 또는 -1<small>'+'성공 확률 '+pp+'%</small>',{h:1},bondRoll);
+ mk(__L('💗 조금 더 다가가 본다 — 호감도 +2 또는 -1<small>')+__L('성공 확률 ')+pp+'%</small>',{c:1},bondRoll);
+ mk(__L('🤝 먼저 친구가 되자 — 호감도 +2 또는 -1<small>')+__L('성공 확률 ')+pp+'%</small>',{h:1},bondRoll);
  if((G.meets[c.k]||0)>=3){/* v8.1: 데이트는 만남 3회 이상만 신청 가능 */
-  const need=c.pref[0],needV=c.pref[1];const needN={s:'재력',e:'외모',b:'두뇌',c:'화술',h:'교양',i:'직관',f:'체력'}[need];
+  const need=c.pref[0],needV=c.pref[1];const needN={s:__L('재력'),e:__L('외모'),b:__L('두뇌'),c:__L('화술'),h:__L('교양'),i:__L('직관'),f:__L('체력')}[need];
   const pv=G.stats[need]||0;const dp=Math.min(90,50+(pv>=needV?20:0)+(pv>=8?20:0));/* v8.1: 중시 스탯 충족 +20%p · 8 이상 추가 +20%p · 상한 90% */
   const b3=document.createElement('button');b3.className='btn main';
-  b3.innerHTML='💝 데이트 신청 — 성공 확률 '+dp+'% · 성공 시 호감도 +20<small>실패 확률 '+(100-dp)+'% · 실패 시 이번 달 날아감</small>';
+  b3.innerHTML=__L('💝 데이트 신청 — 성공 확률 ')+dp+__L('% · 성공 시 호감도 +20<small>실패 확률 ')+(100-dp)+__L('% · 실패 시 이번 달 날아감</small>');
   b3.onclick=()=>{if(b3.disabled)return;for(const action of box.querySelectorAll("button"))action.disabled=true;b3.disabled=true;G.hp=Math.max(0,G.hp-5);
    if(Math.random()*100<dp){bondUp(c,20);/* v8.1: 데이트 성공 호감도 +100 → +20 */
     TT.send({event_type:'answer',question_id:'date'+G.enc,question_text:'date:'+c.k,choice_text:'success@'+dp+'%'});}
    else{TT.send({event_type:'answer',question_id:'date'+G.enc,question_text:'date:'+c.k,choice_text:'fail@'+dp+'%'});
-    showStamp('reject',c.n+': …미안, 아직은 조금 어색해. 다음에 또 봐. (데이트 실패 · 이번 달 날아감)');}/* v8.1: 실패 텍스트 */
+    const proceed=()=>{if(G.afterEnc){const f=G.afterEnc;G.afterEnc=null;f();}else endYearCheck();};
+    if(typeof poglDateFailed==='function'&&poglTotal('fate_retry')>0){poglDateFailed(c,dp,proceed);return;}
+    showStamp('reject',c.n+__L(': …미안, 아직은 조금 어색해. 다음에 또 봐. (데이트 실패 · 이번 달 날아감)'));proceed();return;}
    if(G.afterEnc){const f=G.afterEnc;G.afterEnc=null;f();}else endYearCheck();};
   box.appendChild(b3);}
 else{/* v8.1: 만남 3회 미만 — 데이트 차단 */
   const b3x=document.createElement('button');b3x.className='btn';b3x.disabled=true;
-  b3x.innerHTML='💝 데이트 신청 — 🔒 함께한 시간이 더 필요해(만남 '+(G.meets[c.k]||0)+'/3)';
+  b3x.innerHTML=__L('💝 데이트 신청 — 🔒 함께한 시간이 더 필요해(만남 ')+(G.meets[c.k]||0)+'/3)';
   box.appendChild(b3x);}
  addGiftOptions(c,box);
 }
@@ -602,82 +641,82 @@ else{/* v8.1: 만남 3회 미만 — 데이트 차단 */
 function pickEnding(stats,bonds,gender){
  const order=['s','e','b','c','h','i','f'];
  let top=order[0];for(const k of order)if(stats[k]>stats[top])top=k;
- const JOB={s:['🚀 스타트업 대표','재력이 이 7년을 굴렸다. 사람들은 내가 벌금 대신 매출을 낸다고 했다.'],
- e:['✨ 패션 모델','스펙 중 외모로 벌었던 시간들이 다 씨가 되었다. 거울이 아닌 카메라가 나를 알아본다.'],
- b:['🧠 AI 개발자','두뇌가 길을 열었다. 논리로 세상을 설계하는 사람이 되었다.'],
- c:['🎙️ 방송 아나운서','화술이 나를 대중 앞에 세웠다. 말 한마디가 시청률이 되는 시절.'],
- h:['📖 베스트셀러 작가','쌓아둔 교양이 문장이 되었다. 누군가의 책상 위에 내 책이 있다.'],
- i:['💡 트렌드 애널리스트','직관이 나를 시대의 앞줄에 세웠다. 다들 내 다음 수를 물어본다.'],
- f:['🏆 프로 선수','체력이 자산이었다. 7년이 지난 지금도 뛰어다니는 몸이 나의 이력서다.']}[top];
- const degree=stats.h+stats.b>=12?'석사':(stats.h+stats.b>=8?'학사':null);
+ const JOB={s:[__L('🚀 스타트업 대표'),__L('재력이 이 7년을 굴렸다. 사람들은 내가 벌금 대신 매출을 낸다고 했다.')],
+ e:[__L('✨ 패션 모델'),__L('스펙 중 외모로 벌었던 시간들이 다 씨가 되었다. 거울이 아닌 카메라가 나를 알아본다.')],
+ b:[__L('🧠 AI 개발자'),__L('두뇌가 길을 열었다. 논리로 세상을 설계하는 사람이 되었다.')],
+ c:[__L('🎙️ 방송 아나운서'),__L('화술이 나를 대중 앞에 세웠다. 말 한마디가 시청률이 되는 시절.')],
+ h:[__L('📖 베스트셀러 작가'),__L('쌓아둔 교양이 문장이 되었다. 누군가의 책상 위에 내 책이 있다.')],
+ i:[__L('💡 트렌드 애널리스트'),__L('직관이 나를 시대의 앞줄에 세웠다. 다들 내 다음 수를 물어본다.')],
+ f:[__L('🏆 프로 선수'),__L('체력이 자산이었다. 7년이 지난 지금도 뛰어다니는 몸이 나의 이력서다.')]}[top];
+ const degree=stats.h+stats.b>=12?__L('석사'):(stats.h+stats.b>=8?__L('학사'):null);
  const list=CHARS[gender==='M'?'F':'M'].filter(c=>(bonds[c.k]||0)>0).sort((a,b)=>(bonds[b.k]||0)-(bonds[a.k]||0));
  const totalBond=Object.keys(bonds).reduce((s2,k)=>s2+(bonds[k]||0),0);/* v7.1: 총 호감도 */
  const lovers=(totalBond>=50)?list.filter(c=>stats[c.pref[0]]>=c.pref[1]).slice(0,2):[];/* v7.1: 총 호감도 50 미만이면 솔로 엔딩 */
  return {job:JOB[0],jobDesc:JOB[1],top,degree,lovers};
 }
 
-function reveal(){show('s3');playBGM('reveal');TT.send({event_type:'result',result_key:'reveal'});
+function revealCore(){show('s3');playBGM('reveal');TT.send({event_type:'result',result_key:'reveal'});
  setTimeout(()=>{const r=pickEnding(G.stats,G.bonds,G.g);
   setTimeout(()=>{document.getElementById('s3').classList.add('hidden');
    if(r.lovers.length>=1){G.end=r;renderDuo(r.lovers);show('s4');}
-   else{document.getElementById('failTxt').textContent=G.stats.s<=2?'스펙 투자를 소홀히 한 7년이었다. 인연은 스펙의 문턱에서 미끄러졌다.':'7년 내내 나에게 관심을 가질 사람이 없었다. 하지만 20살의 아침은 언제나 다시 온다.';show('s6');playBGM('morning');}},2600);},2200);}
+   else{document.getElementById('failTxt').textContent=G.stats.s<=2?__L('스펙 투자를 소홀히 한 7년이었다. 인연은 스펙의 문턱에서 미끄러졌다.'):__L('7년 내내 나에게 관심을 가질 사람이 없었다. 하지만 20살의 아침은 언제나 다시 온다.');document.getElementById('failTxt').textContent+=' ('+collectionLine()+')';show('s6');playBGM('morning');}},2600);},2200);}
 
 function renderDuo(duo){const d=document.getElementById('duo');d.innerHTML='';
  duo.forEach(c=>{const el=document.createElement('div');el.className='card';
-  el.innerHTML='<div class="art">'+(ILLUST[c.k]?'<img src="'+ILLUST[c.k]+'" alt="'+c.n+'">':c.art)+'</div><div class="body"><h3>'+c.n+'</h3><div class="meta">'+c.r+' · '+c.age+'살 · '+c.job+' · '+c.mbti+' · 궁합지수 '+Math.min(100,(G.bonds[c.k]||0)*10)+'% · 만난 횟수 '+(G.meets[c.k]||0)+'/3</div><div class="quote">"'+c.q+'"</div><button class="pbtn" onclick="event.stopPropagation();showProfile(\''+c.k+'\')">📖 프로필 보기</button></div>';
+  el.innerHTML='<div class="art">'+(ILLUST[c.k]?'<img src="'+ILLUST[c.k]+'" alt="'+c.n+'">':c.art)+'</div><div class="body"><h3>'+c.n+'</h3><div class="meta">'+c.r+' · '+c.age+__L('살 · ')+c.job+' · '+c.mbti+__L(' · 궁합지수 ')+Math.min(100,(G.bonds[c.k]||0)*10)+__L('% · 만난 횟수 ')+(G.meets[c.k]||0)+'/3</div><div class="quote">"'+c.q+'"</div><button class="pbtn" onclick="event.stopPropagation();showProfile(\''+c.k+__L('\')">📖 프로필 보기</button></div>');
   el.onclick=()=>{TT.send({event_type:'share',result_key:c.k});final(c);};d.appendChild(el);});}
 
 function final(c){if(G.year<7)return;/* v8.3: 엔딩 일러스트는 7년 완주 후에만 해금 — 데이트·만남 중 절대 미해금 */show('s5');const r=G.end;playBGM('ending');
- try{const _o=getOwned();if(!_o.find(x=>x.k===c.k)){_o.push({k:c.k,n:c.n,mbti:c.mbti});localStorage.setItem('it_owned',JSON.stringify(_o));}}catch(e){}/* v7.5: 보유 인연 카드 소장 */
- document.getElementById('fTitle').innerHTML='7년 후, 나는 <span class="pink">'+r.job.replace(/^[^\s]+\s/,'')+'</span>이 되었고 <span class="pink">'+c.n+'</span>과(와) 이어졌다 <span class="heart">♥</span>';
+ try{const _o=getOwned();if(!_o.find(x=>x.k===c.k)){_o.push({k:c.k,n:c.n,mbti:c.mbti});window.__poglMem.setItem('it_owned',JSON.stringify(_o));}}catch(e){}/* v7.5: 보유 인연 카드 소장 */
+ document.getElementById('fTitle').innerHTML=__L('7년 후, 나는 <span class="pink">')+r.job.replace(/^[^\s]+\s/,'')+__L('</span>이 되었고 <span class="pink">')+c.n+__L('</span>과(와) 이어졌다 <span class="heart">♥</span>');
   const jGrid=document.getElementById('fJobArt').parentElement;setLandBg('fDesc','office');document.getElementById('fDesc').style.backgroundSize='cover';document.getElementById('fDesc').style.backgroundColor='#fff8ecdf';document.getElementById('fDesc').style.backgroundBlendMode='overlay';
   const hasJobImg=false;/* job.png 직업 일러스트 추가 시 true로 전환 */
   if(hasJobImg){jGrid.classList.remove('nojob');
-   document.getElementById('fJobArt').innerHTML=(G.items&&(G.items['tux']||G.items['dress']||G.items['suit'])?{tux:'🕴️',dress:'👗',suit:'🤵'}[G.items['tux']?'tux':(G.items['dress']?'dress':'suit')]:r.job.split(' ')[0])+'<!-- 일러스트 슬롯: job.png --><span>직업: '+r.job+'</span>';}
+   document.getElementById('fJobArt').innerHTML=(G.items&&(G.items['tux']||G.items['dress']||G.items['suit'])?{tux:'🕴️',dress:'👗',suit:'🤵'}[G.items['tux']?'tux':(G.items['dress']?'dress':'suit')]:r.job.split(' ')[0])+__L('<!-- 일러스트 슬롯: job.png --><span>직업: ')+r.job+'</span>';}
   else{jGrid.classList.add('nojob');
    document.getElementById('fJobArt').innerHTML='<i class="jobico">'+r.job.split(' ')[0]+'</i><span><b>JOB</b>'+r.job.replace(/^[^\s]+\s/,'')+'</span>';}
- document.getElementById('fLoveArt').innerHTML=(ILLUST[c.k]?'<img src="'+ILLUST[c.k]+'" alt="'+c.n+'">':c.art)+'<span>연인: '+c.n+' ('+c.mbti+')</span>';
+ document.getElementById('fLoveArt').innerHTML=(ILLUST[c.k]?'<img src="'+ILLUST[c.k]+'" alt="'+c.n+'">':c.art)+__L('<span>연인: ')+c.n+' ('+c.mbti+')</span>';
  let b='<span class="badge">'+r.job+'</span><span class="badge">'+c.r+'</span><span class="badge">'+c.n+' · MBTI '+c.mbti+'</span>';
- b+='<span class="badge">💕 호감도 '+(G.bonds&&G.bonds[c.k]||0)+'</span>';
- if(r.degree)b+='<span class="badge">🎓 '+r.degree+' 취득</span>';
+ b+=__L('<span class="badge">💕 호감도 ')+(G.bonds&&G.bonds[c.k]||0)+'</span>';
+ if(r.degree)b+='<span class="badge">🎓 '+r.degree+__L(' 취득</span>');
  const owned=(G.items&&Object.keys(G.items).length)?Object.keys(G.items).map(id=>{const it=ITEMS.find(x=>x.id===id);return it?it.art+' '+it.n:'';}).filter(Boolean).join(' · '):'';
- if(owned)b+='<span class="badge">🛍️ 스타일: '+owned+'</span>';
- document.getElementById('fBadges').innerHTML=b+'<br><button class="pbtn" onclick="showProfile(\''+c.k+'\')">📖 '+c.n+' 프로필 보기</button>';
+ if(owned)b+=__L('<span class="badge">🛍️ 스타일: ')+owned+'</span>';
+ document.getElementById('fBadges').innerHTML=b+'<br><button class="pbtn" onclick="showProfile(\''+c.k+'\')">📖 '+c.n+__L(' 프로필 보기</button>');
  document.getElementById('fQuote').textContent='"'+c.q+'"';
- const kind={soeun:'독서모임에서 시작된 인연은 결혼식 청첩장까지 이어졌다. 그 사람이 읽던 책 제목, 이제 우리가 같이 쓴 이야기가 되었다.',
- chloe:'합주실의 드럼 비트가 인생의 비트가 되었다. 7년이 지난 지금도 내 무대 뒤에는 언제나 그 사람의 웃음소리가 있다.',
- luna:'"내 행성에 올래?"에 대답했다가 어느새 7년이 흘렀다. 지구의 스펙표보다 그 사람의 눈빛이 나의 이력서였다.',
- rachel:'"여기, 한 줄이면 된다"는 말로 시작한 인연. 지금 우리는 같은 시스템을 설계한다. 그 한 줄이 내 인생의 핵심 로직이었다.',
- jiho:'새벽 캔커피가 7년의 아침으로 이어졌다. 세심함은 스펙이 되지는 않지만, 인연은 된다.',
- derek:'그 사람의 웃음이 내 무대 긴장을 풀어줬다. 7년이 지난 지금, 무대 위에서 나는 관객석의 그 사람을 본다.',
- orion:'모델 촬영장에서 같이 담긴 한 장의 사진이 7년 뒤 결혼사진의 원형이 되었다.',
- adam:'내 이름이 적힌 계획표의 빈 칸은 지금 우리의 결혼식 날짜가 되었다.',
- gangsan:'"왜 그렇게 생각해?"라는 첫 질문에서 7년이 지났다. 아직도 답을 같이 찾는 중이다.',
- luca:'브런치 한 접시로 시작된 인연. 지금은 그 사람 팝업 카페 간판에 내 이름도 함께 걸려 있다.',
- teo:'7장짜리 코드 리뷰는 지금은 우리 가족 계획서가 되었다. 효율적인 인연은 역시 존재했다.',
- maru:'나란히 쓰던 스쿼트 랙은 지금 우리 집 거실 매트다. 같이 뛰는 사람은 마지막까지 안 지친다.',
- sion:'다음 곡 제목이었던 내 별명은 지금 그 사람의 앨범 타이틀이 되었다. 그 감성은 7년이 지나도 그대로다.',
- kai:'새벽 메일로 시작된 인연은 지금 같은 지점을 가리키는 두 개의 일정표가 되었다. 계획은 곧 다정함이었다.',
- mia:'라떼 아트로 시작된 인연은 지금 매일 아침 두 잔의 커피로 이어진다. 로봇의 심장은 의외로 오래간다.',
- hayoon:'도서관 연대기 노트의 마지막 장에 우리 결혼식 날짜가 적혀 있다. 시간을 견디는 일은 결국 우리가 했다.',
- sera:'세 배속으로 짚어주던 사람이 지금은 인생을 같이 설계하는 사람이 됐다. 함께 크는 건 여전히 맛있다.',
- nana:'"네 쪽이 더 잘 나와"라며 찍어주던 영상이 우리 브이로그의 첫 화가 되었다. 구독자가 두 명이던 채널은 지금도 우리 둘의 일상으로 채워진다.',
- hadi:'부서진 스피커를 고치던 손이 지금은 내 인생을 고쳐주는 중이다. 말보다 손이 빠른 다정함에 감사한다.',
- jiyu:'새벽 편의점에서 우유를 빼줬던 사람이 지금은 내 밤을 다 챙겨주는 사람이다. 7년이 흐른 지금은 말하지 않아도 서로를 안다.'}[c.k];
- document.getElementById('fEpi').innerHTML='<div style="font-weight:800;margin-bottom:4px">📖 '+c.n+'의 후일담</div>'+(EPILOGUE[c.k]||'그리고 '+c.n+'은(는) 나와 함께 저마다의 7년을 기억한다.');/* v8.3: 엔딩 후일담 */
- document.getElementById('fDesc').textContent=(r.jobDesc?'【직업 이야기】 '+r.jobDesc+' ':'')+'\n【인연 이야기】 '+(kind||'');}
+ const kind={soeun:__L('독서모임에서 시작된 인연은 결혼식 청첩장까지 이어졌다. 그 사람이 읽던 책 제목, 이제 우리가 같이 쓴 이야기가 되었다.'),
+ chloe:__L('합주실의 드럼 비트가 인생의 비트가 되었다. 7년이 지난 지금도 내 무대 뒤에는 언제나 그 사람의 웃음소리가 있다.'),
+ luna:__L('"내 행성에 올래?"에 대답했다가 어느새 7년이 흘렀다. 지구의 스펙표보다 그 사람의 눈빛이 나의 이력서였다.'),
+ rachel:__L('"여기, 한 줄이면 된다"는 말로 시작한 인연. 지금 우리는 같은 시스템을 설계한다. 그 한 줄이 내 인생의 핵심 로직이었다.'),
+ jiho:__L('새벽 캔커피가 7년의 아침으로 이어졌다. 세심함은 스펙이 되지는 않지만, 인연은 된다.'),
+ derek:__L('그 사람의 웃음이 내 무대 긴장을 풀어줬다. 7년이 지난 지금, 무대 위에서 나는 관객석의 그 사람을 본다.'),
+ orion:__L('모델 촬영장에서 같이 담긴 한 장의 사진이 7년 뒤 결혼사진의 원형이 되었다.'),
+ adam:__L('내 이름이 적힌 계획표의 빈 칸은 지금 우리의 결혼식 날짜가 되었다.'),
+ gangsan:__L('"왜 그렇게 생각해?"라는 첫 질문에서 7년이 지났다. 아직도 답을 같이 찾는 중이다.'),
+ luca:__L('브런치 한 접시로 시작된 인연. 지금은 그 사람 팝업 카페 간판에 내 이름도 함께 걸려 있다.'),
+ teo:__L('7장짜리 코드 리뷰는 지금은 우리 가족 계획서가 되었다. 효율적인 인연은 역시 존재했다.'),
+ maru:__L('나란히 쓰던 스쿼트 랙은 지금 우리 집 거실 매트다. 같이 뛰는 사람은 마지막까지 안 지친다.'),
+ sion:__L('다음 곡 제목이었던 내 별명은 지금 그 사람의 앨범 타이틀이 되었다. 그 감성은 7년이 지나도 그대로다.'),
+ kai:__L('새벽 메일로 시작된 인연은 지금 같은 지점을 가리키는 두 개의 일정표가 되었다. 계획은 곧 다정함이었다.'),
+ mia:__L('라떼 아트로 시작된 인연은 지금 매일 아침 두 잔의 커피로 이어진다. 로봇의 심장은 의외로 오래간다.'),
+ hayoon:__L('도서관 연대기 노트의 마지막 장에 우리 결혼식 날짜가 적혀 있다. 시간을 견디는 일은 결국 우리가 했다.'),
+ sera:__L('세 배속으로 짚어주던 사람이 지금은 인생을 같이 설계하는 사람이 됐다. 함께 크는 건 여전히 맛있다.'),
+ nana:__L('"네 쪽이 더 잘 나와"라며 찍어주던 영상이 우리 브이로그의 첫 화가 되었다. 구독자가 두 명이던 채널은 지금도 우리 둘의 일상으로 채워진다.'),
+ hadi:__L('부서진 스피커를 고치던 손이 지금은 내 인생을 고쳐주는 중이다. 말보다 손이 빠른 다정함에 감사한다.'),
+ jiyu:__L('새벽 편의점에서 우유를 빼줬던 사람이 지금은 내 밤을 다 챙겨주는 사람이다. 7년이 흐른 지금은 말하지 않아도 서로를 안다.')}[c.k];
+ document.getElementById('fEpi').innerHTML='<div style="font-weight:800;margin-bottom:4px">📖 '+c.n+__L('의 후일담</div>')+(EPILOGUE[c.k]||__L('그리고 ')+c.n+__L('은(는) 나와 함께 저마다의 7년을 기억한다.'));/* v8.3: 엔딩 후일담 */
+ document.getElementById('fDesc').textContent=(r.jobDesc?__L('【직업 이야기】 ')+r.jobDesc+' ':'')+__L('\n【인연 이야기】 ')+(kind||'');}
 function showCollection(){/* v7.4: 이번 판 만난 인연 */show('s2');
- document.getElementById('encBadge').textContent='💕 이번에 만난 인연';
+ document.getElementById('encBadge').textContent=__L('💕 이번에 만난 인연');
  const pool=CHARS[G.g==='M'?'F':'M'];const met=pool.filter(c=>(G.meets[c.k]||0)>0);
- document.getElementById('encStory').textContent='이번 인생에서 만난 인연들 — 만난 횟수와 호감도입니다. (총 '+met.length+'명)';
+ document.getElementById('encStory').textContent=__L('이번 인생에서 만난 인연들 — 만난 횟수와 호감도입니다. (총 ')+met.length+__L('명)');
  const box=document.getElementById('encChoices');box.innerHTML='';
  met.sort((a,b)=>(G.bonds[b.k]||0)-(G.bonds[a.k]||0)).forEach(c=>{
   const b=document.createElement('button');b.className='btn';
   const bd=(G.bonds&&G.bonds[c.k])||0;/* v7.5: 장소·호감도 바 */
   b.style.display='block';b.style.textAlign='left';
-  b.innerHTML='<div style="display:flex;align-items:center;gap:8px">'+(ILLUST[c.k]?'<img src="'+ILLUST[c.k]+'" style="width:48px;height:48px;object-fit:cover;object-position:center top;border-radius:50%">':c.art)+'<div style="flex:1;text-align:left"><b>'+c.n+'</b> <small>'+c.mbti+'</small><br><small>📍 '+(PLACEN[c.place]||('장소 '+(c.place||'?')))+' · 만남 '+((G.meets&&G.meets[c.k])||0)+'회</small><div style="height:8px;background:#EFE6D8;border-radius:99px;margin-top:4px"><i style="display:block;height:8px;width:'+Math.min(100,bd)+'%;background:#D4577A;border-radius:99px"></i></div><small style="color:#D4577A;font-weight:800">♥ 호감도 '+bd+'</small></div></div>';
-  box.appendChild(b);});
- const bk=document.createElement('button');bk.className='btn ghost';bk.textContent='← 스케줄 화면으로';bk.onclick=()=>yearScreen();box.appendChild(bk);}
+  b.innerHTML='<div style="display:flex;align-items:center;gap:8px">'+(ILLUST[c.k]?'<img src="'+ILLUST[c.k]+'" style="width:48px;height:48px;object-fit:cover;object-position:center top;border-radius:50%">':c.art)+'<div style="flex:1;text-align:left"><b>'+c.n+'</b> <small>'+c.mbti+'</small><br><small>📍 '+(PLACEN[c.place]||(__L('장소 ')+(c.place||'?')))+__L(' · 만남 ')+((G.meets&&G.meets[c.k])||0)+__L('회</small><div style="height:8px;background:#EFE6D8;border-radius:99px;margin-top:4px"><i style="display:block;height:8px;width:')+Math.min(100,bd)+__L('%;background:#D4577A;border-radius:99px"></i></div><small style="color:#D4577A;font-weight:800">♥ 호감도 ')+bd+'</small></div></div>';
+  b.onclick=()=>showProfile(c.k);box.appendChild(b);});
+ const bk=document.createElement('button');bk.className='btn back-btn';bk.textContent=__L('← 스케줄 화면으로');bk.onclick=()=>yearScreen();box.appendChild(bk);}
 function cancelPlan(i){const o=G.plan[i];if(!o)return;G.hp=Math.min(hpMax(),G.hp+5);G.plan.splice(i,1);yearScreen();}/* v7.7: 등록 취소 시 행동력 복구 */
 /* v8.2: 리워드 광고 훅 — 실제 수익은 애드센스 H5 게임즈(adBreak type:'reward') 승인·연결 후부터.
  SDK 미연결(로컬/오프라인) 시 목업 광고(카운트다운)가 대신 재생된다. */
@@ -685,19 +724,19 @@ function showRewardedAd(onDone){
  try{if(typeof adConfig==='function')adConfig({preloadAdBreaks:'on'});}catch(e){}
  if(typeof adBreak==='function'){try{adBreak({type:'reward',beforeReward:s=>s(1),adViewed:()=>{},adDismissed:()=>{},adBreakDone:()=>onDone()});return;}catch(e){}}
  const bg=document.createElement('div');bg.className='pbg';bg.style.zIndex=9999;
- bg.innerHTML='<div class="pbox" style="width:min(320px,86vw);text-align:center;padding:22px"><div style="font-size:12px;color:#8a6d3b;letter-spacing:2px;margin-bottom:6px">SPONSORED · REWARDED AD</div><div style="height:110px;border-radius:12px;background:#1E2A4A;color:#EED28F;display:flex;align-items:center;justify-content:center;font-size:42px">▶</div><div id="adCnt" style="font-weight:800;margin:10px 0 6px;font-size:18px">3</div><button class="btn main" id="adGo" disabled>✕ 3초 후 건너뛸 수 있어요</button></div>';
+ bg.innerHTML=__L('<div class="pbox" style="width:min(320px,86vw);text-align:center;padding:22px"><div style="font-size:12px;color:#8a6d3b;letter-spacing:2px;margin-bottom:6px">SPONSORED · REWARDED AD</div><div style="height:110px;border-radius:12px;background:#1E2A4A;color:#EED28F;display:flex;align-items:center;justify-content:center;font-size:42px">▶</div><div id="adCnt" style="font-weight:800;margin:10px 0 6px;font-size:18px">3</div><button class="btn main" id="adGo" disabled>✕ 3초 후 건너뛸 수 있어요</button></div>');
  document.body.appendChild(bg);let t=3,done=false;
  const fin=()=>{if(done)return;done=true;try{bg.remove();}catch(e){}onDone();};
  const tick=()=>{const c=bg.querySelector('#adCnt'),g=bg.querySelector('#adGo');if(!c)return;t--;
-  if(t<=0){c.textContent='✓';if(g){g.disabled=false;g.textContent='✕ 광고 건너뛰기';g.onclick=fin;}fin();}
+  if(t<=0){c.textContent='✓';if(g){g.disabled=false;g.textContent=__L('✕ 광고 건너뛰기');g.onclick=fin;}fin();}
   else{c.textContent=t;setTimeout(tick,1000);}};
  setTimeout(tick,800);}
 function toPast(){showRewardedAd(_doPastReset);}/* v8.2: 다시 과거로 → 리워드 광고 시청 후 리셋 */
-function _doPastReset(){showStamp('rewind','다시 과거로…');G={g:null,isRetry:true,stats:{s:0,e:0,b:0,c:0,h:0,i:0,f:0},left:INITIAL_STAT_POINTS,gold:20,hp:15,year:0,bonds:{},meets:{},club:null,enc:0,items:{},plan:[],afterEnc:null,mil:null,milY:0,schedN:{},tenFired:{},month:1,fVacDone:false};
+function _doPastReset(){showStamp('rewind',__L('다시 과거로…'));G={g:null,isRetry:true,stats:{s:0,e:0,b:0,c:0,h:0,i:0,f:0},left:INITIAL_STAT_POINTS,gold:20,hp:15,year:0,bonds:{},meets:{},club:null,enc:0,items:{},plan:[],afterEnc:null,mil:null,milY:0,schedN:{},tenFired:{},month:1,fVacDone:false};
  document.getElementById('s3').classList.add('hidden');bgmEls.forEach(a=>{try{a.pause();}catch(e){}});bgmCurName=null;const v=document.getElementById('openingVideo');try{v.currentTime=0;}catch(e){}show('s0');renderDream();}
 function share(){const r=G.end;const c=r&&r.lovers&&r.lovers[0];
- const txt='「나의 이상형은?」 7년 후 결과: 나는 '/* v8.3: 7년 단축 */+(r?r.job:'…')+'이 되었고 '+(c?''+c.n+'과(와) 이어졌다':'인연은 다시 과거로…')+'! 당신의 7년 후도 확인해 보세요.';
- if(navigator.share){navigator.share({text:txt,url:location.href}).catch(()=>{});}else{try{navigator.clipboard.writeText(txt);}catch(e){}alert('결과가 복사되었습니다!\n'+txt);}}
+ const txt=__L('「나의 이상형은?」 7년 후 결과: 나는 ')/* v8.3: 7년 단축 */+(r?r.job:'…')+__L('이 되었고 ')+(c?''+c.n+__L('과(와) 이어졌다'):__L('인연은 다시 과거로…'))+__L('! 당신의 7년 후도 확인해 보세요.');
+ if(navigator.share){navigator.share({text:txt,url:location.href}).catch(()=>{});}else{try{navigator.clipboard.writeText(txt);}catch(e){}window.__poglAlert(__L('결과가 복사되었습니다!\n')+txt);}}
 
 ;
 
@@ -710,8 +749,8 @@ const STUDENT_TEMP=[];/* v7.0: 20명 전원 승인본 적용 */
 const STUDENT_DATA={adam:'assets/student/adam.webp',chloe:'chloe.webp',derek:'assets/student/derek.webp',gangsan:'assets/student/gangsan.webp',hadi:'assets/student/hadi.webp',hayoon:'assets/student/hayoon.webp',jiho:'assets/student/jiho.webp',jiyu:'assets/student/jiyu.webp',kai:'assets/student/kai.webp',luca:'assets/student/luca.webp',luna:'luna.webp',maru:'assets/student/maru.webp',mia:'assets/student/mia.webp',nana:'assets/student/nana.webp',orion:'assets/student/orion.webp',rachel:'assets/student/rachel.webp',sera:'assets/student/sera.webp',sion:'assets/student/sion.webp',soeun:'soeun.webp',teo:'assets/student/teo.webp'};
 const STUDENT=Object.fromEntries(STUDENT_READY.map(k=>[k,STUDENT_DATA[k]]));
 const PROFILE={adam:'assets/profile/adam.webp',chloe:'assets/profile/chloe.webp',derek:'assets/profile/derek.webp',gangsan:'assets/profile/gangsan.webp',hadi:'assets/profile/hadi.webp',hayoon:'assets/profile/hayoon.webp',jiho:'assets/profile/jiho.webp',jiyu:'assets/profile/jiyu.webp',kai:'assets/profile/kai.webp',luca:'assets/profile/luca.webp',luna:'assets/profile/luna.webp',maru:'assets/profile/maru.webp',mia:'assets/profile/mia.webp',nana:'assets/profile/nana.webp',orion:'assets/profile/orion.webp',rachel:'assets/profile/rachel.webp',sera:'assets/profile/sera.webp',sion:'assets/profile/sion.webp',soeun:'assets/profile/soeun.webp',teo:'assets/profile/teo.webp'};
-const HOBBY={soeun:['✍️','글쓰기'],chloe:['🥁','합주·연극'],luna:['🔭','별 관측'],rachel:['💻','코딩'],mia:['☕','라떼아트'],hayoon:['📜','기록·사료 정리'],sera:['📈','마케팅 스터디'],nana:['📸','영상 제작'],hadi:['🔧','정비·수리'],jiyu:['🌙','새벽 상담'],
- jiho:['📒','경영 스터디'],derek:['🎸','밴드'],orion:['🪐','별 수집'],adam:['⚙️','로봇 설계'],gangsan:['🔭','물리 토론'],luca:['🍝','브런치 요리'],teo:['📊','데이터 분석'],maru:['⚽','축구'],sion:['🎤','버스킹'],kai:['✉️','새벽 독서']};
+const HOBBY={soeun:['✍️',__L('글쓰기')],chloe:['🥁',__L('합주·연극')],luna:['🔭',__L('별 관측')],rachel:['💻',__L('코딩')],mia:['☕',__L('라떼아트')],hayoon:['📜',__L('기록·사료 정리')],sera:['📈',__L('마케팅 스터디')],nana:['📸',__L('영상 제작')],hadi:['🔧',__L('정비·수리')],jiyu:['🌙',__L('새벽 상담')],
+ jiho:['📒',__L('경영 스터디')],derek:['🎸',__L('밴드')],orion:['🪐',__L('별 수집')],adam:['⚙️',__L('로봇 설계')],gangsan:['🔭',__L('물리 토론')],luca:['🍝',__L('브런치 요리')],teo:['📊',__L('데이터 분석')],maru:['⚽',__L('축구')],sion:['🎤',__L('버스킹')],kai:['✉️',__L('새벽 독서')]};
 (function(){const hero=document.getElementById('hero');if(!hero)return;
  ['kai','luna','nana','sion','derek'].forEach(k=>{const d=document.createElement('div');d.className='pc';
   d.innerHTML=STUDENT[k]?'<img src="'+STUDENT[k]+'" alt="">':'<div class="ph"><i>'+HOBBY[k][0]+'</i></div>';hero.appendChild(d);});})();
@@ -721,9 +760,13 @@ function showVN(c){const v=document.getElementById('vn');if(!v)return;
  v.style.display='block';const u=STUDENT[c.k];const im=document.getElementById('vnImg');let n=v.querySelector('.noimg');
  v.classList.toggle('ph',!u);document.getElementById('vnTemp').style.display=(u&&STUDENT_TEMP.includes(c.k))?'block':'none';
  im.onerror=()=>{delete STUDENT[c.k];showVN(c);};/* v6.3: 파일 누락 시 취미 카드로 폴백 */
- if(u){im.src=u;im.style.display='block';if(n)n.style.display='none';}
+ if(u){im.style.display='block';im.style.opacity='0';
+  im.onload=()=>{if(im.getAttribute('src')===u)im.style.opacity='1';};
+  if(im.getAttribute('src')!==u)im.src=u;
+  if(im.complete&&im.naturalWidth)im.style.opacity='1';
+  if(n)n.style.display='none';}
  else{im.style.display='none';if(!n){n=document.createElement('div');n.className='noimg';v.insertBefore(n,v.firstChild);}
-  const h=HOBBY[c.k]||['💕',''];n.innerHTML='<i>'+h[0]+'</i><span>'+(h[1]?'취미 · '+h[1]:'')+'</span>';n.style.display='flex';}
+  const h=HOBBY[c.k]||['💕',''];n.innerHTML='<i>'+h[0]+'</i><span>'+(h[1]?__L('취미 · ')+h[1]:'')+'</span>';n.style.display='flex';}
  document.getElementById('vnName').textContent=c.n;document.getElementById('vnSub').textContent=c.r+' · '+c.mbti;
  document.getElementById('encStory').classList.add('vnstory');}
 
@@ -752,40 +795,43 @@ tut:()=>_r(0,0,400,240,'#F1EDE4')+_r(0,190,400,50,'#CDB594')+_r(40,26,210,108,'#
 model:()=>_r(0,0,400,240,'#D9D0E8')+_r(0,190,400,50,'#BBB0CF')+_r(90,0,220,196,'#F6F2FC')+_r(90,186,220,10,'#E8E0F5')+_r(20,50,44,64,'#fff',5)+_l(42,114,42,190,'#777',4)+_p('64,60 150,40 150,150 64,104','rgba(255,255,255,.3)')+_r(336,60,44,64,'#fff',5)+_l(358,124,358,190,'#777',4)+_p('336,70 250,50 250,160 336,114','rgba(255,240,200,.3)')+_l(200,150,170,212,'#555',4)+_l(200,150,230,212,'#555',4)+_l(200,150,200,216,'#555',4)+_r(182,126,36,26,'#222',4)+_c(200,139,8,'#8F7EC8')+_c(200,139,3,'#fff')+_t(116,70,'✦','#C9A25E',18)+_t(268,96,'✦','#C9A25E',14)
 };
 const XS={
-rest:{sc:'home',t:'집에서 휴식',l:['슬슬 몸이 풀린다… 🛌','오늘은 아무것도 안 해도 되는 날.','따뜻한 차 한 잔이 좋다. ☕','컨디션이 돌아오는 게 느껴져!','이제 다시 달릴 수 있겠다.']},
-class:{sc:'class',t:'교육',l:['집중, 집중… ✏️','어려운데 재밌다!','필기가 점점 쌓인다.','아, 이제 좀 알겠다!','수료가 눈앞이다.']},
-book:{sc:'book',t:'독서·글쓰기',l:['오늘 읽을 책을 골랐다. 📖','다들 조용히 대화 중…','한 문장이 오래 남는다.','누군가 내 의견에 고개를 끄덕였다.','좋은 시간이었다.']},
-band:{sc:'band',t:'밴드',l:['합주 시작! 🎸','박자가 안 맞는데…?','한 번 더!','오, 이번엔 맞았다!','땀범벅이지만 즐겁다.']},
-gym:{sc:'gym',t:'체육관',l:['스트레칭부터. 🏋️','스쿼트 열 개… 아직 괜찮아.','숨이 차다, 하나만 더!','거울 속 내가 달라 보이는 중.','샤워하고 나가면 상쾌하겠다.']},
-code:{sc:'code',t:'코딩스터디',l:['에러가 났다. 💻','로그를 읽어본다…','아, 세미콜론이었네.','돌아간다! 돌아간다!','커밋 완료.']},
-cafe:{sc:'cafe',t:'카페',l:['라떼 향이 좋다. ☕','창밖을 보며 한숨 돌린다.','옆자리 대화가 들린다.','오늘의 케이크가 맛있다.','충전 완료!']},
-store:{sc:'store',t:'편의점 알바',l:['어서 오세요~ 🏪','새벽 단골손님이 왔다.','폐기 도시락 정리 중…','밤공기가 시원하다.','오늘도 무사히 끝!']},
-tut:{sc:'tut',t:'과외 알바',l:['오늘 진도는 이차방정식. 📖','학생이 눈을 반짝인다.','"아하!" 하는 순간!','칠판이 꽉 찼다.','수업 끝, 뿌듯하다.']},
-model:{sc:'model',t:'모델 알바',l:['조명이 켜졌다. 📸','자연스럽게… 자연스럽게…','턱을 살짝 당겨주세요!','이 컷 좋다는 말이 들린다.','촬영 종료, 수고했어요!']},
-clean:{sc:'store',t:'단기 알바',l:['빗자루를 든다. 🧹','구석구석 먼지 가득…','체력이 은근히 든다.','깨끗해졌다!','소소하지만 일당 받았다.']},
-finance:{sc:'home',t:'재테크 공부',l:['가계부를 펼친다. 📈','수익률보다 습관이 먼저래.','통장이 조금 든든해진다.','적금 만기 계산 중…','돈 공부, 나쁘지 않다.']},
-beauty:{sc:'home',t:'피부·스타일 관리',l:['스킨케어 루틴 시작. 💄','거울 앞에서 한참…','오늘 컨디션 좋은 것 같아!','머리 스타일도 바꿔볼까?','자신감이 올랐다!']}};
+rest:{sc:'home',t:__L('집에서 휴식'),l:[__L('슬슬 몸이 풀린다… 🛌'),__L('오늘은 아무것도 안 해도 되는 날.'),__L('따뜻한 차 한 잔이 좋다. ☕'),__L('컨디션이 돌아오는 게 느껴져!'),__L('이제 다시 달릴 수 있겠다.')]},
+class:{sc:'class',t:__L('교육'),l:[__L('집중, 집중… ✏️'),__L('어려운데 재밌다!'),__L('필기가 점점 쌓인다.'),__L('아, 이제 좀 알겠다!'),__L('수료가 눈앞이다.')]},
+book:{sc:'book',t:__L('독서·글쓰기'),l:[__L('오늘 읽을 책을 골랐다. 📖'),__L('다들 조용히 대화 중…'),__L('한 문장이 오래 남는다.'),__L('누군가 내 의견에 고개를 끄덕였다.'),__L('좋은 시간이었다.')]},
+band:{sc:'band',t:__L('밴드'),l:[__L('합주 시작! 🎸'),__L('박자가 안 맞는데…?'),__L('한 번 더!'),__L('오, 이번엔 맞았다!'),__L('땀범벅이지만 즐겁다.')]},
+gym:{sc:'gym',t:__L('체육관'),l:[__L('스트레칭부터. 🏋️'),__L('스쿼트 열 개… 아직 괜찮아.'),__L('숨이 차다, 하나만 더!'),__L('거울 속 내가 달라 보이는 중.'),__L('샤워하고 나가면 상쾌하겠다.')]},
+code:{sc:'code',t:__L('코딩스터디'),l:[__L('에러가 났다. 💻'),__L('로그를 읽어본다…'),__L('아, 세미콜론이었네.'),__L('돌아간다! 돌아간다!'),__L('커밋 완료.')]},
+cafe:{sc:'cafe',t:__L('카페'),l:[__L('라떼 향이 좋다. ☕'),__L('창밖을 보며 한숨 돌린다.'),__L('옆자리 대화가 들린다.'),__L('오늘의 케이크가 맛있다.'),__L('충전 완료!')]},
+store:{sc:'store',t:__L('편의점 알바'),l:[__L('어서 오세요~ 🏪'),__L('새벽 단골손님이 왔다.'),__L('폐기 도시락 정리 중…'),__L('밤공기가 시원하다.'),__L('오늘도 무사히 끝!')]},
+tut:{sc:'tut',t:__L('과외 알바'),l:[__L('오늘 진도는 이차방정식. 📖'),__L('학생이 눈을 반짝인다.'),__L('"아하!" 하는 순간!'),__L('칠판이 꽉 찼다.'),__L('수업 끝, 뿌듯하다.')]},
+model:{sc:'model',t:__L('모델 알바'),l:[__L('조명이 켜졌다. 📸'),__L('자연스럽게… 자연스럽게…'),__L('턱을 살짝 당겨주세요!'),__L('이 컷 좋다는 말이 들린다.'),__L('촬영 종료, 수고했어요!')]},
+clean:{sc:'store',t:__L('단기 알바'),l:[__L('빗자루를 든다. 🧹'),__L('구석구석 먼지 가득…'),__L('체력이 은근히 든다.'),__L('깨끗해졌다!'),__L('소소하지만 일당 받았다.')]},
+finance:{sc:'home',t:__L('재테크 공부'),l:[__L('가계부를 펼친다. 📈'),__L('수익률보다 습관이 먼저래.'),__L('통장이 조금 든든해진다.'),__L('적금 만기 계산 중…'),__L('돈 공부, 나쁘지 않다.')]},
+beauty:{sc:'home',t:__L('피부·스타일 관리'),l:[__L('스킨케어 루틴 시작. 💄'),__L('거울 앞에서 한참…'),__L('오늘 컨디션 좋은 것 같아!'),__L('머리 스타일도 바꿔볼까?'),__L('자신감이 올랐다!')]}};
 function schedKey(o){const lb=o.label||'';
- if(lb.includes('재테크'))return 'finance';if(lb.includes('피부'))return 'beauty';if(lb.includes('단기'))return 'clean';
+ if(lb.includes(__L('재테크')))return 'finance';if(lb.includes(__L('피부')))return 'beauty';if(lb.includes(__L('단기')))return 'clean';
  if(o.rest)return o.place==='cafe'?'cafe':'rest';
  if(o.place&&XS[o.place])return o.place;
- if(lb.includes('체육관'))return 'gym';
+ if(lb.includes(__L('체육관')))return 'gym';
  if(o.cost===30&&lb.includes(' — '))return 'class';
  return 'rest';}
-function gainText(o){const a=[];a.push(o.rest?'체력 +5':'체력 -5');if(o.fx)for(const k in o.fx)a.push(STATN[k]+' +'+o.fx[k]);if(o.earn)a.push('+'+o.earn+'만원');if(o.cost)a.push('-'+o.cost+'만원');return a.join(' · ');}
+function gainText(o){const a=[];/* 실행 연출 시점엔 아직 미적용이라 현재값→적용 후값으로 표시 */
+ if(o.fx)for(const k in o.fx){const v=G.stats[k]||0;a.push(deltaTxt(STATN[k],v,v+o.fx[k]));}
+ const dg=(o.earn||0)-(o.cost||0);if(dg)a.push(deltaTxt(__L('잔액'),G.gold,Math.max(0,G.gold+dg))+__L('만원'));
+ return a.join(' · ');}
 
 /* v9.17 NPC 피드백: 장소 주인·선배가 스케줄 결과를 평가 (반복 시 대사 단계 변화) */
 const NPC_FB={
-store:{who:'점장님',lines:['"처음이라 서툴러도 괜찮아. 폐기 체크만 잊지 마."','"이제 손이 빠르네. 새벽 단골이 너 찾더라."','"믿고 맡길 수 있겠다. 다음 달 시급 올려줄게."']},
-tut:{who:'학부모님',lines:['"선생님, 애가 수학을 싫어해서요… 잘 부탁해요."','"요즘 애가 먼저 책상에 앉아요. 감사해요."','"성적이 올랐어요! 소개해 드릴 집이 있어요."']},
-model:{who:'포토그래퍼',lines:['"긴장 풀어요. 턱 살짝만 당기고."','"표정이 자연스러워졌네요. 이 컷 좋아요."','"다음 시즌 룩북, 먼저 연락할게요."']},
-gym:{who:'트레이너',lines:['"자세부터 잡자. 무게는 그다음이야."','"폼이 안정됐네. 중량 올려도 되겠다."','"몸이 달라졌어. 대회 나가볼 생각 없어?"']},
-band:{who:'동아리 회장',lines:['"첫 합주니까 박자만 따라와."','"이제 합이 맞네. 축제 무대 가자."','"네 파트 없으면 곡이 안 돼."']},
-book:{who:'독서모임장',lines:['"오늘은 듣기만 해도 돼요."','"그 해석, 좋았어요. 다음 책도 기대할게요."','"다음 모임 발제, 맡아줄래요?"']},
-code:{who:'스터디장',lines:['"에러 로그부터 같이 보자."','"리뷰 꼼꼼하네. 믿음직해."','"해커톤 팀, 같이 나갈래?"']},
-class:{who:'교수님',lines:['"질문 있는 사람? …좋은 시작이에요."','"과제 수준이 올랐네요."','"연구실에 자리 하나 비는데, 생각 있어요?"']},
-cafe:{who:'카페 사장님',lines:['"단골손님, 오늘도 라떼죠?"','"자리 비워뒀어요. 창가로 가세요."','"신메뉴 시음해줄래요? 의견이 궁금해요."']},
-clean:{who:'작업 반장',lines:['"구석부터 해. 대충 하면 다시 해야 돼."','"손 빠르네. 다음 현장도 부를게."','"일당에 보너스 얹었어. 수고했어."']}};
+store:{who:__L('점장님'),lines:[__L('"처음이라 서툴러도 괜찮아. 폐기 체크만 잊지 마."'),__L('"이제 손이 빠르네. 새벽 단골이 너 찾더라."'),__L('"믿고 맡길 수 있겠다. 다음 달 시급 올려줄게."')]},
+tut:{who:__L('학부모님'),lines:[__L('"선생님, 애가 수학을 싫어해서요… 잘 부탁해요."'),__L('"요즘 애가 먼저 책상에 앉아요. 감사해요."'),__L('"성적이 올랐어요! 소개해 드릴 집이 있어요."')]},
+model:{who:__L('포토그래퍼'),lines:[__L('"긴장 풀어요. 턱 살짝만 당기고."'),__L('"표정이 자연스러워졌네요. 이 컷 좋아요."'),__L('"다음 시즌 룩북, 먼저 연락할게요."')]},
+gym:{who:__L('트레이너'),lines:[__L('"자세부터 잡자. 무게는 그다음이야."'),__L('"폼이 안정됐네. 중량 올려도 되겠다."'),__L('"몸이 달라졌어. 대회 나가볼 생각 없어?"')]},
+band:{who:__L('동아리 회장'),lines:[__L('"첫 합주니까 박자만 따라와."'),__L('"이제 합이 맞네. 축제 무대 가자."'),__L('"네 파트 없으면 곡이 안 돼."')]},
+book:{who:__L('독서모임장'),lines:[__L('"오늘은 듣기만 해도 돼요."'),__L('"그 해석, 좋았어요. 다음 책도 기대할게요."'),__L('"다음 모임 발제, 맡아줄래요?"')]},
+code:{who:__L('스터디장'),lines:[__L('"에러 로그부터 같이 보자."'),__L('"리뷰 꼼꼼하네. 믿음직해."'),__L('"해커톤 팀, 같이 나갈래?"')]},
+class:{who:__L('교수님'),lines:[__L('"질문 있는 사람? …좋은 시작이에요."'),__L('"과제 수준이 올랐네요."'),__L('"연구실에 자리 하나 비는데, 생각 있어요?"')]},
+cafe:{who:__L('카페 사장님'),lines:[__L('"단골손님, 오늘도 라떼죠?"'),__L('"자리 비워뒀어요. 창가로 가세요."'),__L('"신메뉴 시음해줄래요? 의견이 궁금해요."')]},
+clean:{who:__L('작업 반장'),lines:[__L('"구석부터 해. 대충 하면 다시 해야 돼."'),__L('"손 빠르네. 다음 현장도 부를게."'),__L('"일당에 보너스 얹었어. 수고했어."')]}};
 function npcFeedback(key){
  const fb=NPC_FB[key]; if(!fb) return null;
  G.npcCount=G.npcCount||{}; const n=G.npcCount[key]=(G.npcCount[key]||0)+1;
@@ -799,10 +845,10 @@ function playSchedule(o,i,done){
  const bub=document.getElementById('xBub'),bar=document.getElementById('xBar'),info=document.getElementById('xInfo'),day=document.getElementById('xDay');
  bub.innerHTML='';bar.style.width='0';info.innerHTML='&nbsp;';
  const say=(t,cls)=>{const d=document.createElement('div');d.className='bub '+(cls||'');d.textContent=t;bub.appendChild(d);while(bub.children.length>3)bub.removeChild(bub.firstChild);};
- const showResult=()=>{bar.style.width='100%';const fb=npcFeedback(key);if(fb)say(fb,'npc');say('✔ '+gainText(o),'me ok');info.textContent='스케줄 '+(i+1)+'/'+G.plan.length+' 완료';};
+ const showResult=()=>{bar.style.width='100%';const fb=npcFeedback(key);if(fb)say(fb,'npc');say('✔ '+gainText(o),'me ok');info.textContent=__L('스케줄 ')+(i+1)+'/'+G.plan.length+__L(' 완료');};
  const finish=()=>{if(dead)return;dead=true;if(tm)clearInterval(tm);done();};
  document.getElementById('xSkip').onclick=()=>{if(dead)return;if(tm)clearInterval(tm);showResult();setTimeout(finish,350);};
- const beat=()=>{step++;day.textContent=(i+1)+'번째 스케줄 · '+step+'일차';day.style.animation='none';void day.offsetWidth;day.style.animation='';
+ const beat=()=>{step++;day.textContent=(i+1)+__L('번째 스케줄 · ')+step+__L('일차');day.style.animation='none';void day.offsetWidth;day.style.animation='';
   say(cfg.l[step-1],step%2?'':'me');bar.style.width=(step/N*100)+'%';
   if(step>=N){clearInterval(tm);tm=null;setTimeout(()=>{if(dead)return;showResult();setTimeout(finish,1100);},800);}};
  tm=setInterval(beat,850);beat();}
@@ -835,7 +881,7 @@ BI['⏪']=_sv('<path d="M9 5h14M9 27h14M10 5c0 8 12 8 12 16M22 5c0 8-12 8-12 16M
 const EMO=/^((?:\p{Extended_Pictographic}|▶)️?(?:‍\p{Extended_Pictographic}️?)*)\s*/u;
 function decorateBtns(box){box.querySelectorAll('.btn').forEach(b=>{if(b.dataset.bi)return;b.dataset.bi='1';
  let h=b.innerHTML;const m=h.match(EMO);if(!m)return;
- const e=m[1],ic=(e==='🧹'&&h.includes('휴식'))?BI['🌙']:(BI[e]||BI[e.replace(/️/g,'')]);
+ const e=m[1],ic=(e==='🧹'&&h.includes(__L('휴식')))?BI['🌙']:(BI[e]||BI[e.replace(/️/g,'')]);
  b.innerHTML='<span class="bi">'+(ic||e)+'</span><span class="bt">'+h.slice(m[0].length)+'</span>';b.classList.add('hasbi');});}
 ['s0','s5','s6'].forEach(id=>{const e=document.getElementById(id);if(e)decorateBtns(e);});
 ['choices','encChoices'].forEach(id=>{const box=document.getElementById(id);if(!box)return;
@@ -848,27 +894,48 @@ function _scal(cx,cy,r1,r2,n){let p=[];for(let i=0;i<n*2;i++){const a=Math.PI*i/
 const STAMP={
 up:`<svg viewBox="0 0 120 120"><defs><linearGradient id="sg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF1B8"/><stop offset=".5" stop-color="#E8B84E"/><stop offset="1" stop-color="#B8832E"/></linearGradient></defs><path d="M60 102C20 72 12 46 12 35A25 25 0 0 1 60 26 25 25 0 0 1 108 35C108 46 100 72 60 102z" fill="url(#sg1)" stroke="#FFF7D6" stroke-width="3"/><path d="M34 40q4-9 14-9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".75"/><polygon points="98,10 101,19 110,22 101,25 98,34 95,25 86,22 95,19" fill="#FFF1B8"/><polygon points="20,12 22,18 28,20 22,22 20,28 18,22 12,20 18,18" fill="#FFE08A"/><polygon points="104,76 106,81 111,83 106,85 104,90 102,85 97,83 102,81" fill="#FFE08A"/><circle cx="26" cy="86" r="3" fill="#FFF1B8"/><circle cx="62" cy="8" r="2.5" fill="#FFE08A"/></svg>`,
 reject:`<svg viewBox="0 0 120 120"><defs><linearGradient id="sg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8C93B5"/><stop offset="1" stop-color="#555C80"/></linearGradient></defs><g fill="url(#sg2)"><circle cx="42" cy="48" r="20"/><circle cx="66" cy="38" r="24"/><circle cx="88" cy="52" r="18"/><rect x="26" y="50" width="76" height="22" rx="11"/></g><path d="M44 36q8-8 18-6" fill="none" stroke="#C9CEE6" stroke-width="3" stroke-linecap="round" opacity=".6"/><g stroke="#9FB4E8" stroke-width="3.5" stroke-linecap="round"><line x1="38" y1="82" x2="31" y2="98"/><line x1="54" y1="82" x2="47" y2="100"/><line x1="70" y1="82" x2="63" y2="98"/><line x1="86" y1="82" x2="79" y2="100"/></g><g stroke="#D96B7E" stroke-width="3" stroke-linecap="round" opacity=".85"><line x1="20" y1="108" x2="40" y2="88"/><line x1="34" y1="112" x2="54" y2="92"/></g></svg>`,
-seal:`<svg viewBox="0 0 120 120"><defs><radialGradient id="sg3" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#FFF1B8"/><stop offset=".55" stop-color="#E2AE45"/><stop offset="1" stop-color="#A9742A"/></radialGradient></defs><polygon points="${_scal(60,60,56,49,18)}" fill="url(#sg3)" stroke="#FFF7D6" stroke-width="2"/><circle cx="60" cy="60" r="40" fill="none" stroke="#7A4F18" stroke-width="2.5"/><circle cx="60" cy="60" r="35" fill="none" stroke="#FFF1B8" stroke-width="1.5" stroke-dasharray="3 4"/><path d="M60 80C42 66 40 56 40 52A9 9 0 0 1 60 48 9 9 0 0 1 80 52C80 56 78 66 60 80z" fill="#B85C6E" stroke="#7A2F3E" stroke-width="1.5"/><text x="60" y="44" text-anchor="middle" font-family="Gowun Batang,serif" font-weight="700" font-size="17" fill="#5A3A10">인연</text><text x="60" y="98" text-anchor="middle" font-family="Gowun Batang,serif" font-weight="700" font-size="11" fill="#5A3A10">성사 ✦ 300</text></svg>`,
+seal:`<svg viewBox="0 0 120 120"><defs><radialGradient id="sg3" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#FFF1B8"/><stop offset=".55" stop-color="#E2AE45"/><stop offset="1" stop-color="#A9742A"/></radialGradient></defs><polygon points="${_scal(60,60,56,49,18)}" fill="url(#sg3)" stroke="#FFF7D6" stroke-width="2"/><circle cx="60" cy="60" r="40" fill="none" stroke="#7A4F18" stroke-width="2.5"/><circle cx="60" cy="60" r="35" fill="none" stroke="#FFF1B8" stroke-width="1.5" stroke-dasharray="3 4"/><path d="M60 80C42 66 40 56 40 52A9 9 0 0 1 60 48 9 9 0 0 1 80 52C80 56 78 66 60 80z" fill="#B85C6E" stroke="#7A2F3E" stroke-width="1.5"/><text x="60" y="44" text-anchor="middle" font-family="Gowun Batang,serif" font-weight="700" font-size="17" fill="#5A3A10">${window.__LANG==='ja'?'縁':window.__LANG==='en'?'Fate':'인연'}</text><text x="60" y="98" text-anchor="middle" font-family="Gowun Batang,serif" font-weight="700" font-size="11" fill="#5A3A10">${window.__LANG==='ja'?'成就 ✦ 300':window.__LANG==='en'?'Matched ✦ 300':'성사 ✦ 300'}</text></svg>`,
 rewind:`<svg viewBox="0 0 120 120"><defs><linearGradient id="sg4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1B8"/><stop offset="1" stop-color="#C9A25E"/></linearGradient></defs><circle cx="60" cy="60" r="56" fill="#1E2748" stroke="#C9A25E" stroke-width="3"/><g transform="translate(120,0) scale(-1,1)"><path d="M22 60A38 38 0 1 1 34 88" fill="none" stroke="#8F7EC8" stroke-width="5" stroke-linecap="round"/><polygon points="24,86 42,84 36,100" fill="#8F7EC8"/></g><rect x="38" y="26" width="44" height="6" rx="2" fill="url(#sg4)"/><rect x="38" y="88" width="44" height="6" rx="2" fill="url(#sg4)"/><path d="M42 32h36c0 14-10 20-14 28 4 8 14 14 14 28H42c0-14 10-20 14-28-4-8-14-14-14-28z" fill="none" stroke="#EBD49C" stroke-width="3" stroke-linejoin="round"/><path d="M47 34h26c-1 8-7 12-13 18-6-6-12-10-13-18z" fill="#EBD49C" opacity=".35"/><path d="M52 90h16c-2-6-6-8-8-12-2 4-6 6-8 12z" fill="#EBD49C"/><line x1="60" y1="58" x2="60" y2="76" stroke="#EBD49C" stroke-width="1.8"/></svg>`};
 function showStamp(kind,text){const old=document.getElementById('stamp');if(old)old.remove();
  const d=document.createElement('div');d.id='stamp';d.className='stamp';d.innerHTML=STAMP[kind]+(text?'<div class="stt">'+text+'</div>':'');
  document.body.appendChild(d);setTimeout(()=>{if(d.parentNode)d.remove();},2000);}
 function bondUp(c,v){const b0=G.bonds[c.k]||0,b1=b0+v;G.bonds[c.k]=b1;
- if(relationshipMatch(c)&&b0<50&&b1>=50)showStamp('seal',c.n+' 인연 매치 클리어!');else showStamp('up',c.n+' 호감도 +'+v);}
+ if(relationshipMatch(c)&&b0<50&&b1>=50)showStamp('seal',c.n+__L(' 인연 매치 클리어!')+' · '+bondDeltaTxt(c,b0,b1));
+ else if(v!==0)showStamp(v>0?'up':'reject',bondDeltaTxt(c,b0,b1));}
 
 ;
 
 /* v6.3 로또 당첨 이벤트: 재력 7 미만으로 시작해 7을 처음 달성하면 팝업 + 100골드 (1회) */
 const LOTTO_SVG='<svg viewBox="0 0 150 110"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF1B8"/><stop offset="1" stop-color="#E2AE45"/></linearGradient></defs><g transform="rotate(-8 75 55)"><rect x="22" y="20" width="106" height="62" rx="8" fill="#FFFDF8" stroke="#C9A25E" stroke-width="3"/><circle cx="22" cy="51" r="7" fill="#FBF4E6" stroke="#C9A25E" stroke-width="3"/><circle cx="128" cy="51" r="7" fill="#FBF4E6" stroke="#C9A25E" stroke-width="3"/><rect x="34" y="28" width="82" height="14" rx="4" fill="#1E2748"/><text x="75" y="39" text-anchor="middle" font-family="Gowun Batang,serif" font-weight="700" font-size="11" fill="#EBD49C">LOTTO</text><g fill="url(#lg1)" stroke="#B8832E" stroke-width="1.5"><circle cx="46" cy="60" r="8"/><circle cx="66" cy="60" r="8"/><circle cx="86" cy="60" r="8"/><circle cx="106" cy="60" r="8"/></g><g font-family="Gowun Batang,serif" font-weight="700" font-size="9" fill="#5A3A10" text-anchor="middle"><text x="46" y="63">7</text><text x="66" y="63">7</text><text x="86" y="63">7</text><text x="106" y="63">7</text></g></g><polygon points="132,10 135,19 144,22 135,25 132,34 129,25 120,22 129,19" fill="#FFE08A"/><polygon points="14,70 16,76 22,78 16,80 14,86 12,80 6,78 12,76" fill="#FFE08A"/><circle cx="128" cy="92" r="9" fill="url(#lg1)" stroke="#B8832E" stroke-width="2"/><text x="128" y="96" text-anchor="middle" font-size="10" font-weight="800" fill="#5A3A10">G</text></svg>';
 function showLotto(){const bg=document.createElement('div');bg.className='lotto-bg';
- bg.innerHTML='<div class="lotto">'+LOTTO_SVG+'<h3>🎰 로또 당첨!</h3><p>재력이 7에 이르자 우연히 산 복권이 덜컥 당첨됐다.<br>운도 실력이라고 했던가?</p><div class="amt">+100만원 지급</div><button class="btn main" id="lottoOk">확인</button></div>';
+ bg.innerHTML='<div class="lotto">'+LOTTO_SVG+__L('<h3>🎰 로또 당첨!</h3><p>재력이 7에 이르자 우연히 산 복권이 덜컥 당첨됐다.<br>운도 실력이라고 했던가?</p><div class="amt">+100만원 지급</div><button class="btn main" id="lottoOk">확인</button></div>');
  document.body.appendChild(bg);bg.querySelector('#lottoOk').onclick=()=>bg.remove();}
-function maybeLotto(){if(!G||!G.stats||G.startRich||G.lotto||G.stats.s<7)return;G.lotto=true;G.gold+=100;
+function maybeLotto(){if(!G||!G.stats||G.startRich||G.lotto||G.stats.s<7)return;G.lotto=true;G._lottoFrom=G.gold;G.gold+=100;
  try{TT.send('lotto',{gold:G.gold});}catch(e){}
  setTimeout(()=>{showLotto();try{renderRight();}catch(e){}},0);}
 ['renderGauges','renderRight'].forEach(n=>{const o=window[n];window[n]=function(){const r=o.apply(this,arguments);maybeLotto();return r;};});
 function showProfile(k){const u=PROFILE[k];if(!u)return;const o=document.createElement('div');o.className='pbg';
- o.innerHTML='<div class="pbox"><button class="pclose" aria-label="닫기">✕</button><img src="'+u+'" alt="프로필"></div>';
+ const lang=window.__LANG||'ko';
+ if(lang==='ko'){
+  o.innerHTML=__L('<div class="pbox"><button class="pclose" aria-label="닫기">✕</button><img src="')+u+__L('" alt="프로필"></div>');
+ }else{
+  /* EN/JA: profile card images have baked Korean text, so render a text card
+     from already-translated character data instead. KO keeps the image card. */
+  const c=[...CHARS.F,...CHARS.M].find(x=>x.k===k);
+  if(!c)return;
+  const esc=t=>String(t).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+  const age=lang==='ja'?c.age+'歳':c.age+' yrs old';
+  const hobby=HOBBY[k]?HOBBY[k][0]+' '+__L('취미')+' · '+esc(HOBBY[k][1]):'';
+  const hint=HINTS[k]?esc(HINTS[k].hint):'';
+  o.innerHTML='<div class="pbox ptext"><button class="pclose" aria-label="'+esc(__L('닫기'))+'">✕</button>'
+   +(STUDENT[k]?'<img class="ptext-art" src="'+STUDENT[k]+'" alt="">':'')
+   +'<div class="ptext-body"><h3>'+esc(c.n)+' <span>'+esc(c.mbti)+'</span></h3>'
+   +'<div class="ptext-meta">'+esc(c.r)+' · '+age+'<br>'+esc(c.job)+'</div>'
+   +'<div class="ptext-quote">“'+esc(c.q)+'”</div>'
+   +(hobby?'<div class="ptext-row">'+hobby+'</div>':'')
+   +(hint?'<div class="ptext-row">'+hint+'</div>':'')
+   +'</div></div>';
+ }
  o.onclick=e=>{if(e.target===o||e.target.className==='pclose')o.remove();};document.body.appendChild(o);}
 
 ;
@@ -885,7 +952,7 @@ renderDream();
  var rh=document.getElementById('roomHome');
  if(rh&&!document.getElementById('statOverlay')){var d=document.createElement('div');d.id='statOverlay';rh.appendChild(d);}
  function paint(){var o=document.getElementById('statOverlay');if(!o||typeof G==='undefined'||!G.stats)return;
-  var names={s:'재력',e:'외모',b:'두뇌',c:'화술',h:'교양',i:'직관',f:'체력'};
+  var names={s:__L('재력'),e:__L('외모'),b:__L('두뇌'),c:__L('화술'),h:__L('교양'),i:__L('직관'),f:__L('체력')};
   o.innerHTML=Object.keys(names).map(function(k){return names[k]+' <b>'+(G.stats[k]||0)+'</b>';}).join(' · ');}
  /* v9.31 구버전 스탯 텍스트 제거 */
  var top=function(){window.scrollTo(0,0);};
@@ -898,13 +965,13 @@ renderDream();
 (function(){
  var rh=document.getElementById('roomHome'); if(!rh)return;
  var tip=document.createElement('div');tip.id='statTip';rh.appendChild(tip);
- var INFO={s:['재력','#E87896','돈을 버는 힘. 알바 수입과 엔딩 직업에 영향을 줘요.'],
- e:['외모','#F0BE50','첫인상과 만남 성공률. 모델 알바와 스타일 상점으로 올라요.'],
- b:['두뇌','#7896E6','공부와 과외의 힘. 교육과 독서로 올라요.'],
- c:['화술','#78C8A0','대화를 이끄는 힘. 인연 호감도가 더 잘 올라요.'],
- h:['교양','#B48CDC','책과 문화의 깊이. 독서모임에서 올라요.'],
- i:['직관','#F0A064','분위기를 읽는 감각. 선택의 성공 확률을 높여요.'],
- f:['체력','#6EBEDC','행동력의 바탕. 체육관과 휴식으로 관리해요.']};
+ var INFO={s:[__L('재력'),'#E87896',__L('돈을 버는 힘. 알바 수입과 엔딩 직업에 영향을 줘요.')],
+ e:[__L('외모'),'#F0BE50',__L('첫인상과 만남 성공률. 모델 알바와 스타일 상점으로 올라요.')],
+ b:[__L('두뇌'),'#7896E6',__L('공부와 과외의 힘. 교육과 독서로 올라요.')],
+ c:[__L('화술'),'#78C8A0',__L('대화를 이끄는 힘. 인연 호감도가 더 잘 올라요.')],
+ h:[__L('교양'),'#B48CDC',__L('책과 문화의 깊이. 독서모임에서 올라요.')],
+ i:[__L('직관'),'#F0A064',__L('분위기를 읽는 감각. 선택의 성공 확률을 높여요.')],
+ f:[__L('체력'),'#6EBEDC',__L('행동력의 바탕. 체육관과 휴식으로 관리해요.')]};
  function paint(){var o=document.getElementById('statOverlay');if(!o||typeof G==='undefined'||!G.stats)return;
   if(o.dataset.v==='925'&&o.dataset.sig===JSON.stringify(G.stats))return;
   o.dataset.v='925';o.dataset.sig=JSON.stringify(G.stats);
@@ -921,7 +988,7 @@ renderDream();
 
 /* v9.26: 쇼핑·옷장 카드 중복 제거 (하단 옷장 탭 유지) */
 (function(){function hide(){document.querySelectorAll('#choices .btn').forEach(function(b){
- if(b.textContent.includes('스타일 상점')||b.textContent.includes('쇼핑'))b.style.display='none';});}
+ if(b.textContent.includes(__L('스타일 상점'))||b.textContent.includes(__L('쇼핑')))b.style.display='none';});}
  new MutationObserver(hide).observe(document.getElementById('choices'),{childList:true});hide();})();
 
 ;
@@ -930,28 +997,28 @@ renderDream();
 (function(){
  var tag=document.querySelector('.room-tag'),rh=document.getElementById('roomHome');
  if(!tag||!rh)return;
- tag.textContent='인연 방문 ▾';
+ tag.textContent=__L('인연 방문 ▾');
  var sheet=document.createElement('div');sheet.id='visitSheet';rh.appendChild(sheet);
- var PLACE={store:'편의점',cafe:'카페',gym:'체육관',band:'밴드실',book:'독서모임',code:'코딩스터디',tut:'과외',model:'촬영장',festival:'축제',library:'도서관'};
+ var PLACE={store:__L('편의점'),cafe:__L('카페'),gym:__L('체육관'),band:__L('밴드실'),book:__L('독서모임'),code:__L('코딩스터디'),tut:__L('과외'),model:__L('촬영장'),festival:__L('축제'),library:__L('도서관')};
  function line(c){
   var b=(G.bonds&&G.bonds[c.k])||0;
-  if(b>=50)return c.n+': "이제 네가 없으면 하루가 허전해. '+c.q+'"';
-  if(b>=25)return c.n+': "또 왔네. 반갑다, 정말로. '+c.q+'"';
-  if(b>=10)return c.n+': "어, 왔어? 요즘 자주 보네."';
-  return c.n+': "안녕. 여긴 어떻게 알고 왔어?"';
+  if(b>=50)return c.n+__L(': "이제 네가 없으면 하루가 허전해. ')+c.q+'"';
+  if(b>=25)return c.n+__L(': "또 왔네. 반갑다, 정말로. ')+c.q+'"';
+  if(b>=10)return c.n+__L(': "어, 왔어? 요즘 자주 보네."');
+  return c.n+__L(': "안녕. 여긴 어떻게 알고 왔어?"');
  }
  tag.onclick=function(ev){ev.stopPropagation();
   var pool=(typeof datePool==='function'?datePool():[]).filter(function(c){return (G.meets&&G.meets[c.k])>0;});
-  sheet.innerHTML='<h4>누구를 만나러 갈까?</h4>'+(pool.length?pool.map(function(c){
-   return '<button type="button" data-k="'+c.k+'">'+c.n+' <small>'+(PLACE[c.place]||c.place)+' · '+c.mbti+' · 호감도 '+((G.bonds&&G.bonds[c.k])||0)+'</small></button>';}).join('')
-   :'<p style="font-size:13px">아직 만난 인연이 없어요. 스케줄을 실행해 보세요.</p>');
+  sheet.innerHTML=__L('<h4>누구를 만나러 갈까?</h4>')+(pool.length?pool.map(function(c){
+   return '<button type="button" data-k="'+c.k+'">'+c.n+' <small>'+(PLACE[c.place]||c.place)+' · '+c.mbti+__L(' · 호감도 ')+((G.bonds&&G.bonds[c.k])||0)+'</small></button>';}).join('')
+   :__L('<p style="font-size:13px">아직 만난 인연이 없어요. 스케줄을 실행해 보세요.</p>'));
   sheet.style.display=sheet.style.display==='block'?'none':'block';
   sheet.querySelectorAll('button').forEach(function(btn){btn.onclick=function(){
    var c=pool.find(function(x){return x.k===btn.dataset.k;});if(!c)return;
    sheet.style.display='none';
    var av=document.getElementById('roomAvatar');
-   if(av&&typeof STUDENT!=='undefined'&&STUDENT[c.k])av.src=STUDENT[c.k];
-   tag.textContent=(PLACE[c.place]||'방문')+' · '+c.n+' ▾';
+   if(av&&typeof STUDENT!=='undefined'&&STUDENT[c.k]&&typeof swapImg==='function')swapImg(av,STUDENT[c.k]);
+   tag.textContent=(PLACE[c.place]||__L('방문'))+' · '+c.n+' ▾';
    var st=document.getElementById('story');if(st)st.textContent=line(c);
   };});
  };
@@ -961,7 +1028,7 @@ renderDream();
 
 /* v9.28 호감도 스탯 게이트: 선호 스탯이 낮으면 호감도가 일정 이상 안 오름 */
 (function(){
- var NAMES={s:'재력',e:'외모',b:'두뇌',c:'화술',h:'교양',i:'직관',f:'체력'};
+ var NAMES={s:__L('재력'),e:__L('외모'),b:__L('두뇌'),c:__L('화술'),h:__L('교양'),i:__L('직관'),f:__L('체력')};
  var orig=window.bondUp;
  window.bondUp=function(c,v){
   var pv=(G.stats&&G.stats[c.pref[0]])||0;
@@ -969,7 +1036,7 @@ renderDream();
   var b0=G.bonds[c.k]||0;
   if(v>0&&b0+v>cap){
    v=Math.max(0,cap-b0);
-   if(v===0){if(typeof showStamp==='function')showStamp('up',c.n+': '+NAMES[c.pref[0]]+'이 더 필요해');G.bonds[c.k]=b0;return;}
+   if(v===0){if(typeof showStamp==='function')showStamp('up',bondDeltaTxt(c,b0,b0)+' · '+NAMES[c.pref[0]]+__L('이 더 필요해'));G.bonds[c.k]=b0;return;}
   }
   if(typeof orig==='function')orig(c,v);else G.bonds[c.k]=b0+v;
  };
@@ -986,8 +1053,8 @@ renderDream();
   if(last===null){last=key;return;}
   if(key!==last){last=key;
    var s=G.stats.s||0;
-   if(s>=5){var income=(s-4)*15;G.gold=(G.gold||0)+income;
-    if(typeof showStamp==='function')showStamp('up','재력 수입 +'+income+'만원');
+   if(s>=5){var income=(s-4)*15;var g0=G.gold||0;G.gold=g0+income;
+    if(typeof showStamp==='function')showStamp('up',__L('재력 수입 ')+deltaTxt(__L('잔액'),g0,G.gold)+__L('만원'));
     if(typeof renderRoom==='function')renderRoom();}
   }
  },1000);
@@ -998,22 +1065,22 @@ renderDream();
 /* v9.30 말풍선 클릭 힌트 순환 */
 (function(){
  var st=document.getElementById('story');if(!st)return;
- st.style.cursor='pointer';st.title='눌러서 힌트 보기';
+ st.style.cursor='pointer';st.title=__L('눌러서 힌트 보기');
  var idx=0;
- var NAMES={s:'재력',e:'외모',b:'두뇌',c:'화술',h:'교양',i:'직관',f:'체력'};
+ var NAMES={s:__L('재력'),e:__L('외모'),b:__L('두뇌'),c:__L('화술'),h:__L('교양'),i:__L('직관'),f:__L('체력')};
  function hints(){
   var list=[];
   var pool=(typeof datePool==='function'?datePool():[]);
   var met=pool.filter(function(c){return (G.meets&&G.meets[c.k])>0;})
     .sort(function(a,b){return ((G.bonds&&G.bonds[b.k])||0)-((G.bonds&&G.bonds[a.k])||0);});
-  if(met.length)list.push('지금 호감도가 가장 높은 사람은 '+met[0].n+' ('+((G.bonds&&G.bonds[met[0].k])||0)+')이야. '+met[0].n+'은(는) '+NAMES[met[0].pref[0]]+'을(를) 중시해.');
-  else list.push('아직 만난 인연이 없어. 스케줄을 실행하면 장소에서 사람을 만나.');
-  if(met.length>1)list.push('두 번째로 가까운 사람은 '+met[1].n+'. 한 사람에게 집중하면 데이트까지 빨라져.');
-  list.push('호감도는 그 사람이 중시하는 스탯이 낮으면 일정 이상 안 올라. 스탯 바를 눌러 확인해봐.');
-  list.push('재력 5부터는 달마다 돈이 들어와. 후반엔 알바 없이 살 수 있어.');
-  list.push('선물 취향이 맞아야 호감도가 크게 올라. 책·꽃·케이크 중 뭘 좋아할까?');
-  list.push('같은 장소를 반복하면 같은 사람을 다시 만나. 세 번째 만남부터 데이트 신청이 가능해.');
-  if((G.gold||0)<30)list.push('돈이 부족해. 알바를 등록하거나 재력을 키워봐.');
+  if(met.length)list.push(__L('지금 호감도가 가장 높은 사람은 ')+met[0].n+' ('+((G.bonds&&G.bonds[met[0].k])||0)+__L(')이야. ')+met[0].n+__L('은(는) ')+NAMES[met[0].pref[0]]+__L('을(를) 중시해.'));
+  else list.push(__L('아직 만난 인연이 없어. 스케줄을 실행하면 장소에서 사람을 만나.'));
+  if(met.length>1)list.push(__L('두 번째로 가까운 사람은 ')+met[1].n+__L('. 한 사람에게 집중하면 데이트까지 빨라져.'));
+  list.push(__L('호감도는 그 사람이 중시하는 스탯이 낮으면 일정 이상 안 올라. 스탯 바를 눌러 확인해봐.'));
+  list.push(__L('재력 5부터는 달마다 돈이 들어와. 후반엔 알바 없이 살 수 있어.'));
+  list.push(__L('선물 취향이 맞아야 호감도가 크게 올라. 책·꽃·케이크 중 뭘 좋아할까?'));
+  list.push(__L('같은 장소를 반복하면 같은 사람을 다시 만나. 세 번째 만남부터 데이트 신청이 가능해.'));
+  if((G.gold||0)<30)list.push(__L('돈이 부족해. 알바를 등록하거나 재력을 키워봐.'));
   return list;
  }
  st.addEventListener('click',function(){
@@ -1025,4 +1092,221 @@ renderDream();
 
 /* v9.31 쇼핑 카드 중복 제거 */
 (function(){document.querySelectorAll('.room-actions button').forEach(function(b){
- if(b.textContent.includes('쇼핑'))b.style.display='none';});})();
+ if(b.textContent.includes(__L('쇼핑')))b.style.display='none';});})();
+
+/* === 천사의 선물 (웹사이트판: 무료 지급분만, 구매 없음) === */
+const POGL_ITEMS={fate_retry:__L('운명의 재회권'),angel_hint:__L('천사의 힌트'),angel_cheer:__L('천사의 응원')};
+const POGL_ITEM_INFO={
+ fate_retry:{price:50,desc:__L('데이트 실패 시 한 번 더 도전해요. 성공하면 호감도 +20')},
+ angel_hint:{price:30,desc:__L('인연 1명의 중시 스탯과 가장 좋아하는 선물을 알려줘요')},
+ angel_cheer:{price:40,desc:__L('행동력 +10 (한 해에 1번만 사용 가능)')}};
+let poglInv={};
+async function poglRefreshInv(){}
+/* 무료 지급분은 localStorage(__poglMem)에 보관 */
+let poglFree={};try{poglFree=JSON.parse(window.__poglMem.getItem('it_free_items')||'{}')||{};}catch(e){}
+function poglSaveFree(){try{window.__poglMem.setItem('it_free_items',JSON.stringify(poglFree));}catch(e){}}
+function poglTotal(sku){return (poglInv[sku]||0)+(poglFree[sku]||0);}
+async function poglConsume(sku){if((poglFree[sku]||0)>0){poglFree[sku]--;poglSaveFree();return true;}return false;}
+async function poglGrantFree(skus,line){skus.forEach(s=>poglFree[s]=(poglFree[s]||0)+1);poglSaveFree();
+ const list=skus.map(s=>'🎁 <b>'+POGL_ITEMS[s]+'</b> ×1').join('<br>');
+ await poglDialog('<img src="assets/opening/dream-angel.jpg" alt="" style="width:100%;max-height:300px;object-fit:cover;object-position:center 20%;border-radius:12px;margin-bottom:10px">'+line+'<br>'+list+__L('<br><small>천사의 선물함에서 사용할 수 있어요.</small>'),[[__L('고마워요'),true]]);}
+/* 간간히 무료 체험: 2년차 힌트 1개, 6년차 재회권 1개 (한 플레이에 각 1회) */
+window.__poglFreeMilestone=function(){if(typeof G==='undefined'||!G.dreamAwake)return;G.freeGiven=G.freeGiven||{};
+ const due=[];
+ if(G.year>=1&&!G.freeGiven.hint){G.freeGiven.hint=1;due.push(['angel_hint',__L('👼 2년차도 힘내요. 써보라고 하나 줄게요.')]);}
+ if(G.year>=5&&!G.freeGiven.retry){G.freeGiven.retry=1;due.push(['fate_retry',__L('👼 마지막 해가 다가와요. 운명을 한 번 더 붙잡아봐요.')]);}
+ if(due.length)setTimeout(async()=>{for(const [sku,line] of due)await poglGrantFree([sku],line);},600);};
+/* 전역 기념: 천사가 소모품 3종을 하나씩 지급 */
+window.__poglDischargeGift=function(){if(typeof G==='undefined')return;G.freeGiven=G.freeGiven||{};
+ if(G.freeGiven.discharge)return;G.freeGiven.discharge=1;
+ setTimeout(()=>poglGrantFree(['fate_retry','angel_hint','angel_cheer'],__L('👼 전역 축하해요! 고생한 당신에게, 전역 기념으로 세 가지 선물을 줄게요.')),600);};
+function poglDialog(html,buttons){return new Promise(res=>{const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(14,20,40,.55);z-index:20000;display:flex;align-items:center;justify-content:center;padding:20px';
+ const card=document.createElement('div');card.style.cssText='background:#fff8ec;border-radius:18px;padding:16px 18px;max-width:360px;width:100%;max-height:88vh;overflow:auto;text-align:center;font-size:16px;line-height:1.5;box-sizing:border-box';
+ card.innerHTML=html;const row=document.createElement('div');row.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:16px';
+ buttons.forEach(([label,val])=>{const b=document.createElement('button');b.className='btn';b.style.cssText='width:100%;margin:0;padding:11px 16px;text-align:center;word-break:keep-all;box-sizing:border-box';b.textContent=label;b.onclick=()=>{d.remove();res(val);};row.appendChild(b);});
+ card.appendChild(row);d.appendChild(card);document.body.appendChild(d);});}
+window.__poglAlert=msg=>{poglDialog(String(msg).replace(/\n/g,'<br>'),[[__L('확인'),true]]);};
+async function poglDateFailed(c,dp,proceed){
+ await poglRefreshInv();
+ const owned=poglTotal('fate_retry')>0;
+ const choice=await poglDialog(__L('💔 데이트가 어색하게 끝났어요.<br><b>운명의 재회권</b>으로 한 번 더 도전할까요?')+(owned?__L('<br>(보유 ')+poglTotal('fate_retry')+__L('개)'):''),
+  [[__L('재회권 사용하기'),'retry'],[__L('그냥 넘어가기'),'skip']]);
+ if(choice!=='retry'){proceed();return;}
+ if(!(await poglConsume('fate_retry'))){proceed();return;}
+ if(Math.random()*100<dp){const b0=G.bonds[c.k]||0;bondUp(c,20);await poglDialog(__L('💗 재회 성공! ')+bondDeltaTxt(c,b0,G.bonds[c.k]||0),[[__L('확인'),true]]);}
+ else{showStamp('reject',c.n+__L(': …미안, 아직은 조금 어색해. 다음에 또 봐.'));}
+ proceed();}
+async function poglItemPanel(){
+ await poglRefreshInv();
+ const met=Object.keys(G.meets||{});
+ const itemRow=(name,price,desc,ownedTxt)=>'<div style="text-align:left;padding:8px 12px;margin-top:6px;background:#fffdf4;border:1.5px solid #E4CF9E;border-radius:12px;line-height:1.4">'
+  +'<div style="display:flex;justify-content:space-between;gap:8px;font-size:15px"><b>'+name+'</b><span style="white-space:nowrap;color:#8A6D2F;font-weight:700">'+ownedTxt+'</span></div>'
+  +'<div style="font-size:12.5px;color:#6B5B3E">'+desc+'</div></div>';
+ const html=__L('<b>천사의 선물함</b>')
+  +Object.keys(POGL_ITEMS).map(s=>itemRow(POGL_ITEMS[s],POGL_ITEM_INFO[s].price,POGL_ITEM_INFO[s].desc,__L('보유 ')+poglTotal(s)+__L('개'))).join('');
+ const choice=await poglDialog(html,[[__L('천사의 힌트 사용'),'hint'],[__L('천사의 응원 사용'),'cheer'],[__L('← 돌아가기'),'close']]);
+ if(choice==='cheer'){
+  if(G.cheerYear===G.year){await poglDialog(__L('천사의 응원은 한 해에 1번만 쓸 수 있어요.'),[[__L('확인'),true]]);return;}
+  const h0=G.hp;
+  if(await poglConsume('angel_cheer')){G.cheerYear=G.year;G.hp=Math.min(hpMax()+10,G.hp+10);renderGauges&&renderGauges();await poglDialog(__L('✨ 천사의 응원! ')+deltaTxt(__L('행동력'),h0,G.hp),[[__L('확인'),true]]);}
+  else await poglDialog(__L('아직 받은 선물이 없어요. 진행하다 보면 천사가 가끔 선물을 줘요.'),[[__L('확인'),true]]);
+  return;}
+ if(choice==='hint'){
+  if(!met.length){await poglDialog(__L('아직 만난 인연이 없어요.'),[[__L('확인'),true]]);return;}
+  const all=[...(CHARS.F||[]),...(CHARS.M||[])];
+  const cands=met.map(k=>all.find(c=>c.k===k)).filter(Boolean);
+  const pick=await poglDialog(__L('누구의 힌트를 볼까요?'),cands.slice(0,6).map(c=>[c.n,c.k]).concat([[__L('← 돌아가기'),null]]));
+  if(!pick)return;
+  if(!(await poglConsume('angel_hint'))){await poglDialog(__L('아직 받은 선물이 없어요. 진행하다 보면 천사가 가끔 선물을 줘요.'),[[__L('확인'),true]]);return;}
+  const c=all.find(x=>x.k===pick);const taste=(GIFT_TASTE[c.k]||[])[0];
+  const giftName=(GIFTS.find(g=>g[0]===taste)||[])[1]||'';
+  await poglDialog('👼 '+c.n+__L('의 힌트<br>중시하는 스탯: <b>')+STATN[c.pref[0]]+' '+c.pref[1]+__L(' 이상</b><br>가장 좋아하는 선물: <b>')+giftName+'</b>',[[__L('확인'),true]]);
+ }}
+(function(){
+ const b=document.createElement('button');b.id='poglShopBtn';b.type='button';b.textContent=__L('👼 선물');b.setAttribute('aria-label',__L('천사의 선물함'));
+ b.onclick=poglItemPanel;poglRefreshInv();
+ /* 고정 버튼이 선택지를 가리던 문제: 메인 요약줄/만남 배지 옆 흐름 안에 넣고,
+    그 외 화면(오프닝·실행·엔딩 등)에서는 숨긴다 */
+ const syncShopBtn=()=>{
+  const on=id=>{const e=document.getElementById(id);return e&&e.classList.contains('on');};
+  if(on('s1')){const host=document.querySelector('#s1 .room-summary');
+   if(host&&b.parentElement!==host)host.appendChild(b);b.style.display='';}
+  else if(on('s2')){const badge=document.getElementById('encBadge');
+   if(badge&&b.parentElement!==badge.parentElement)badge.after(b);b.style.display='';}
+  else b.style.display='none';};
+ syncShopBtn();setInterval(syncShopBtn,400);})();
+
+/* === 밀도 개선: 사건 카드·만남 대사·군대 사건·마지막 밤 === */
+const REUNION={soeun:[__L("또 같은 자리네. 오늘은 내가 먼저 인사할게."),__L("이 책 다 읽으면 너한테 빌려줄게. 약속이야, 잊지 마.")],chloe:[__L("또 왔네! 오늘 합주, 네 자리 비워뒀어."),__L("다음 공연 첫 곡, 네가 골라줘. 그게 내 부적일 것 같아.")],luna:[__L("지구인, 또 만났네. 오늘 밤하늘은 내가 안내할게."),__L("내 행성 지도에 네 이름 적어뒀어. 지울 생각 없어.")],rachel:[__L("재회 확률, 계산보다 높네. 흥미로워."),__L("내 일정표에 네 칸이 생겼어. 논리로는 설명이 안 돼.")],mia:[__L("오늘 라떼 아트, 또 네 얼굴로 갈까?"),__L("손님 명단에서 네 이름만 따로 표시해뒀어요.")],hayoon:[__L("연대기 노트에 네 이름이 또 등장했어요."),__L("기록하지 않아도 기억나는 사람이 생겼어요.")],sera:[__L("또 왔네, 내 과외생. 오늘은 세 배속으로 간다."),__L("같이 크자고 했지? 그 말, 진심으로 한 거야.")],nana:[__L("카메라가 또 너를 찾네. 이건 운명이야."),__L("다음 영상 주인공, 너로 정했어. 거절은 없어.")],hadi:[__L("또 고장 났어? 아, 그냥 온 거야? 반갑네."),__L("내 공구함에 네 전용 렌치 하나 넣어뒀어.")],jiyu:[__L("새벽에 또 보네. 오늘은 우유 내가 살게."),__L("말 안 해도 아는 사이, 우리 그거 된 것 같아.")],jiho:[__L("또 오셨네요. 오늘 캔커피는 제가 살게요."),__L("밥 같이 먹는 날이 제일 기다려져요, 솔직히.")],derek:[__L("또 왔네! 오늘은 내가 제대로 놀아줄게."),__L("내 무대 앞자리, 이제 네 자리로 정했어.")],orion:[__L("지구의 밤, 또 너랑 겹쳤네. 심심하지 않겠어."),__L("내 별자리 지도에 네 이름이 제일 크게 빛나.")],adam:[__L("계획표 빈 칸, 아직 네 이름 그대로야."),__L("목표를 같이한다는 말, 이제 내 계획의 1번이야.")],gangsan:[__L("또 질문하러 왔어? 좋아, 오늘도 같이 찾자."),__L("답보다 같이 찾는 시간이 좋아졌어. 이상하지.")],luca:[__L("또 왔네! 오늘 브런치는 신메뉴로 간다."),__L("내 팝업 카페 간판에 네 이름도 넣을까 해.")],teo:[__L("코드 리뷰 2장째 준비했어. 읽어줄래?"),__L("효율로 설명 안 되는 게 생겼어. 너 때문이야.")],maru:[__L("또 왔네! 오늘은 강도 내가 맞춰줄게."),__L("쉬어가는 것도 재능이라더니, 네 옆이 제일 쉬어져.")],sion:[__L("다음 곡 후렴, 네 별명으로 지었어. 들어볼래?"),__L("내 노래에 네 하루를 얹는 거, 이제 습관이야.")],kai:[__L("새벽 메일, 오늘도 보냈어. 읽었어?"),__L("계획표 두 개가 같은 곳을 가리키기 시작했어.")]};
+function reunionLine(c,n){const r=REUNION[c.k];if(!r||n<2)return null;return n>=3?r[1]:r[0];}
+const EV_CARDS=[
+{id:"mentor",places:null,years:[0, 2],need:null,met:false,title:__L("선배의 족보"),text:__L("학과 선배가 족보 파일을 건넸다. \"이거면 시험은 걱정 없어.\""),choices:[{label:__L("고맙게 받는다"),out:__L("족보 덕에 시험은 수월했다. 선배와도 가까워졌다."),fx:{"trade": ["b", "h"], "flag": "mentor"}},{label:__L("밥을 사며 친해진다"),out:__L("족보보다 사람 공부가 됐다. 선배가 든든한 아군이 됐다."),fx:{"gold": -10, "bond": 3, "flag": "mentor"}},{label:__L("직접 정리해 공유한다"),out:__L("내 정리본이 동기들 사이에 퍼졌다. 이름이 알려졌다."),fx:{"trade": ["c", "b"]}}]},
+{id:"mentor2",places:null,years:[3, 6],need:"mentor",met:false,title:__L("선배의 추천"),text:__L("그 선배가 연락했다. \"좋은 자리 났는데, 너 추천할까?\""),choices:[{label:__L("추천을 받는다"),out:__L("선배 덕에 좋은 기회를 잡았다. 인연은 이렇게 돌아온다."),fx:{"gold": 40, "hp": -3}},{label:__L("후배에게 양보한다"),out:__L("후배가 고마워했다. 나도 언젠가 선배가 된다."),fx:{"bondAll": 2}}]},
+{id:"wallet",places:null,years:[0, 6],need:null,met:false,title:__L("길에서 주운 지갑"),text:__L("길가에 지갑이 떨어져 있다. 안에 현금이 꽤 들어 있다."),choices:[{label:__L("주인을 찾아준다"),out:__L("주인이 연신 고마워했다. 마음이 가벼워졌다."),fx:{"bondAll": 2, "flag": "kind"}},{label:__L("사례금을 받는다"),out:__L("사례금이 두둑했다. 오늘은 운이 좋다."),fx:{"gold": 20}}]},
+{id:"umbrella",places:["cafe", "library", "store", "festival"],years:[0, 6],need:null,met:true,title:__L("비 오는 날의 우산"),text:__L("갑자기 비가 쏟아진다. {name}이(가) 처마 밑에서 난감해하고 있다."),choices:[{label:__L("우산을 씌워준다"),out:__L("어깨는 젖었지만 거리는 가까워졌다."),fx:{"bond": 5, "hp": -2}},{label:__L("편의점 우산을 사준다"),out:__L("{name}이(가) 웃으며 우산을 받았다."),fx:{"gold": -5, "bond": 3}},{label:__L("비 맞고 뛴다"),out:__L("흠뻑 젖었지만 왠지 상쾌했다."),fx:{"trade": ["f", "e"]}}]},
+{id:"festival",places:["festival", "band"],years:[0, 6],need:null,met:false,title:__L("축제의 밤"),text:__L("축제 부스가 북적인다. 일손이 모자라 다들 허둥댄다."),choices:[{label:__L("무대에 올라 분위기를 띄운다"),out:__L("환호가 터졌다. 오늘의 주인공은 나였다."),fx:{"bondAll": 3, "hp": -2}},{label:__L("뒷정리를 돕는다"),out:__L("운영진이 수고비를 챙겨줬다. 묵묵함도 재능이다."),fx:{"gold": 20}}]},
+{id:"boss",places:["store", "tut", "model"],years:[0, 6],need:null,met:false,title:__L("사장님의 보너스"),text:__L("사장님이 말했다. \"오늘 바쁜데, 더 해줄 수 있어?\""),choices:[{label:__L("열심히 더 한다"),out:__L("보너스가 두둑했다. 몸은 고되지만 통장은 웃는다."),fx:{"gold": 30, "hp": -3}},{label:__L("동료와 나눠 한다"),out:__L("동료와 친해졌다. 일터에도 인연이 있다."),fx:{"gold": 10, "bond": 4}}]},
+{id:"dinner",places:["band", "book", "code"],years:[0, 6],need:null,met:false,title:__L("동아리 회식"),text:__L("동아리 회식 자리, 분위기가 무르익었다."),choices:[{label:__L("끝까지 함께한다"),out:__L("웃음이 끊이지 않았다. 이런 밤이 쌓여 인연이 된다."),fx:{"gold": -15, "bondAll": 3}},{label:__L("먼저 귀가해 쉰다"),out:__L("푹 잤다. 내일의 내가 고마워할 것이다."),fx:{"hp": 3}}]},
+{id:"allnight",places:["library", "code", "book", "tut"],years:[0, 6],need:null,met:false,title:__L("밤샘의 갈림길"),text:__L("과제 마감이 코앞이다. 밤을 새울까, 잘까."),choices:[{label:__L("밤을 새운다"),out:__L("새벽에 제출 완료. 머리는 맑고 몸은 무겁다."),fx:{"trade": ["b", "f"]}},{label:__L("적당히 하고 잔다"),out:__L("잘 잤더니 오히려 아이디어가 떠올랐다."),fx:{"hp": 3, "gold": -5}}]},
+{id:"gym",places:["gym"],years:[0, 6],need:null,met:false,title:__L("체육관의 기록"),text:__L("오늘따라 몸이 가볍다. 기록에 도전해볼까."),choices:[{label:__L("무리해서 기록을 세운다"),out:__L("기록 경신! 거울 속 내가 달라 보인다."),fx:{"trade": ["f", "e"], "hp": -2}},{label:__L("쉬엄쉬엄 회복한다"),out:__L("스트레칭만으로 몸이 풀렸다. 쉬는 것도 훈련이다."),fx:{"hp": 4}}]},
+{id:"sns",places:["model", "cafe", "festival"],years:[0, 6],need:null,met:false,title:__L("SNS 화제"),text:__L("우연히 찍힌 사진이 SNS에서 화제가 됐다."),choices:[{label:__L("적극 활용한다"),out:__L("팔로워가 늘고 제안도 들어왔다. 인기는 기회다."),fx:{"trade": ["e", "h"], "gold": 10}},{label:__L("조용히 지낸다"),out:__L("소문은 금방 가라앉았다. 내 페이스가 제일이다."),fx:{"trade": ["i", "c"]}}]},
+{id:"parents",places:null,years:[1, 6],need:null,met:false,title:__L("고향에서 온 전화"),text:__L("부모님 전화다. \"밥은 먹고 다니니?\""),choices:[{label:__L("용돈을 받는다"),out:__L("용돈이 입금됐다. 부모님 마음은 늘 크다."),fx:{"gold": 30}},{label:__L("선물을 보내드린다"),out:__L("부모님이 좋아하셨다. 나도 어른이 되어간다."),fx:{"gold": -20, "bondAll": 2}}]},
+{id:"contest",places:null,years:[2, 6],need:null,met:false,title:__L("공모전 포스터"),text:__L("상금이 걸린 공모전 포스터가 눈에 들어왔다."),choices:[{label:__L("도전한다"),out:__L("입상했다! 상금과 자신감을 얻었다."),fx:{"gold": 40, "hp": -4}},{label:__L("구경만 한다"),out:__L("남의 작품에서 영감을 얻었다. 다음엔 내 차례다."),fx:{"bond": 3}}]},
+{id:"worry",places:null,years:[1, 6],need:null,met:true,title:__L("{name}의 고민"),text:__L("{name}이(가) 조용히 고민을 털어놓았다."),choices:[{label:__L("끝까지 들어준다"),out:__L("{name}의 표정이 풀렸다. 들어주는 것도 힘이다."),fx:{"bond": 6, "hp": -2}},{label:__L("조언을 건넨다"),out:__L("조언이 도움이 됐나 보다. 고맙다는 말이 돌아왔다."),fx:{"bond": 3, "trade": ["c", "i"]}}]},
+{id:"move",places:null,years:[3, 6],need:null,met:false,title:__L("이사 갈 방"),text:__L("계약 만료가 다가온다. 방을 옮길 때다."),choices:[{label:__L("좋은 방으로 옮긴다"),out:__L("햇빛 드는 방에서 아침이 달라졌다."),fx:{"gold": -40, "hp": 3}},{label:__L("싼 방으로 버틴다"),out:__L("돈은 아꼈지만 방이 좁다. 그래도 꿈은 넓다."),fx:{"gold": 20, "hp": -2}}]},
+{id:"yearend",places:null,years:[0, 6],need:null,met:true,title:__L("연말의 선물"),text:__L("연말이다. {name}에게 뭔가 전하고 싶다."),choices:[{label:__L("선물을 건넨다"),out:__L("{name}이(가) 환하게 웃었다. 한 해가 따뜻해졌다."),fx:{"gold": -20, "bond": 6}},{label:__L("혼자 케이크를 먹는다"),out:__L("달콤한 혼자만의 연말. 이것도 나쁘지 않다."),fx:{"gold": -5, "hp": 3}}]},
+{id:"blossom",places:null,years:[1, 6],need:null,met:true,title:__L("벚꽃 아래에서"),text:__L("벚꽃이 만개했다. {name}이(가) 꽃잎을 올려다보고 있다."),choices:[{label:__L("함께 산책한다"),out:__L("꽃잎이 어깨에 앉았다. 봄이 짧아서 더 좋다."),fx:{"bond": 5}},{label:__L("사진을 찍어 올린다"),out:__L("사진이 잘 나왔다. 봄은 기록하는 맛이다."),fx:{"gold": 15, "trade": ["e", "h"]}}]}
+];
+const MIL_CARDS=[
+{id:"mil1a",places:null,years:[1, 1],need:null,met:false,title:__L("훈련소 동기"),text:__L("{mil} 훈련소, 옆자리 동기가 밤마다 울먹인다."),choices:[{label:__L("챙겨준다"),out:__L("동기가 웃었다. 나도 조금 단단해졌다."),fx:{"trade": ["c", "f"]}},{label:__L("내 훈련에 집중한다"),out:__L("몸이 먼저 기억하기 시작했다."),fx:{"trade": ["f", "e"]}}]},
+{id:"mil1b",places:null,years:[1, 1],need:null,met:false,title:__L("면회와 편지"),text:__L("휴대폰을 볼 수 있는 짧은 시간. 누구에게 연락할까?"),choices:[{label:__L("마음에 걸리는 사람에게 연락한다"),out:__L("짧은 통화였지만 마음이 닿았다."),fx:{"bond": 5}},{label:__L("가족에게 전화한다"),out:__L("엄마가 용돈을 보냈다. 목소리만으로 힘이 난다."),fx:{"gold": 20}}]},
+{id:"mil1c",places:null,years:[1, 1],need:null,met:false,title:__L("PX의 유혹"),text:__L("PX 앞, 냉동식품 냄새가 진동한다."),choices:[{label:__L("실컷 먹는다"),out:__L("행복은 멀리 있지 않았다. PX에 있었다."),fx:{"gold": -10, "hp": 4}},{label:__L("아껴둔다"),out:__L("월급이 쌓인다. 전역 후가 보인다."),fx:{"gold": 15, "hp": -1}}]},
+{id:"mil2a",places:null,years:[2, 2],need:null,met:false,title:__L("후임 교육"),text:__L("새로 온 후임이 자꾸 실수한다."),choices:[{label:__L("차근차근 가르친다"),out:__L("후임이 따라오기 시작했다. 가르치는 것도 실력이다."),fx:{"trade": ["c", "b"]}},{label:__L("엄하게 다잡는다"),out:__L("군기가 잡혔다. 나도 선임이 됐다."),fx:{"trade": ["f", "c"]}}]},
+{id:"mil2b",places:null,years:[2, 2],need:null,met:false,title:__L("휴가 전야"),text:__L("휴가가 코앞이다. 마음이 벌써 밖에 있다."),choices:[{label:__L("보고 싶은 사람에게 전화한다"),out:__L("\"휴가 때 보자\"는 약속이 생겼다."),fx:{"bond": 5}},{label:__L("복무금을 모은다"),out:__L("통장이 든든해졌다. 전역 후 계획이 선다."),fx:{"gold": 30, "hp": -2}}]},
+{id:"mil2c",places:null,years:[2, 2],need:null,met:false,title:__L("전역 앞둔 고민"),text:__L("전역이 가까워진다. 나가면 뭘 할까?"),choices:[{label:__L("계획을 세운다"),out:__L("노트 한 장에 앞으로가 정리됐다."),fx:{"trade": ["b", "i"]}},{label:__L("일단 쉰다"),out:__L("푹 쉬었다. 고민은 전역 후에 해도 늦지 않다."),fx:{"hp": 4}}]}
+];
+const EV_MISC={continue:__L("계속"),bondAll:__L("모두 호감도 +"),hp:__L("행동력"),bond:__L("호감도"),finalTitle:__L("🌙 마지막 밤"),finalText:__L("7년의 마지막 밤. 내일이면 졸업이다. 책상 위에 편지지 한 장이 놓여 있다."),finalTop:__L("{name}의 얼굴이 자꾸 떠오른다."),collection:__L("수집한 인연 {n}/20"),collectionHint:__L("다른 선택이면 다른 인연이 기다려요."),finalLetter:__L("편지를 쓴다"),finalLetterOut:__L("밤새 쓴 편지를 봉투에 넣었다. 마음은 전해질 것이다."),finalWork:__L("마지막까지 일에 몰두한다"),finalWorkOut:__L("새벽까지 일했다. 통장이 든든해졌다."),finalThanks:__L("모두에게 감사 인사를 보낸다"),finalThanksOut:__L("짧은 인사에 답장이 줄줄이 왔다. 7년이 헛되지 않았다.")};
+
+function evTopChar(){const pool=datePool().filter(c=>(G.meets[c.k]||0)>0);
+ if(!pool.length)return null;
+ return pool.sort((a,b)=>((G.bonds[b.k]||0)-(G.bonds[a.k]||0)))[0];}
+function evFill(s,c){return String(s).replace(/\{name\}/g,c?c.n:'')
+ .replace(/\{mil\}/g,(typeof MILS!=='undefined'&&G.mil&&MILS[G.mil])?MILS[G.mil].n:'')
+ .replace(/\{n\}/g,collectionCount());}
+function collectionCount(){try{return getOwned().length;}catch(e){return 0;}}
+function collectionLine(){return evFill(EV_MISC.collection,null)+' · '+EV_MISC.collectionHint;}
+function evFxText(fx,c){const p=[];
+ if(fx.gold)p.push((fx.gold>0?'+':'')+fx.gold+__L('만원'));
+ if(fx.hp)p.push(EV_MISC.hp+' '+(fx.hp>0?'+':'')+fx.hp);
+ if(fx.bond)p.push((c?c.n+' ':'')+EV_MISC.bond+' '+(fx.bond>0?'+':'')+fx.bond);
+ if(fx.bondAll)p.push(EV_MISC.bondAll+fx.bondAll);
+ if(fx.trade)p.push(STATN[fx.trade[0]]+'+1 '+STATN[fx.trade[1]]+'-1');
+ return p.join(' · ');}
+function evApply(fx,c){
+ const parts=[];
+ if(fx.gold){const g0=G.gold||0;G.gold=Math.max(0,g0+fx.gold);parts.push(deltaTxt(__L('잔액'),g0,G.gold)+__L('만원'));}
+ if(fx.hp){const h0=G.hp||0;G.hp=Math.max(0,Math.min(hpMax()+10,h0+fx.hp));parts.push(deltaTxt(EV_MISC.hp,h0,G.hp));}
+ if(fx.bond){if(c){const b0=G.bonds[c.k]||0;
+   if(fx.bondRaw){G.bonds[c.k]=b0+fx.bond;if(typeof showStamp==='function')showStamp('up',bondDeltaTxt(c,b0,G.bonds[c.k]));}
+   else bondUp(c,fx.bond);
+   parts.push(bondDeltaTxt(c,b0,G.bonds[c.k]||0));}
+  else{const g0=G.gold||0;G.gold=g0+10;parts.push(deltaTxt(__L('잔액'),g0,G.gold)+__L('만원'));}}
+ if(fx.bondAll){const met=datePool().filter(x=>(G.meets[x.k]||0)>0);
+   met.forEach(x=>{G.bonds[x.k]=(G.bonds[x.k]||0)+fx.bondAll;});
+   if(met.length)parts.push(EV_MISC.bondAll+fx.bondAll);}
+ if(fx.trade){for(const [k,d] of [[fx.trade[0],1],[fx.trade[1],-1]]){const v0=G.stats[k]||0;G.stats[k]=Math.max(0,v0+d);parts.push(deltaTxt(STATN[k],v0,G.stats[k]));}}
+ if(fx.flag){G.flags=G.flags||{};G.flags[fx.flag]=true;}
+ renderGauges();renderRight();return parts.join(' · ');}
+function showEventCard(ev,backdropKey,done){
+ const c=evTopChar();show('s2');eventBackdrop(backdropKey||'campus');
+ document.getElementById('encBadge').textContent='🎴 '+evFill(ev.title,c);
+ const story=document.getElementById('encStory');
+ story.textContent=evFill(ev.text,c);
+ const box=document.getElementById('encChoices');box.innerHTML='';
+ ev.choices.forEach(ch=>{
+  const b=document.createElement('button');b.className='btn';
+  const fx=evFxText(ch.fx,c);
+  b.innerHTML=evFill(ch.label,c)+(fx?'<small>'+fx+'</small>':'');
+  b.onclick=()=>{if(b.disabled)return;
+   box.querySelectorAll('button').forEach(x=>x.disabled=true);
+   const applied=evApply(ch.fx,c);
+   story.textContent=evFill(ch.out,c)+(applied?' ('+applied+')':'');
+   box.innerHTML='';
+   const go=document.createElement('button');go.className='btn main';
+   go.textContent=EV_MISC.continue;
+   go.onclick=()=>{if(go.disabled)return;go.disabled=true;done();};
+   box.appendChild(go);};
+  box.appendChild(b);});}
+function maybeScheduleEvent(i,o,done){
+ if(G.evY!==G.year){G.evY=G.year;G.evN=0;}
+ G.evSeen=G.evSeen||{};
+ const slotsLeft=G.plan.length-i;
+ const fire=G.evN<2&&((slotsLeft===1&&G.evN===0)||Math.random()<0.4);
+ if(!fire){done();return;}
+ const top=evTopChar();
+ const pool=EV_CARDS.filter(ev=>!G.evSeen[ev.id]
+   &&G.year>=ev.years[0]&&G.year<=ev.years[1]
+   &&(!ev.need||(G.flags&&G.flags[ev.need]))
+   &&(!ev.met||top)
+   &&(!ev.places||(o.place&&ev.places.includes(o.place))));
+ if(!pool.length){done();return;}
+ const placePool=pool.filter(ev=>ev.places);
+ const src=(placePool.length&&Math.random()<0.75)?placePool:pool;
+ const ev=src[Math.floor(Math.random()*src.length)];
+ G.evSeen[ev.id]=true;G.evN++;
+ showEventCard(ev,o.place?LOCATION_ART[o.place]:'campus',done);}
+function milEvent(done){
+ G.evSeen=G.evSeen||{};
+ const pool=MIL_CARDS.filter(ev=>ev.years[0]===G.milY&&!G.evSeen[ev.id]);
+ if(!pool.length){done();return;}
+ const ev=pool[Math.floor(Math.random()*pool.length)];
+ G.evSeen[ev.id]=true;
+ showEventCard(ev,G.mil,done);}
+function finalScene(done){
+ const c=evTopChar();show('s2');eventBackdrop('ending');
+ document.getElementById('encBadge').textContent=EV_MISC.finalTitle;
+ const story=document.getElementById('encStory');
+ story.textContent=EV_MISC.finalText+(c?' '+evFill(EV_MISC.finalTop,c):'')
+   +' ('+evFill(EV_MISC.collection,c)+')';
+ const box=document.getElementById('encChoices');box.innerHTML='';
+ const opts=[
+  {label:EV_MISC.finalLetter,out:EV_MISC.finalLetterOut,fx:c?{bond:6,bondRaw:true}:{hp:5}},
+  {label:EV_MISC.finalWork,out:EV_MISC.finalWorkOut,fx:{gold:50}},
+  {label:EV_MISC.finalThanks,out:EV_MISC.finalThanksOut,fx:{bondAll:3}}];
+ opts.forEach(ch=>{
+  const b=document.createElement('button');b.className='btn';
+  const fx=evFxText(ch.fx,c);
+  b.innerHTML=ch.label+(fx?'<small>'+fx+'</small>':'');
+  b.onclick=()=>{if(b.disabled)return;
+   box.querySelectorAll('button').forEach(x=>x.disabled=true);
+   const applied=evApply(ch.fx,c);
+   story.textContent=ch.out+(applied?' ('+applied+')':'');
+   box.innerHTML='';
+   const go=document.createElement('button');go.className='btn main';
+   go.textContent=EV_MISC.continue;
+   go.onclick=()=>{if(go.disabled)return;go.disabled=true;done();};
+   box.appendChild(go);};
+  box.appendChild(b);});}
+function reveal(){if(G.finalSceneDone){revealCore();return;}
+ G.finalSceneDone=true;finalScene(()=>revealCore());}
+
