@@ -8,6 +8,9 @@
   // Strings added after the generated dictionary (shop descriptions, settings).
   var EXTRA = {
     en: {
+      '▶ 이어하기': '▶ Continue',
+      '년차': 'yr',
+      '처음부터 시작': 'Start over',
       '🎮 다른 게임 더 보기': '🎮 More games',
       '☕ 개발자 응원하기 (커피 한 잔)': '☕ Support the developer (a cup of coffee)',
       '다른 테스트도 해보기': 'Try other tests',
@@ -65,6 +68,9 @@
       "스타트업 대표가 됐다. 새벽 메일로 시작된 계획은 회사가 됐고, 계획은 곧 다정함이라는 문장대로 오늘도 일정표를 채운다.": "I became a startup CEO. The plan that began with dawn emails became a company, and true to the line that planning is kindness, I fill my schedule again today.",
     },
     ja: {
+      '▶ 이어하기': '▶ つづきから',
+      '년차': '年目',
+      '처음부터 시작': '最初から始める',
       '🎮 다른 게임 더 보기': '🎮 他のゲームを見る',
       '☕ 개발자 응원하기 (커피 한 잔)': '☕ 開発者を応援する（コーヒー1杯）',
       '다른 테스트도 해보기': '他のテストもやってみる',

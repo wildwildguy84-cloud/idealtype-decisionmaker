@@ -123,6 +123,45 @@ M:[{k:'jiho',n:__L('지호'),r:__L('인간(동양)'),mbti:'ISFJ',age:20,job:__L(
 
 const INITIAL_STAT_POINTS=10;
 let G={g:null,stats:{s:0,e:0,b:0,c:0,h:0,i:0,f:0},left:INITIAL_STAT_POINTS,gold:20,hp:15,year:0,bonds:{},meets:{},club:null,enc:0,items:{},plan:[],afterEnc:null,schedN:{},tenFired:{},month:1,fVacDone:false};
+
+/* === 영속 저장: 아이템·코스튬·진행은 새 플레이와 분리해 보관 ===
+   웹사이트는 localStorage, Pogl은 pogl.save(__poglMem)에 저장된다.
+   스타일 아이템/착용/무료 소모품/코스튬 보유 캐시는 진행을 지워도 남는다. */
+const PERSIST_KEY='it_persist_v1',PROGRESS_KEY='it_progress_v1';
+let PERSIST={styleItems:{},roomWear:{},freeItems:null,costumes:{},invCache:{}};
+try{const _pp=JSON.parse(window.__poglMem.getItem(PERSIST_KEY)||'null');if(_pp&&typeof _pp==='object')PERSIST=Object.assign(PERSIST,_pp);}catch(e){}
+if(!PERSIST.freeItems){try{PERSIST.freeItems=JSON.parse(window.__poglMem.getItem('it_free_items')||'{}')||{};}catch(e){PERSIST.freeItems={};}}
+PERSIST.styleItems=PERSIST.styleItems||{};PERSIST.roomWear=PERSIST.roomWear||{};PERSIST.costumes=PERSIST.costumes||{};PERSIST.invCache=PERSIST.invCache||{};
+function savePersist(){try{window.__poglMem.setItem(PERSIST_KEY,JSON.stringify(PERSIST));window.__poglMem.setItem('it_free_items',JSON.stringify(PERSIST.freeItems||{}));}catch(e){}}
+function syncPersistFromG(){let ch=false;if(G.items)for(const id in G.items)if(G.items[id]&&!PERSIST.styleItems[id]){PERSIST.styleItems[id]=true;ch=true;}
+ if(G.g&&G.roomWear&&PERSIST.roomWear[G.g]!==G.roomWear){PERSIST.roomWear[G.g]=G.roomWear;ch=true;}if(ch)savePersist();}
+function applyPersistToG(){G.items=Object.assign({},PERSIST.styleItems,G.items||{});
+ if(G.g&&PERSIST.roomWear[G.g])G.roomWear=PERSIST.roomWear[G.g];}
+function applyPersistFx(){if(G._persistFx)return;G._persistFx=1;ITEMS.forEach(it=>{if(PERSIST.styleItems[it.id])for(const k in it.fx)G.stats[k]=(G.stats[k]||0)+it.fx[k];});}
+applyPersistToG();
+let _progressCleared=false;
+function clearProgress(){_progressCleared=true;try{window.__poglMem.removeItem(PROGRESS_KEY);}catch(e){}}
+function saveProgress(force){if(_progressCleared)return;if(!G||(!G.dreamStarted&&!G.dreamAwake))return;
+ if(G.year>=7||G.end){clearProgress();return;}
+ const scr=document.querySelector('.screen.on');const scrId=scr?scr.id:null;
+ if(!force&&scrId&&!['s0','s1','s7'].includes(scrId))return; /* 만남·실행 중에는 마지막 안전 지점 유지 */
+ try{syncPersistFromG();
+  const snap={v:1,at:Date.now(),screen:scrId,G:JSON.parse(JSON.stringify(G,(k,v)=>typeof v==='function'?undefined:v))};
+  snap.G.afterEnc=null;snap.G.briefingOpen=false;snap.G.restPending=false;snap.G._safeScreen=scrId;
+  window.__poglMem.setItem(PROGRESS_KEY,JSON.stringify(snap));}catch(e){}}
+window.__saveProgress=saveProgress;window.__clearProgressKeepItems=clearProgress;
+setInterval(()=>saveProgress(false),2500);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveProgress(false);});
+window.addEventListener('pagehide',()=>saveProgress(false));
+function loadProgress(){try{const s=JSON.parse(window.__poglMem.getItem(PROGRESS_KEY)||'null');
+ if(s&&s.G&&(s.G.dreamStarted||s.G.dreamAwake)&&!(s.G.year>=7)&&!s.G.end)return s;}catch(e){}return null;}
+function restoreProgress(){const s=loadProgress();if(!s)return false;
+ G=Object.assign(G,s.G);G.afterEnc=null;G.briefingOpen=false;G.restPending=false;
+ applyPersistToG();_progressCleared=false;
+ if(s.screen==='s2'||s.screen==='s8'){G.plan=[];if(typeof hpMax==='function')G.hp=Math.max(G.hp||0,hpMax());}
+ if(G.dreamAwake){if(!G.otDone&&G.year===0&&typeof orientation==='function')orientation();else yearScreen();}
+ else{G.dreamStarted=true;renderDream();}
+ return true;}
 function hpMax(){return 15+(G.stats&&G.stats.f||0)*2;}/* v7.3: 체력 스탯 1당 최대 행동력 +2 (기본 15) */
 
 /* 연간 상황 서사 (7년 = 20~26살) */
@@ -142,9 +181,9 @@ const DREAM_QUESTIONS=[
  [__L('미래의 나에게 딱 한 가지 선물을 보낼 수 있다면?'), [['s',__L('새로운 일을 시작할 때 쓸 비상금.')],['b',__L('몰랐던 세상을 이해하게 해 줄 배움의 기회.')],['e',__L('어디서든 나답게 보이는 자신감.')]]],
  [__L('내일 아침, 사람들이 너를 어떤 사람으로 기억했으면 해?'), [['e',__L('자기만의 분위기가 있는 사람.')],['s',__L('기회를 발견하고 자기 힘으로 길을 만드는 사람.')],['b',__L('어려운 문제 앞에서도 끝까지 답을 찾는 사람.')]]]
 ];
-function setGender(g){if(g!=='M'&&g!=='F')return;G.g=g;TT.send({event_type:'start',question_text:'gender',choice_text:g});}
+function setGender(g){if(g!=='M'&&g!=='F')return;G.g=g;applyPersistToG();saveProgress(true);TT.send({event_type:'start',question_text:'gender',choice_text:g});}
 function toggleOpeningAudio914(){if(G.dreamStarted)return;const v=document.getElementById('openingVideo');v.muted=!v.muted;document.getElementById('openingAudio').textContent=v.muted?__L('소리 켜기'):__L('소리 끄기');if(v.play){const playback=v.play();if(playback?.catch)playback.catch(()=>{});}}
-function beginDream914(){if(G.dreamStarted)return;const v=document.getElementById('openingVideo');if(v.pause)v.pause();G.dreamStarted=true;G.dreamStep=0;playBGM('morning');renderDream();}
+function beginDream914(){if(G.dreamStarted)return;const v=document.getElementById('openingVideo');if(v.pause)v.pause();clearProgress();_progressCleared=false;G.dreamStarted=true;G.dreamStep=0;saveProgress(true);playBGM('morning');renderDream();}
 function renderDream(){const story=document.getElementById('dreamStory'),box=document.getElementById('dreamChoices');box.innerHTML='';
  const state=G, opening=document.getElementById('opening914'),scene=document.getElementById('dreamQuestionScene');setLandBg('opening914','dream');
  opening.hidden=!!state.dreamStarted;scene.hidden=!state.dreamStarted;
@@ -155,7 +194,7 @@ function renderDream(){const story=document.getElementById('dreamStory'),box=doc
  if(!state.g){story.textContent=__L('“마지막으로, 당신의 성별은?”');for(const [g,label] of [['M',__L('남자')],['F',__L('여자')]])dreamButton(label,()=>{setGender(g);renderDream();});return;}
  story.textContent=(state._lastGain?state._lastGain+' · ':'')+__L('“이제 눈을 떠. 너의 스무 살이 시작될 거야.” · ')+scores;dreamButton(__L('20살의 아침, 눈뜨기'),start);
  function dreamButton(label,fn){const b=document.createElement('button');b.type='button';b.className='btn main';b.textContent=label;b.onclick=()=>{if(b.disabled||G!==state)return;b.disabled=true;fn();};box.appendChild(b);}}
-function start(){if(!G.g||G.dreamStep!==DREAM_QUESTIONS.length||G.left!==0||G.dreamAwake)return;G.dreamAwake=true;
+function start(){if(!G.g||G.dreamStep!==DREAM_QUESTIONS.length||G.left!==0||G.dreamAwake)return;G.dreamAwake=true;applyPersistToG();applyPersistFx();saveProgress(true);
  G.startRich=G.stats.s>=7;G.lotto=false;G.gold=G.startRich?200:20;/* v6.3: 재력 7 이상 시작 시 초기 자본 200(기본 20), 아니면 7 달성 시 로또 100골드 */playBGM('morning');if(!G.otDone)orientation();else yearScreen();}
 const LAND_ART={"campus":'assets/land/campus.webp',"class":'assets/land/class.webp',"band":'assets/land/band.webp',"book_club":'assets/land/book_club.webp',"code":'assets/land/code.webp',"gym":'assets/land/gym.webp',"cafe":'assets/land/cafe.webp',"clean":'assets/land/clean.webp',"store":'assets/land/store.webp',"tutor":'assets/land/tutor.webp',"model":'assets/land/model.webp',"home":'assets/land/home.webp',"style":'assets/land/style.webp',"library":'assets/land/library.webp',"festival":'assets/land/festival.webp',"enlist":'enlist.webp',"army":'army.webp',"marine":'assets/land/marine.webp',"navy":'assets/land/navy.webp',"air":'assets/land/air.webp',"leave_hongdae":'assets/land/leave_hongdae.webp',"leave_gangneung":'assets/land/leave_gangneung.webp',"leave_hometown_cafe":'assets/land/leave_hometown_cafe.webp',"leave_bookstore":'assets/land/leave_bookstore.webp',"leave_festival":'assets/land/leave_festival.webp',"leave_library":'assets/land/leave_library.webp',"dream":'assets/land/dream.webp',"shop":'assets/land/shop.webp',"graduation":'assets/land/graduation.webp',"office":'assets/land/office.webp',"ending":'assets/land/ending.webp'};
 const LOCATION_ART={band:'band',book:'book_club',code:'code',gym:'gym',cafe:'cafe',store:'store',tut:'tutor',model:'model',library:'library',festival:'festival'};
@@ -215,10 +254,10 @@ function openWardrobe(){if(document.getElementById('wardrobeSheet'))return;
  const head=document.createElement('h2');head.textContent=__L('나의 옷장');d.appendChild(head);
  const info=document.createElement('p');info.textContent=__L('기본 의상은 무료예요. 마음에 드는 옷을 골라 입어보세요.');d.appendChild(info);
  const grid=document.createElement('div');grid.className='wardrobe-grid';d.appendChild(grid);
- for(const key of roomOutfits()){const b=document.createElement('button');b.type='button';const img=document.createElement('img');img.src=ROOM_ART[key];img.alt='';b.appendChild(img);const name=document.createElement('span');name.textContent=ROOM_LABEL[key]+(G.roomWear===key?__L(' · 착용 중'):'');b.appendChild(name);b.onclick=()=>{G.roomWear=key;renderRoomAvatar();close();};grid.appendChild(b);}
+ for(const key of roomOutfits()){const b=document.createElement('button');b.type='button';const img=document.createElement('img');img.src=ROOM_ART[key];img.alt='';b.appendChild(img);const name=document.createElement('span');name.textContent=ROOM_LABEL[key]+(G.roomWear===key?__L(' · 착용 중'):'');b.appendChild(name);b.onclick=()=>{G.roomWear=key;syncPersistFromG();saveProgress(true);renderRoomAvatar();close();};grid.appendChild(b);}
  const store=document.createElement('button');store.className='btn main';store.disabled=!isUnlocked('shop');store.textContent=store.disabled?__L('🔒 스타일 상점 해금 후 구매 가능'):__L('스타일 상점 열기');store.onclick=()=>{if(!isUnlocked('shop'))return;close();shop();};d.appendChild(store);
  const done=document.createElement('button');done.className='btn ghost';done.textContent=__L('닫기');done.onclick=close;d.appendChild(done);d.addEventListener('cancel',e=>{e.preventDefault();close();});document.body.appendChild(d);try{d.showModal();}catch(e){fallback=true;prior=app.inert;app.inert=true;d.setAttribute('open','');}}
-function yearScreen(){const y=G.year;if(y===5&&!G.briefingDone){showYearFiveBriefing();return;}playBGM('shop');show('s1');G.afterEnc=null;G.plan=G.plan||[];
+function yearScreen(){saveProgress(true);const y=G.year;if(y===5&&!G.briefingDone){showYearFiveBriefing();return;}playBGM('shop');show('s1');G.afterEnc=null;G.plan=G.plan||[];
  if(G.g==='M'&&y===2&&!G.mil){enlist();return;}
  if(G.mil&&G.milY<2){milYear();return;}
  if(G.mil&&!G.discharged){discharge();return;}
@@ -556,8 +595,8 @@ function shop(){show('s7');document.getElementById('shopGold').textContent=G.gol
   const b=document.createElement('button');b.className='btn'+(owned?' owned':'');
   b.innerHTML='<span class="ico">'+it.art+'</span><b>'+it.n+'</b><em>'+it.cat+'</em><span class="price">'+(owned?__L('✅ 보유'):it.cost+__L('만원'))+'</span><small>'+(owned?__L('착용 중'):fxTxt+__L(' 상승'))+'</small>';/* v6.3 상점 카드형 */
   if(!owned)b.onclick=()=>{if(G.gold<it.cost){window.__poglAlert(__L('잔액이 부족합니다 (')+it.cost+__L('만원 필요).'));return;}
-   const g0=G.gold;G.gold-=it.cost;G.items[it.id]=true;const fxTxt=[];
-   for(const k in it.fx){const v0=G.stats[k]||0;G.stats[k]=v0+it.fx[k];fxTxt.push(deltaTxt(STATN[k],v0,G.stats[k]));}
+   const g0=G.gold;G.gold-=it.cost;G.items[it.id]=true;PERSIST.styleItems[it.id]=true;savePersist();const fxTxt=[];
+   for(const k in it.fx){const v0=G.stats[k]||0;G.stats[k]=v0+it.fx[k];fxTxt.push(deltaTxt(STATN[k],v0,G.stats[k]));}saveProgress(true);
    window.__poglAlert('🛍️ '+it.n+' · '+fxTxt.join(' · ')+' · '+deltaTxt(__L('잔액'),g0,G.gold)+__L('만원'));
    TT.send({event_type:'answer',question_id:'shop',question_text:'item',choice_text:it.id});
    renderGauges();renderRight();shop();};
@@ -675,7 +714,7 @@ function pickEnding(stats,bonds,gender){
  return {job:JOB[0],jobDesc:JOB[1],top,degree,lovers};
 }
 
-function revealCore(){show('s3');playBGM('reveal');TT.send({event_type:'result',result_key:'reveal'});
+function revealCore(){clearProgress();show('s3');playBGM('reveal');TT.send({event_type:'result',result_key:'reveal'});
  setTimeout(()=>{const r=pickEnding(G.stats,G.bonds,G.g);
   setTimeout(()=>{document.getElementById('s3').classList.add('hidden');
    if(r.lovers.length>=1){G.end=r;renderDuo(r.lovers);show('s4');}
@@ -752,8 +791,8 @@ function showRewardedAd(onDone){
   else{c.textContent=t;setTimeout(tick,1000);}};
  setTimeout(tick,800);}
 function toPast(){showRewardedAd(_doPastReset);}/* v8.2: 다시 과거로 → 리워드 광고 시청 후 리셋 */
-function _doPastReset(){showStamp('rewind',__L('다시 과거로…'));G={g:null,isRetry:true,stats:{s:0,e:0,b:0,c:0,h:0,i:0,f:0},left:INITIAL_STAT_POINTS,gold:20,hp:15,year:0,bonds:{},meets:{},club:null,enc:0,items:{},plan:[],afterEnc:null,mil:null,milY:0,schedN:{},tenFired:{},month:1,fVacDone:false};
- document.getElementById('s3').classList.add('hidden');bgmEls.forEach(a=>{try{a.pause();}catch(e){}});bgmCurName=null;const v=document.getElementById('openingVideo');try{v.currentTime=0;}catch(e){}show('s0');renderDream();}
+function _doPastReset(){showStamp('rewind',__L('다시 과거로…'));G={g:null,isRetry:true,stats:{s:0,e:0,b:0,c:0,h:0,i:0,f:0},left:INITIAL_STAT_POINTS,gold:20,hp:15,year:0,bonds:{},meets:{},club:null,enc:0,items:Object.assign({},PERSIST.styleItems),plan:[],afterEnc:null,mil:null,milY:0,schedN:{},tenFired:{},month:1,fVacDone:false};
+ document.getElementById('s3').classList.add('hidden');bgmEls.forEach(a=>{try{a.pause();}catch(e){}});bgmCurName=null;const v=document.getElementById('openingVideo');try{v.currentTime=0;}catch(e){}clearProgress();show('s0');renderDream();}
 async function share(){const r=G.end||pickEnding(G.stats,G.bonds,G.g);const c=r&&r.lovers&&r.lovers[0];
  const url=(location.href||'').split('#')[0];
  const txt=__L('「나의 이상형은?」 7년 후 결과: 나는 ')+(r?r.job:'…')+__josa(r?r.job:'','이가')+__L(' 되었고 ')+(c?c.n+__josa(c.n,'과와')+__L(' 이어졌다'):__L('인연은 다음 생에…'))+__L('! 당신의 7년 후도 확인해 보세요.')+'\n'+url;
@@ -1126,8 +1165,8 @@ const POGL_ITEM_INFO={
 let poglInv={};
 async function poglRefreshInv(){}
 /* 무료 지급분은 localStorage(__poglMem)에 보관 */
-let poglFree={};try{poglFree=JSON.parse(window.__poglMem.getItem('it_free_items')||'{}')||{};}catch(e){}
-function poglSaveFree(){try{window.__poglMem.setItem('it_free_items',JSON.stringify(poglFree));}catch(e){}}
+let poglFree=PERSIST.freeItems||(PERSIST.freeItems={});
+function poglSaveFree(){PERSIST.freeItems=poglFree;savePersist();saveProgress(true);}
 function poglTotal(sku){return (poglInv[sku]||0)+(poglFree[sku]||0);}
 async function poglConsume(sku){if((poglFree[sku]||0)>0){poglFree[sku]--;poglSaveFree();return true;}return false;}
 async function poglGrantFree(skus,line){skus.forEach(s=>poglFree[s]=(poglFree[s]||0)+1);poglSaveFree();
@@ -1333,3 +1372,15 @@ function finalScene(done){
 function reveal(){if(G.finalSceneDone){revealCore();return;}
  G.finalSceneDone=true;finalScene(()=>revealCore());}
 
+
+/* === 이어하기: 저장된 진행이 있으면 오프닝에 버튼 표시 (아이템은 어느 쪽을 골라도 유지) === */
+(function(){const s=loadProgress();if(!s)return;
+ const host=document.querySelector('.opening-actions');if(!host||document.getElementById('continueBtn'))return;
+ const b=document.createElement('button');b.type='button';b.className='btn main';b.id='continueBtn';
+ const yr=s.G.dreamAwake?((s.G.year||0)+1):0;
+ b.textContent=__L('▶ 이어하기')+(yr?' ('+yr+__L('년차')+')':'');
+ b.onclick=()=>{b.disabled=true;restoreProgress();};
+ host.insertBefore(b,host.firstChild);
+ const startBtn=document.getElementById('openingStart');
+ if(startBtn)startBtn.textContent=__L('처음부터 시작');
+})();
