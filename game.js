@@ -38,7 +38,7 @@ ILLUST.kangsan=ILLUST.gangsan;ILLUST.theo=ILLUST.teo;/* v6.3: 캐릭터키(gangs
 const STATN={s:__L('재력'),e:__L('외모'),b:__L('두뇌'),c:__L('화술'),h:__L('교양'),i:__L('직관'),f:__L('체력')};
 const CLUBN={band:__L('🎸 밴드동아리'),book:__L('📚 독서모임'),code:__L('💻 코딩스터디')};
 /* 변화량 표시: "호감도 12 → 14 (+2)" */
-function deltaTxt(label,before,after){const d=after-before;return label+' '+before+' → '+after+' ('+(d>=0?'+':'')+d+')';}
+function deltaTxt(label,before,after){const d=after-before;if(!d)return '';return label+' '+before+' → '+after+' ('+(d>0?'+':'')+d+')';}
 function bondDeltaTxt(c,before,after){return c.n+' '+deltaTxt(__L('호감도'),before,after);}
 /* QC 2026-12-22: 한국어 조사 자동 적용 (받침 유무). EN/JA에서는 빈 문자열 */
 function __josa(word,pair){if(window.__LANG&&window.__LANG!=='ko')return '';
@@ -381,7 +381,7 @@ function takeRest(key,button){const o=REST_OPTIONS[key];if(!G.restPending||!o||(
  if(typeof showStamp==='function'){const parts=[deltaTxt(__L('행동력'),h0,G.hp)];
   if(key==='hotel')parts.push(deltaTxt(STATN.e,e0,G.stats.e),deltaTxt(STATN.f,f0,G.stats.f));
   if(o.cost)parts.push(deltaTxt(__L('잔액'),g0,G.gold)+__L('만원'));
-  showStamp('up',parts.join(' · '));}
+  showStamp('up',parts.filter(Boolean).join(' · '));}
  if(key==='cafe'&&(G.stats.e||0)>=7&&Math.random()<0.5){const c=datePool().find(x=>x.place==='cafe'&&availableContact(x)&&x.cond(G.stats));
   if(c){G.afterEnc=()=>endYearCheck(false);encounter(c,__L('커피를 마시며 쉬는데, 옆자리에서 반가운 목소리가 들렸다.'));return;}}
  endYearCheck(false);}
@@ -607,7 +607,7 @@ function shop(){show('s7');document.getElementById('shopGold').textContent=G.gol
   if(!owned)b.onclick=()=>{if(G.gold<it.cost){window.__poglAlert(__L('잔액이 부족합니다 (')+it.cost+__L('만원 필요).'));return;}
    const g0=G.gold;G.gold-=it.cost;G.items[it.id]=true;PERSIST.styleItems[it.id]=true;savePersist();const fxTxt=[];
    for(const k in it.fx){const v0=G.stats[k]||0;G.stats[k]=v0+it.fx[k];fxTxt.push(deltaTxt(STATN[k],v0,G.stats[k]));}saveProgress(true);
-   window.__poglAlert('🛍️ '+it.n+' · '+fxTxt.join(' · ')+' · '+deltaTxt(__L('잔액'),g0,G.gold)+__L('만원'));
+   window.__poglAlert('🛍️ '+it.n+' · '+fxTxt.filter(Boolean).join(' · ')+' · '+deltaTxt(__L('잔액'),g0,G.gold)+__L('만원'));
    TT.send({event_type:'answer',question_id:'shop',question_text:'item',choice_text:it.id});
    renderGauges();renderRight();shop();};
   box.appendChild(b);});
@@ -677,7 +677,7 @@ function encounter(c,flavor,sceneKey){show('s2');eventBackdrop(sceneKey||LOCATIO
    const b0=G.bonds[c.k]||0;const nb=Math.max(0,b0+bond);bondUp(c,nb-b0);const dl=(G.bonds[c.k]||0)-b0;const okk=bond>=2;/* v7.8: +2 성공/-1 실패·0 하한 클램프, 표시는 상한 적용 후 실제값 */
    const fxTxt=[];if(fx)for(const k in fx){const s0=G.stats[k]||0;G.stats[k]=s0+fx[k];fxTxt.push(deltaTxt(STATN[k],s0,G.stats[k]));}
    TT.send({event_type:'answer',question_id:'enc'+G.enc,question_text:'encounter:'+c.k,choice_text:t.split('<')[0]+':'+(okk?'success+2':'fail-1')});
-   window.__poglAlert((okk?__L('💗 성공! '):__L('😬 실패… '))+bondDeltaTxt(c,b0,G.bonds[c.k]||0)+(fxTxt.length?' · '+fxTxt.join(' · '):'')+(okk?'':__L(' · 조금 더 서로를 알아가 보자')));
+   window.__poglAlert((okk?__L('💗 성공! '):__L('😬 실패… '))+bondDeltaTxt(c,b0,G.bonds[c.k]||0)+(fxTxt.length?' · '+fxTxt.filter(Boolean).join(' · '):'')+(okk?'':__L(' · 조금 더 서로를 알아가 보자')));
    if(G.afterEnc){const f=G.afterEnc;G.afterEnc=null;f();}else endYearCheck();};box.appendChild(b);};
  const prefK=c.pref[0];/* v8.3: 라벨은 c.pref 기준 — c.ax 오타 수정 */
  const prefN={s:__L('재력'),e:__L('외모'),b:__L('두뇌'),c:__L('화술'),h:__L('교양'),i:__L('직관'),f:__L('체력')}[prefK];
@@ -970,7 +970,7 @@ seal:`<svg viewBox="0 0 120 120"><defs><radialGradient id="sg3" cx=".4" cy=".35"
 rewind:`<svg viewBox="0 0 120 120"><defs><linearGradient id="sg4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1B8"/><stop offset="1" stop-color="#C9A25E"/></linearGradient></defs><circle cx="60" cy="60" r="56" fill="#1E2748" stroke="#C9A25E" stroke-width="3"/><g transform="translate(120,0) scale(-1,1)"><path d="M22 60A38 38 0 1 1 34 88" fill="none" stroke="#8F7EC8" stroke-width="5" stroke-linecap="round"/><polygon points="24,86 42,84 36,100" fill="#8F7EC8"/></g><rect x="38" y="26" width="44" height="6" rx="2" fill="url(#sg4)"/><rect x="38" y="88" width="44" height="6" rx="2" fill="url(#sg4)"/><path d="M42 32h36c0 14-10 20-14 28 4 8 14 14 14 28H42c0-14 10-20 14-28-4-8-14-14-14-28z" fill="none" stroke="#EBD49C" stroke-width="3" stroke-linejoin="round"/><path d="M47 34h26c-1 8-7 12-13 18-6-6-12-10-13-18z" fill="#EBD49C" opacity=".35"/><path d="M52 90h16c-2-6-6-8-8-12-2 4-6 6-8 12z" fill="#EBD49C"/><line x1="60" y1="58" x2="60" y2="76" stroke="#EBD49C" stroke-width="1.8"/></svg>`};
 function showStamp(kind,text){const old=document.getElementById('stamp');if(old)old.remove();
  const d=document.createElement('div');d.id='stamp';d.className='stamp';d.innerHTML=STAMP[kind]+(text?'<div class="stt">'+text+'</div>':'');
- document.body.appendChild(d);setTimeout(()=>{if(d.parentNode)d.remove();},2000);}
+ document.body.appendChild(d);setTimeout(()=>{if(d.parentNode)d.remove();},1300);}
 function bondUp(c,v){const b0=G.bonds[c.k]||0,b1=b0+v;G.bonds[c.k]=b1;
  if(relationshipMatch(c)&&b0<50&&b1>=50)showStamp('seal',c.n+__L(' 인연 매치 클리어!')+' · '+bondDeltaTxt(c,b0,b1));
  else if(v!==0)showStamp(v>0?'up':'reject',bondDeltaTxt(c,b0,b1));}
@@ -1022,7 +1022,7 @@ renderDream();
 /* v9.24: 화면 전환·선택지 렌더 후 항상 맨 위, 캐릭터 화면에 스탯 표시 */
 (function(){
  var rh=document.getElementById('roomHome');
- if(rh&&!document.getElementById('statOverlay')){var d=document.createElement('div');d.id='statOverlay';rh.appendChild(d);}
+ /* 스탯 오버레이 제거: 허브 아래 스트립만 사용 */
  function paint(){var o=document.getElementById('statOverlay');if(!o||typeof G==='undefined'||!G.stats)return;
   var names={s:__L('재력'),e:__L('외모'),b:__L('두뇌'),c:__L('화술'),h:__L('교양'),i:__L('직관'),f:__L('체력')};
   o.innerHTML=Object.keys(names).map(function(k){return names[k]+' <b>'+(G.stats[k]||0)+'</b>';}).join(' · ');}
@@ -1069,8 +1069,10 @@ renderDream();
 (function(){
  var tag=document.querySelector('.room-tag'),rh=document.getElementById('roomHome');
  if(!tag||!rh)return;
- tag.textContent=__L('인연 방문 ▾');
- var sheet=document.createElement('div');sheet.id='visitSheet';rh.appendChild(sheet);
+ tag.textContent=__L('인연 방문 ▾');tag.classList.add('visit-btn');
+ var sheet=document.createElement('div');sheet.id='visitSheet';
+ var rc=document.querySelector('.room-content'),strip=document.getElementById('statStrip');
+ if(rc&&strip){rc.insertBefore(tag,strip);rc.insertBefore(sheet,strip);}else rh.appendChild(sheet);
  var PLACE={store:__L('편의점'),cafe:__L('카페'),gym:__L('체육관'),band:__L('밴드실'),book:__L('독서모임'),code:__L('코딩스터디'),tut:__L('과외'),model:__L('촬영장'),festival:__L('축제'),library:__L('도서관')};
  function line(c){
   var b=(G.bonds&&G.bonds[c.k])||0;
@@ -1108,7 +1110,7 @@ renderDream();
   var b0=G.bonds[c.k]||0;
   if(v>0&&b0+v>cap){
    v=Math.max(0,cap-b0);
-   if(v===0){if(typeof showStamp==='function')showStamp('up',bondDeltaTxt(c,b0,b0)+' · '+NAMES[c.pref[0]]+__josa(NAMES[c.pref[0]],'이가')+__L(' 더 필요해'));G.bonds[c.k]=b0;return;}
+   if(v===0){if(typeof showStamp==='function')showStamp('up',NAMES[c.pref[0]]+__josa(NAMES[c.pref[0]],'이가')+__L(' 더 필요해'));G.bonds[c.k]=b0;return;}
   }
   if(typeof orig==='function')orig(c,v);else G.bonds[c.k]=b0+v;
  };
@@ -1304,7 +1306,7 @@ function evApply(fx,c){
    if(met.length)parts.push(EV_MISC.bondAll+fx.bondAll);}
  if(fx.trade){for(const [k,d] of [[fx.trade[0],1],[fx.trade[1],-1]]){const v0=G.stats[k]||0;G.stats[k]=Math.max(0,v0+d);parts.push(deltaTxt(STATN[k],v0,G.stats[k]));}}
  if(fx.flag){G.flags=G.flags||{};G.flags[fx.flag]=true;}
- renderGauges();renderRight();return parts.join(' · ');}
+ renderGauges();renderRight();return parts.filter(Boolean).join(' · ');}
 function showEventCard(ev,backdropKey,done){
  const c=evTopChar();show('s2');eventBackdrop(backdropKey||'campus');
  document.getElementById('encBadge').textContent='🎴 '+evFill(ev.title,c);
@@ -1684,7 +1686,7 @@ function applySceneFx(o,c){const parts=[];
  if(o.fx)for(const k in o.fx){const v0=G.stats[k]||0;G.stats[k]=Math.max(0,v0+o.fx[k]);parts.push(deltaTxt(STATN[k],v0,G.stats[k]));}
  if(o.gold){const g0=G.gold||0;G.gold=Math.max(0,g0+o.gold);parts.push(deltaTxt(__L('잔액'),g0,G.gold)+T('만원','k won','万ウォン'));}
  if(o.bond){const b0=G.bonds[c.k]||0;bondUp(c,o.bond);parts.push(bondDeltaTxt(c,b0,G.bonds[c.k]||0));}
- renderGauges();renderRight();return parts.join(' · ');}
+ renderGauges();renderRight();return parts.filter(Boolean).join(' · ');}
 function sceneSay(c,lines){const story=document.getElementById('encStory');story.textContent='';
  lines.forEach(l=>{const p=document.createElement('p');p.textContent=evFill(l,c);story.appendChild(p);});}
 function sceneBtn(box,label,hint,fn,opts){const b=document.createElement('button');b.className='btn'+((opts&&opts.main)?' main':'');
@@ -1790,7 +1792,7 @@ function yearEndScene(){ /* 연말 장면: 쉴 곳을 고르면 한 해가 닫�
    if(cost)parts.push(deltaTxt(__L('잔액'),g0,G.gold)+T('만원','k won','万ウォン'));
    for(const k in fx){const v0=G.stats[k]||0;G.stats[k]=v0+fx[k];parts.push(deltaTxt(STATN[k],v0,G.stats[k]));}
    renderGauges();renderRight();
-   if(parts.length&&typeof showStamp==='function')showStamp('up',parts.join(' · '));
+   if(parts.length&&typeof showStamp==='function')showStamp('up',parts.filter(Boolean).join(' · '));
    if(key==='cafe'&&(G.stats.e||0)>=7&&Math.random()<0.5){
     const c=datePool().find(x=>x.place==='cafe'&&availableContact(x)&&x.cond(G.stats));
     if(c){G.afterEnc=()=>endYearCheck(false);encounter(c,__L('커피를 마시며 쉬는데, 옆자리에서 반가운 목소리가 들렸다.'));return;}}

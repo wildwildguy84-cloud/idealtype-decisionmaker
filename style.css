@@ -680,3 +680,34 @@ html[lang="ja"] .wardrobe-grid button span,html[lang="en"] .wardrobe-grid button
 #encChoices .btn.main small{color:#EBD49C}
 /* 허브 스탯은 한 줄 스트립으로 통일, 무대 위 중복 바 숨김 */
 #statOverlay{display:none!important}
+
+/* === 실기기 오프닝·화면 흠 정리 (2026-12-22 밤) ===
+   오프닝 총 높이가 실기기 가시 화면(브라우저 UI 포함)을 넘어
+   성별 토글이 잘리고 시작 버튼이 화면 밖에 있던 문제 수정.
+   제목·천사·자막·토글·시작 버튼이 스크롤 없이 한 화면에 들어온다. */
+#s0 .dream-title{font-size:clamp(18px,5.6vw,28px)!important;margin:2px 0 8px!important;line-height:1.25}
+#s0 .opening-frame{height:calc(100svh - 376px)!important;min-height:250px!important;max-height:560px!important;aspect-ratio:auto!important}
+#s0 .opening-frame video,#s0 .opening-frame img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center 22%!important}
+#openingCaption{margin:8px 4px 0!important;padding:9px 14px!important;font-size:14px!important}
+#s0 .opening-actions{position:static!important;margin:10px 0 0!important;gap:8px!important}
+.gender-toggle button{min-height:44px;padding:10px 28px!important;font-size:15px!important}
+.gender-toggle button.on{box-shadow:0 0 0 2px #C9A25E inset,0 4px 14px rgba(201,162,94,.45)}
+.gender-toggle button.on::before{content:'✓ ';font-weight:900}
+#openingStart{min-height:52px!important;font-size:17px}
+/* 허브: 스탯은 아래 스트립만 (오버레이 제거는 JS에서도) */
+#statOverlay,#statTip{display:none!important}
+/* 인연 방문: 인물 위가 아니라 스탯 스트립 위 한 줄 버튼 */
+.room-tag.visit-btn{position:static!important;display:block;width:100%;margin:8px 0 0;padding:10px 12px;
+ font-size:13px;font-weight:700;text-align:center;border-radius:12px;cursor:pointer}
+#visitSheet{position:static!important;inset:auto!important;margin-top:6px;max-height:46svh}
+/* 하트 스탬프: 작게, 짧게, 인물 얼굴·몸 가리지 않게 하단으로 */
+.stamp{top:auto!important;bottom:104px;animation:stampin .35s cubic-bezier(.2,1.4,.4,1) both,stampout .3s .95s forwards!important}
+.stamp svg{width:52px!important;height:52px!important}
+.stamp .stt{font-size:12px;padding:5px 12px}
+/* 대화 장면: 이름 라벨은 하단 알약으로, 원본 이름표 플라크는 확대 크롭으로 가림 */
+.vn img{transform-origin:68% 62%;transform:scale(1.42)}
+.vn-tag{left:12px!important;bottom:12px!important;background:rgba(30,39,72,.88);border:1px solid #C9A25E;
+ border-radius:14px;padding:7px 14px 8px;max-width:calc(100% - 24px)}
+.vn-tag b{font-size:19px!important;line-height:1.2}
+.vn-tag small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-stage{height:44svh!important;max-height:44svh!important}
