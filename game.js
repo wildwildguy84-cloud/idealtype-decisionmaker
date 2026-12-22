@@ -460,14 +460,33 @@ function venueBackup(place){const b=VENUE_BACKUP[place]?.[G.g];const c=b&&datePo
 function scheduleContact(place){const c=datePool().find(c=>c.place===place&&availableContact(c)&&(c.cond(G.stats)||place==='store'&&OT_KEYS.includes(c.k)));return c?{c}:venueBackup(place);}
 function writeHints(c){const story=document.getElementById('encStory');const hint=document.createElement('small');hint.style.display='block';hint.style.marginTop='8px';hint.textContent=__L('💡 장소 힌트: ')+(BASIC_OT[c.k]?__L('편의점 알바를 하다 보면 다시 만날 수 있어.'):HINTS[c.k]?.hint||PLACEN[c.place]||__L('다음 스케줄에서 만날 수도 있어.'));story.appendChild(hint);
  const clue=document.createElement('small');clue.style.display='block';clue.style.marginTop='6px';clue.textContent='“'+IDEAL_LINE[c.pref[0]]+'”'+(FIRST_IMPRESSION[c.k]!==c.pref[0]?__L(' “그리고 ')+IDEAL_LINE[FIRST_IMPRESSION[c.k]].replace(/^나는 /,'').replace(/좋아\.$/,__L('마음이 가.'))+'”':'');story.appendChild(clue);}
-function orientation(step=0){const key=step===0?(G.g==='M'?'jiyu':'jiho'):null;if(!key){G.otDone=true;yearScreen();return;}const c=[...CHARS.F,...CHARS.M].find(x=>x.k===key);
+/* 암전 연출: 천사 질문이 끝나면 화면이 검게 닫히고, 복선 목소리가 멀어진 뒤
+   눈꺼풀이 깜빡이며 열리면서 학교의 지유/지호가 드러난다. 탭하면 건너뛴다. */
+function wakeBlackout(reveal){
+ const old=document.getElementById('wakeBlackout');if(old)old.remove();
+ const o=document.createElement('div');o.id='wakeBlackout';o.setAttribute('aria-hidden','true');
+ o.innerHTML='<div class="wake-lid top"></div><div class="wake-lid bottom"></div><p class="wake-whisper"></p>';
+ o.querySelector('.wake-whisper').textContent=__L('멀어지는 목소리 — “마지막 밤에 다시 만나자. 네 선택, 지켜볼게.”');
+ document.body.appendChild(o);
+ let revealed=false,done=false;
+ const revealOnce=()=>{if(!revealed){revealed=true;reveal();}};
+ const finish=()=>{if(done)return;done=true;revealOnce();o.classList.add('open');setTimeout(()=>o.remove(),700);};
+ o.onclick=finish;
+ setTimeout(()=>{if(done)return;revealOnce();o.classList.add('open');},1200);
+ setTimeout(()=>{if(!done){done=true;o.remove();}},3500);
+}
+function orientation(step=0){
+ if(step===0&&!G.wakeShown&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){
+  G.wakeShown=true;wakeBlackout(()=>orientationScene(step));return;}
+ orientationScene(step);}
+function orientationScene(step=0){const key=step===0?(G.g==='M'?'jiyu':'jiho'):null;if(!key){G.otDone=true;yearScreen();return;}const c=[...CHARS.F,...CHARS.M].find(x=>x.k===key);
  const romance=datePool().includes(c);show('s2');showVN(c);eventBackdrop('campus',true);
  /* 눈떠보니 학교: 천사 질문 직후 갑자기 스무 살 학교에 떨어진 장면.
     천사의 마지막 말(마지막 밤 복선)이 멀어지며 지유/지호가 말을 건다. */
  document.getElementById('encBadge').textContent=__L('☀️ 눈떠보니 학교 · 스무 살 첫날');
  const story=document.getElementById('encStory');story.textContent='';
  const wake=document.createElement('p');wake.textContent=__L('…어? 여긴 어디지. 분명 어제까지는… 거울 속 얼굴이 스무 살이다. 학교? 진짜로 돌아온 거야?');story.appendChild(wake);
- const whisper=document.createElement('p');whisper.style.cssText='color:#8A6D3B;font-style:italic';whisper.textContent=__L('멀어지는 목소리 — “마지막 밤에 다시 만나자. 네 선택, 지켜볼게.”');story.appendChild(whisper);
+ /* 복선 목소리는 암전 연출에서 이미 보여줬다 */
  const line=document.createElement('p');line.textContent=romance?BASIC_OT[key]:(__L('안녕, 나는 ')+c.n+__L('야. 같은 과 동기네! 수업 시간에 또 보자.'));story.appendChild(line);
  const box=document.getElementById('encChoices');box.innerHTML='';const b=document.createElement('button');b.className='btn main';b.textContent=__L('따라가기 · 첫날 시작');
  b.onclick=()=>{if(b.disabled)return;b.disabled=true;if(romance)recordMeet(c);orientation(step+1);};box.appendChild(b);}
