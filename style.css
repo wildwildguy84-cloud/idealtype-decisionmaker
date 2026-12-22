@@ -776,3 +776,29 @@ html[lang="ja"] .wardrobe-grid button span,html[lang="en"] .wardrobe-grid button
 /* 반응 대사 한 줄이어도 다음 버튼이 이미지 아래로 숨지 않게 */
 #s2 #encStory{min-height:96px}
 #s2 #encChoices{position:relative;z-index:4}
+
+/* === Freshman 명찰 제거 + 클로이 화면 통일 + 하트 빨리 (2026-12-23 아침) ===
+   사용자 지시: 원본 명찰 없애기(이름은 이미지 위 명찰로 뺐음) /
+   호감도 하트 더 빨리 사라지게, 다음 버튼에 계속 있지 않게 /
+   클로이 화면처럼 가로 꽉 찬 큰 이미지·얼굴 선명·명찰 이미지 위·
+   대화창 하단 오버레이·선택 버튼 2개로 통일.
+   방식: 이미지를 자연 비율로 깔고 명찰 높이(19%)만큼 위로 밀어
+   프레임 밖으로 내보낸다. 화면 높이가 달라져도 명찰이 안 보인다. */
+#s2 .vn{overflow:hidden!important;margin-top:8px!important;border-radius:20px}
+#s2 .vn::before{display:none!important}
+#s2 .vn img{position:absolute!important;top:0!important;bottom:auto!important;margin:0!important;left:var(--vn-x,50%)!important;
+ width:calc(100% * var(--vn-zoom,1.15))!important;height:auto!important;
+ min-height:100%!important;max-width:none!important;max-height:none!important;
+ object-fit:cover!important;object-position:center top!important;
+ transform:translate(-50%,var(--vn-shift,-19%))!important;border-radius:0!important}
+/* 명찰: 이미지 밖 상단 (DOM에서 .vn 앞으로 이동) */
+#s2 .vn-tag{position:relative!important;top:auto!important;left:2px!important;bottom:auto!important;
+ display:inline-block;margin:10px 0 0;padding:7px 16px 8px!important;border-radius:999px!important;
+ background:rgba(30,39,72,.92);border:1px solid #C9A25E;color:#FFF4D6;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 4px)}
+#s2 .vn-tag b{display:inline!important;font-size:17px!important}
+#s2 .vn-tag small{display:inline!important;margin-left:8px;font-size:12px!important;opacity:.85}
+/* 하트 스탬프: 위쪽에서 짧게 떴다 사라짐, 다음 버튼 안 가림 */
+.stamp{top:16%!important;bottom:auto!important;pointer-events:none!important;
+ animation:stampin .28s cubic-bezier(.2,1.4,.4,1) both,stampout .25s .45s forwards!important}
+.stamp svg{width:46px!important;height:46px!important}

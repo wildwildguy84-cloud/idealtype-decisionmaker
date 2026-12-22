@@ -207,7 +207,7 @@ function setLandBg(id,key){const n=document.getElementById(id);if(!n)return;
  im.src=url;if(im.complete&&im.naturalWidth)n.style.backgroundImage='url('+url+')';}
 function eventBackdrop(key,portrait=false){const vn=document.getElementById('vn');if(vn)vn.style.backgroundImage='none';setLandBg('eventArt',key);const n=document.getElementById('eventArt');if(n)n.hidden=!!portrait||!LAND_ART[key];}
 function show(id){if(id==='s2')eventBackdrop(null);const b={s3:'graduation',s4:'ending',s5:'ending',s6:'ending',s7:'shop'}[id];if(b)setLandBg(id,b);document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));const el=document.getElementById(id);if(el){el.classList.remove('hidden');el.classList.add('on');}
- if(id==='s2'){const v=document.getElementById('vn');if(v)v.style.display='none';const es=document.getElementById('encStory');if(es){es.classList.remove('vnstory');es.textContent='';}
+ if(id==='s2'){const v=document.getElementById('vn');if(v)v.style.display='none';const vt=document.getElementById('vnTag');if(vt)vt.style.display='none';const es=document.getElementById('encStory');if(es){es.classList.remove('vnstory');es.textContent='';}
   const eb=document.getElementById('encBadge');if(eb)eb.textContent='';const ec=document.getElementById('encChoices');if(ec)ec.innerHTML='';
   const vi=document.getElementById('vnImg');if(vi)vi.style.opacity='0';
   const vn2=document.getElementById('vnName');if(vn2)vn2.textContent='';const vs=document.getElementById('vnSub');if(vs)vs.textContent='';}
@@ -853,7 +853,8 @@ function showVN(c){const v=document.getElementById('vn');if(!v)return;
   if(n)n.style.display='none';}
  else{im.style.display='none';if(!n){n=document.createElement('div');n.className='noimg';v.insertBefore(n,v.firstChild);}
   const h=HOBBY[c.k]||['💕',''];n.innerHTML='<i>'+h[0]+'</i><span>'+(h[1]?__L('취미 · ')+h[1]:'')+'</span>';n.style.display='flex';}
- const _vn=document.getElementById('vn');if(_vn)_vn.style.setProperty('--vn-pos',(typeof VN_POS!=='undefined'&&VN_POS[c.k])||'20%');
+ const _vn=document.getElementById('vn');if(_vn){const fr=(typeof VN_FRAME!=='undefined'&&VN_FRAME[c.k])||[1.15,50,-19];_vn.style.setProperty('--vn-zoom',fr[0]);_vn.style.setProperty('--vn-x',fr[1]+'%');_vn.style.setProperty('--vn-shift',fr[2]+'%');}
+ const _vt=document.getElementById('vnTag');if(_vt)_vt.style.display='inline-block';
  document.getElementById('vnName').textContent=c.n;document.getElementById('vnSub').textContent=c.r+' · '+c.mbti;
  document.getElementById('encStory').classList.add('vnstory');}
 
@@ -985,7 +986,7 @@ seal:`<svg viewBox="0 0 120 120"><defs><radialGradient id="sg3" cx=".4" cy=".35"
 rewind:`<svg viewBox="0 0 120 120"><defs><linearGradient id="sg4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1B8"/><stop offset="1" stop-color="#C9A25E"/></linearGradient></defs><circle cx="60" cy="60" r="56" fill="#1E2748" stroke="#C9A25E" stroke-width="3"/><g transform="translate(120,0) scale(-1,1)"><path d="M22 60A38 38 0 1 1 34 88" fill="none" stroke="#8F7EC8" stroke-width="5" stroke-linecap="round"/><polygon points="24,86 42,84 36,100" fill="#8F7EC8"/></g><rect x="38" y="26" width="44" height="6" rx="2" fill="url(#sg4)"/><rect x="38" y="88" width="44" height="6" rx="2" fill="url(#sg4)"/><path d="M42 32h36c0 14-10 20-14 28 4 8 14 14 14 28H42c0-14 10-20 14-28-4-8-14-14-14-28z" fill="none" stroke="#EBD49C" stroke-width="3" stroke-linejoin="round"/><path d="M47 34h26c-1 8-7 12-13 18-6-6-12-10-13-18z" fill="#EBD49C" opacity=".35"/><path d="M52 90h16c-2-6-6-8-8-12-2 4-6 6-8 12z" fill="#EBD49C"/><line x1="60" y1="58" x2="60" y2="76" stroke="#EBD49C" stroke-width="1.8"/></svg>`};
 function showStamp(kind,text){const old=document.getElementById('stamp');if(old)old.remove();
  const d=document.createElement('div');d.id='stamp';d.className='stamp';d.innerHTML=STAMP[kind]+(text?'<div class="stt">'+text+'</div>':'');
- document.body.appendChild(d);setTimeout(()=>{if(d.parentNode)d.remove();},1300);}
+ document.body.appendChild(d);setTimeout(()=>{if(d.parentNode)d.remove();},780);}
 function bondUp(c,v){const b0=G.bonds[c.k]||0,b1=b0+v;G.bonds[c.k]=b1;
  if(relationshipMatch(c)&&b0<50&&b1>=50)showStamp('seal',c.n+__L(' 인연 매치 클리어!')+' · '+bondDeltaTxt(c,b0,b1));
  else if(v!==0)showStamp(v>0?'up':'reject',bondDeltaTxt(c,b0,b1));}
@@ -1493,6 +1494,16 @@ showCollection=function(){_origShowCollection();const box=document.getElementByI
 const T=secretTxt;
 
 /* === 선택 반응 대사 + 바 차오르기 (2026-12-23) === */
+
+/* 캐릭터별 장면 프레임 (2026-12-23): 원본 Freshman 명찰 제거 + 얼굴 크게.
+   [확대, 중심X, 위로밀기] — 명찰 있는 학생 이미지는 -19%로 명찰을 프레임 밖으로,
+   명찰 없는 정사각 이미지(클로이·루나·소은)는 0%. */
+const VN_FRAME={
+ adam:[1.15,50,-19],chloe:[1,50,0],derek:[1.15,50,0],gangsan:[1.15,50,-19],
+ hadi:[1.15,50,0],hayoon:[1.15,50,0],jiho:[1.15,50,0],jiyu:[1.15,50,-19],
+ kai:[1.15,50,-19],luca:[1.15,50,-19],luna:[1,50,0],maru:[1.15,50,-19],
+ mia:[1.15,50,0],nana:[1.15,50,-19],orion:[1.15,50,0],rachel:[1.15,50,-19],
+ sera:[1.15,50,0],sion:[1.15,50,0],soeun:[1,50,0],teo:[1.15,50,-19]};
 const VN_POS={hayoon:'0%',mia:'0%',orion:'0%',sera:'0%',sion:'0%',jiho:'6%',derek:'8%',chloe:'10%',luna:'10%',soeun:'10%'};
 function deltaBarsHTML(bars){
  if(!bars||!bars.length)return '';
