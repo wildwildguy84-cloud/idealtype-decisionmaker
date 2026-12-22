@@ -1384,3 +1384,84 @@ function reveal(){if(G.finalSceneDone){revealCore();return;}
  const startBtn=document.getElementById('openingStart');
  if(startBtn)startBtn.textContent=__L('처음부터 시작');
 })();
+
+/* === 탈선 랜덤 이벤트: 은밀한 취미 서비스컷 보관함 (영구) === */
+PERSIST.secretCuts=PERSIST.secretCuts||{};
+const SECRET_TITLES={
+soeun:[['자정의 시 낭독','비 오는 밤의 원고'],['Midnight Poetry','Rainy-Night Manuscript'],['真夜中の詩の朗読','雨の夜の原稿']],
+chloe:[['무대 뒤 재즈 댄스','연습실의 스트레칭'],['Backstage Jazz Dance','Rehearsal Stretch'],['舞台裏のジャズダンス','練習室のストレッチ']],
+luna:[['옥상 천체망원경','플라네타륨의 담요'],['Rooftop Telescope','Planetarium Blanket'],['屋上の天体望遠鏡','プラネタリウムの毛布']],
+rachel:[['새벽 코딩','레트로 아케이드'],['Dawn Coding','Retro Arcade'],['明け方のコーディング','レトロアーケード']],
+mia:[['마감 후 카페','하트 라테 피크닉'],['After-Hours Café','Heart Latte Picnic'],['閉店後のカフェ','ハートラテのピクニック']],
+hayoon:[['자정의 기록 보관소','닫힌 박물관'],['Midnight Archive','Closed Museum'],['真夜中の資料室','閉館後の博物館']],
+sera:[['옥상의 밤','비밀 노래방'],['Rooftop Night','Secret Karaoke'],['屋上の夜','秘密のカラオケ']],
+nana:[['비공개 촬영','네온 거리 촬영'],['Private Photoshoot','Neon Street Shoot'],['非公開撮影','ネオン街の撮影']],
+hadi:[['차고의 오토바이','축제 무대 뒤'],['Garage Motorcycle','Festival Backstage'],['ガレージのバイク','祭りの舞台裏']],
+jiyu:[['자정 발코니 상담','비 오는 편의점'],['Midnight Balcony','Rainy Convenience Store'],['真夜中のバルコニー','雨のコンビニ']],
+jiho:[['새벽 편의점 커피','앞치마의 집밥'],['Dawn Coffee','Apron Home Cooking'],['明け方のコーヒー','エプロンの手料理']],
+derek:[['밤의 체육관','노을 비치발리볼'],['Night Gym','Sunset Beach Volleyball'],['夜のジム','夕日のビーチバレー']],
+orion:[['비공개 스튜디오','옥상의 별'],['Private Studio','Rooftop Stars'],['非公開スタジオ','屋上の星']],
+adam:[['새벽 연구실','피아노 라운지'],['Dawn Lab','Piano Lounge'],['明け方の研究室','ピアノラウンジ']],
+gangsan:[['천문대의 밤','자정 도서관'],['Observatory Night','Midnight Library'],['天文台の夜','真夜中の図書館']],
+luca:[['마감 후 주방','루프탑 브런치'],['After-Hours Kitchen','Rooftop Brunch'],['閉店後の厨房','屋上のブランチ']],
+teo:[['자정 코딩','레트로 게임'],['Midnight Coding','Retro Games'],['真夜中のコーディング','レトロゲーム']],
+maru:[['새벽 트랙','수영장 데크'],['Dawn Track','Pool Deck'],['明け方のトラック','プールデッキ']],
+sion:[['자정 버스킹','작은 라이브 바'],['Midnight Busking','Small Live Bar'],['真夜中の路上ライブ','小さなライブバー']],
+kai:[['새벽 사무실 커피','밤 드라이브'],['Dawn Office Coffee','Night Drive'],['明け方のオフィスコーヒー','夜のドライブ']]};
+function secretLang(){return window.__LANG==='en'?1:window.__LANG==='ja'?2:0;}
+function secretTxt(ko,en,ja){return [ko,en,ja][secretLang()];}
+function secretOwnedCount(){return Object.keys(PERSIST.secretCuts).filter(k=>PERSIST.secretCuts[k]).length;}
+function secretImg(id,style){const d=document.createElement('div');d.style.cssText=style||'width:min(320px,86vw);aspect-ratio:320/625;max-height:62svh;margin:10px auto;border-radius:18px;background-size:cover;background-position:center top;box-shadow:0 12px 32px rgba(60,30,50,.35)';d.style.backgroundImage='url('+(window.__SECRET_CUTS||{})[id]+')';return d;}
+function maybeSecretEvent(done){
+ if(G.year<1||G.secretY===G.year||Math.random()>=0.35){done();return;}
+ const pool=datePool().filter(c=>(G.meets[c.k]||0)>=1&&(G.bonds[c.k]||0)>=8&&[1,2].some(n=>!PERSIST.secretCuts[c.k+'_'+n]));
+ if(!pool.length){done();return;}
+ pool.sort((a,b)=>(G.bonds[b.k]||0)-(G.bonds[a.k]||0));
+ const c=pool[Math.floor(Math.random()*Math.min(3,pool.length))];
+ const opts=[1,2].filter(n=>!PERSIST.secretCuts[c.k+'_'+n]);
+ const n=opts[Math.floor(Math.random()*opts.length)],id=c.k+'_'+n;
+ const title=SECRET_TITLES[c.k][secretLang()][n-1];
+ G.secretY=G.year;show('s2');
+ document.getElementById('encBadge').textContent=secretTxt('🌙 은밀한 초대','🌙 A Secret Invitation','🌙 秘密の招待');
+ const story=document.getElementById('encStory');
+ story.textContent=secretTxt('늦은 밤, '+c.n+'에게서 짧은 메시지가 왔다. “오늘만 보여줄게. 아무한테도 말하지 마.” — '+title,
+  'Late at night, a short message from '+c.n+': “Just for tonight. Don’t tell anyone.” — '+title,
+  '深夜、'+c.n+'から短いメッセージ。「今夜だけ見せる。誰にも言わないで」— '+title);
+ const box=document.getElementById('encChoices');box.innerHTML='';
+ const join=document.createElement('button');join.className='btn main';
+ join.innerHTML=secretTxt('몰래 따라간다','Slip away together','こっそりついていく')+'<small>-20'+secretTxt('만원','k won','万ウォン')+' · '+secretTxt('행동력','AP','行動力')+' -3 · ♥ +25</small>';
+ join.onclick=()=>{if(join.disabled)return;join.disabled=true;
+  const g0=G.gold||0,b0=G.bonds[c.k]||0;G.gold=Math.max(0,g0-20);G.hp=Math.max(0,(G.hp||0)-3);
+  PERSIST.secretCuts[id]=true;savePersist();bondUp(c,25);
+  story.textContent=secretTxt('둘만 아는 밤이었다. '+c.n+'의 은밀한 취미를 함께한 순간이 보관함에 남았다.','A night only you two know. The moment is kept in your vault.','二人だけが知る夜。その瞬間が保管庫に残った。')+' ('+bondDeltaTxt(c,b0,G.bonds[c.k]||0)+')';
+  box.innerHTML='';box.appendChild(secretImg(id));
+  const go=document.createElement('button');go.className='btn main';go.textContent=secretTxt('보관함에 넣고 돌아간다','Keep it and head back','保管して戻る');
+  go.onclick=()=>{go.disabled=true;done();};box.appendChild(go);};
+ const skip=document.createElement('button');skip.className='btn';
+ skip.textContent=secretTxt('오늘은 참는다','Hold back tonight','今夜は我慢する');
+ skip.onclick=()=>{skip.disabled=true;done();};
+ box.appendChild(join);box.appendChild(skip);}
+const _origMaybeScheduleEvent=maybeScheduleEvent;
+maybeScheduleEvent=function(i,o,done){maybeSecretEvent(()=>_origMaybeScheduleEvent(i,o,done));};
+function showSecretVault(){
+ show('s2');document.getElementById('encBadge').textContent=secretTxt('🔐 은밀한 보관함','🔐 Secret Vault','🔐 秘密の保管庫')+' '+secretOwnedCount()+'/40';
+ document.getElementById('encStory').textContent=secretTxt('랜덤한 밤에만 열리는 비밀. 모은 서비스컷은 새 플레이에서도 사라지지 않아요.','Secrets that open only on random nights. Collected cuts stay forever, even in a new playthrough.','ランダムな夜だけ開く秘密。集めたカットは新しいプレイでも消えません。');
+ const box=document.getElementById('encChoices');box.innerHTML='';
+ const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0';
+ const all=[...CHARS.F,...CHARS.M];
+ all.forEach(c=>{[1,2].forEach(n=>{const id=c.k+'_'+n,owned=!!PERSIST.secretCuts[id];
+  const b=document.createElement('button');b.style.cssText='border:0;padding:0;border-radius:12px;overflow:hidden;background:#2b2135;color:#fff;cursor:pointer';
+  if(owned){const im=secretImg(id,'width:100%;aspect-ratio:320/625;background-size:cover;background-position:center top');b.appendChild(im);}
+  else b.innerHTML='<div style="aspect-ratio:320/625;display:flex;align-items:center;justify-content:center;font-size:22px">🔒</div>';
+  const cap=document.createElement('div');cap.style.cssText='font-size:11px;padding:4px 2px';cap.textContent=owned?c.n+' · '+SECRET_TITLES[c.k][secretLang()][n-1]:'???';b.appendChild(cap);
+  b.onclick=()=>{if(!owned)return;box.innerHTML='';box.appendChild(secretImg(id));
+   const t=document.createElement('p');t.textContent=c.n+' · '+SECRET_TITLES[c.k][secretLang()][n-1];box.appendChild(t);
+   const bk=document.createElement('button');bk.className='btn back-btn';bk.textContent=secretTxt('← 보관함으로','← Back to vault','← 保管庫へ');bk.onclick=showSecretVault;box.appendChild(bk);};
+  grid.appendChild(b);});});
+ box.appendChild(grid);
+ const bk=document.createElement('button');bk.className='btn back-btn';bk.textContent=__L('← 스케줄 화면으로');bk.onclick=()=>yearScreen();box.appendChild(bk);}
+const _origShowCollection=showCollection;
+showCollection=function(){_origShowCollection();const box=document.getElementById('encChoices');
+ const b=document.createElement('button');b.className='btn main';
+ b.innerHTML=secretTxt('🔐 은밀한 보관함','🔐 Secret Vault','🔐 秘密の保管庫')+' '+secretOwnedCount()+'/40<small>'+secretTxt('랜덤한 밤의 서비스컷 · 영구 보관','Random-night service cuts · kept forever','ランダムな夜のカット · 永久保管')+'</small>';
+ b.onclick=showSecretVault;box.insertBefore(b,box.lastElementChild);};
