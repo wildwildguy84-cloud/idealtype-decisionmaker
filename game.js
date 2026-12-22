@@ -175,10 +175,10 @@ __L('무덤덤하게 지나가던 어느 날, 누군가 내게 먼저 말을 걸
 __L('7년차 마지막 해. 돌아보면 아쉬움, 앞을 보면 떨림. 마지막 선택을 해보자.')];
 
 /* 초반 이탈 개선: 천사 질문 5개→3개, 짧게. 스탯 총량 10점 유지(+4/+3/+3) */
-const DREAM_QUESTIONS=[
- [__L('갑자기 100만원이 생겼다!'), [['s',__L('일단 저축·투자'),4],['e',__L('옷이랑 머리부터 바꾼다'),4],['b',__L('듣고 싶던 강의를 산다'),4]]],
- [__L('축제에서 내 자리는?'), [['s',__L('부스 돈 계산 담당'),3],['e',__L('무대 앞 얼굴 담당'),3],['b',__L('기획·동선 담당'),3]]],
- [__L('7년 뒤 나는?'), [['s',__L('돈 걱정 없는 사람'),3],['e',__L('어딜 가도 눈에 띄는 사람'),3],['b',__L('뭐든 해내는 사람'),3]]]
+const DREAM_QUESTIONS=[ /* 선택지는 두 개만 (2026-12-23) */
+ [__L('갑자기 100만원이 생겼다!'), [['s',__L('일단 저축·투자'),4],['e',__L('옷이랑 머리부터 바꾼다'),4]]],
+ [__L('축제에서 내 자리는?'), [['b',__L('기획·동선 담당'),3],['s',__L('부스 돈 계산 담당'),3]]],
+ [__L('7년 뒤 나는?'), [['e',__L('어딜 가도 눈에 띄는 사람'),3],['b',__L('뭐든 해내는 사람'),3]]]
 ];
 function setGender(g){if(g!=='M'&&g!=='F')return;G.g=g;applyPersistToG();saveProgress(true);TT.send({event_type:'start',question_text:'gender',choice_text:g});}
 function toggleOpeningAudio914(){if(G.dreamStarted)return;const v=document.getElementById('openingVideo');v.muted=!v.muted;document.getElementById('openingAudio').textContent=v.muted?__L('소리 켜기'):__L('소리 끄기');if(v.play){const playback=v.play();if(playback?.catch)playback.catch(()=>{});}}
@@ -631,12 +631,12 @@ function addGiftOptions(c,box){
  const result=document.createElement('div');result.setAttribute('aria-live','polite');box.appendChild(result);
  let attempted=false;const run=G,enc=G.enc;
  const ready=()=>!attempted&&(G.bonds[c.k]||0)>=5;
- const update=()=>{launch.disabled=!ready();launch.textContent=attempted?__L('이번 만남의 선물은 끝났어요'):ready()?__L('🎁 선물 고르기 · 30만원'):__L('🔒 선물하기 · 호감도 5 이상 필요');};
+ const update=()=>{launch.disabled=!ready();launch.textContent=attempted?secretTxt('이번 만남의 선물은 끝났어요','Gift done for this meeting','今回のプレゼントは終了'):ready()?secretTxt('🎁 선물 고르기','🎁 Choose a gift','🎁 プレゼントを選ぶ'):secretTxt('🔒 선물하기','🔒 Give a gift','🔒 プレゼントする');};
  const choices=[];
- for(const [key,name] of GIFTS){const b=document.createElement('button');b.className='btn';b.textContent=name+__L(' · 30만원');choices.push(b);options.appendChild(b);
+ for(const [key,name] of GIFTS.slice().sort(()=>Math.random()-0.5).slice(0,2)){const b=document.createElement('button');b.className='btn';b.textContent=name;choices.push(b);options.appendChild(b);
   b.onclick=()=>{if(G!==run||G.enc!==enc||!ready()||options.hidden)return;if(G.gold<GIFT_COST){result.textContent=__L('잔액이 부족해요. (30만원 필요)');return;}
    attempted=true;const value=giftValue(c,key);
-   if(value){const g0=G.gold,b0=G.bonds[c.k]||0;G.gold-=GIFT_COST;bondUp(c,value);result.textContent=c.n+__josa(c.n,'이가')+__L(' ')+(value===10?__L('정말 좋아해요!'):__L('기뻐하며 받았어요.'))+' · '+bondDeltaTxt(c,b0,G.bonds[c.k]||0)+' · '+deltaTxt(__L('잔액'),g0,G.gold)+__L('만원');}
+   if(value){const g0=G.gold,b0=G.bonds[c.k]||0;G.gold-=GIFT_COST;bondUp(c,value);result.innerHTML='';const _p=document.createElement('p');_p.textContent=c.n+__josa(c.n,'이가')+__L(' ')+(value===10?__L('정말 좋아해요!'):__L('기뻐하며 받았어요.'));result.appendChild(_p);const _bh=deltaBarsHTML([{label:c.n+' '+__L('호감도'),before:b0,after:G.bonds[c.k]||0,max:100,bond:true}]);if(_bh){const _d=document.createElement('div');_d.innerHTML=_bh;result.appendChild(_d.firstChild);animateBars(result);}}
    else result.textContent=c.n+__josa(c.n,'이가')+__L(' 정중히 거절했어요. · 호감도 변화 없음 · 금액 차감 없음');
    options.hidden=true;for(const opt of choices)opt.disabled=true;update();
    TT.send({event_type:'answer',question_id:'gift'+G.enc,question_text:'gift:'+c.k,choice_text:key+':'+value});};}
@@ -679,31 +679,45 @@ function encounter(c,flavor,sceneKey){show('s2');eventBackdrop(sceneKey||LOCATIO
    TT.send({event_type:'answer',question_id:'enc'+G.enc,question_text:'encounter:'+c.k,choice_text:t.split('<')[0]+':'+(okk?'success+2':'fail-1')});
    window.__poglAlert((okk?__L('💗 성공! '):__L('😬 실패… '))+bondDeltaTxt(c,b0,G.bonds[c.k]||0)+(fxTxt.length?' · '+fxTxt.filter(Boolean).join(' · '):'')+(okk?'':__L(' · 조금 더 서로를 알아가 보자')));
    if(G.afterEnc){const f=G.afterEnc;G.afterEnc=null;f();}else endYearCheck();};box.appendChild(b);};
- const prefK=c.pref[0];/* v8.3: 라벨은 c.pref 기준 — c.ax 오타 수정 */
- const prefN={s:__L('재력'),e:__L('외모'),b:__L('두뇌'),c:__L('화술'),h:__L('교양'),i:__L('직관'),f:__L('체력')}[prefK];
- const pv=G.stats[prefK]||0;const pp=Math.min(90,50+(pv>=5?20:0)+(pv>=8?40:0));/* v7.8: 선호 스탯 5↑+20%p 8↑+40%p 상한90% */
- const bondRoll=()=>(Math.random()*100<pp)?2:-1;/* v7.8: 호감도 +2 성공/-1 실패 랜덤 */
- mk(__L('💗 조금 더 다가가 본다 — 호감도 +2 또는 -1<small>')+__L('성공 확률 ')+pp+'%</small>',{c:1},bondRoll);
- mk(__L('🤝 먼저 친구가 되자 — 호감도 +2 또는 -1<small>')+__L('성공 확률 ')+pp+'%</small>',{h:1},bondRoll);
- if((G.meets[c.k]||0)>=3){/* v8.1: 데이트는 만남 3회 이상만 신청 가능 */
-  const need=c.pref[0],needV=c.pref[1];const needN={s:__L('재력'),e:__L('외모'),b:__L('두뇌'),c:__L('화술'),h:__L('교양'),i:__L('직관'),f:__L('체력')}[need];
-  const pv=G.stats[need]||0;const dp=Math.min(90,50+(pv>=needV?20:0)+(pv>=8?20:0));/* v8.1: 중시 스탯 충족 +20%p · 8 이상 추가 +20%p · 상한 90% */
-  const b3=document.createElement('button');b3.className='btn main';
-  b3.innerHTML=__L('💝 데이트 신청 — 성공 확률 ')+dp+__L('% · 성공 시 호감도 +20<small>실패 확률 ')+(100-dp)+__L('% · 실패 시 이번 달 날아감</small>');
-  b3.onclick=()=>{if(b3.disabled)return;for(const action of box.querySelectorAll("button"))action.disabled=true;b3.disabled=true;G.hp=Math.max(0,G.hp-5);
-   if(Math.random()*100<dp){bondUp(c,20);/* v8.1: 데이트 성공 호감도 +100 → +20 */
-    TT.send({event_type:'answer',question_id:'date'+G.enc,question_text:'date:'+c.k,choice_text:'success@'+dp+'%'});}
-   else{TT.send({event_type:'answer',question_id:'date'+G.enc,question_text:'date:'+c.k,choice_text:'fail@'+dp+'%'});
-    const proceed=()=>{if(G.afterEnc){const f=G.afterEnc;G.afterEnc=null;f();}else endYearCheck();};
-    if(typeof poglDateFailed==='function'&&poglTotal('fate_retry')>0){poglDateFailed(c,dp,proceed);return;}
-    showStamp('reject',c.n+__L(': …미안, 아직은 조금 어색해. 다음에 또 봐. (데이트 실패 · 이번 달 날아감)'));proceed();return;}
-   if(G.afterEnc){const f=G.afterEnc;G.afterEnc=null;f();}else endYearCheck();};
-  box.appendChild(b3);}
-else{/* v8.1: 만남 3회 미만 — 데이트 차단 */
-  const b3x=document.createElement('button');b3x.className='btn';b3x.disabled=true;
-  b3x.innerHTML=__L('💝 데이트 신청 — 🔒 함께한 시간이 더 필요해(만남 ')+(G.meets[c.k]||0)+'/3)';
-  box.appendChild(b3x);}
- addGiftOptions(c,box);
+ const prefK=c.pref[0];
+ const pv=G.stats[prefK]||0;const pp=Math.min(90,50+(pv>=5?20:0)+(pv>=8?40:0));
+ const bondRoll=()=>(Math.random()*100<pp)?2:-1;
+ const encReact=(line,bars)=>{
+  document.getElementById('encStory').textContent=c.n+': '+line;
+  const box2=document.getElementById('encChoices');box2.innerHTML='';
+  const bh=deltaBarsHTML(bars);
+  if(bh){const d=document.createElement('div');d.innerHTML=bh;document.getElementById('encStory').appendChild(d.firstChild);animateBars(document.getElementById('encStory'));}
+  const go=document.createElement('button');go.className='btn main';go.textContent=secretTxt('다음 ▶','Next ▶','次へ ▶');
+  go.onclick=()=>{if(go.disabled)return;go.disabled=true;if(G.afterEnc){const f=G.afterEnc;G.afterEnc=null;f();}else endYearCheck();};
+  box2.appendChild(go);};
+ const mk2=(t,fx)=>{
+  const b=document.createElement('button');b.className='btn';b.textContent=t;
+  b.onclick=()=>{if(b.disabled)return;box.querySelectorAll('button').forEach(x=>x.disabled=true);
+   const bond=bondRoll();const b0=G.bonds[c.k]||0;bondUp(c,Math.max(0,b0+bond)-b0);
+   const bars=[{label:c.n+' '+__L('호감도'),before:b0,after:G.bonds[c.k]||0,max:100,bond:true}];
+   if(fx)for(const k in fx){const s0=G.stats[k]||0;G.stats[k]=s0+fx[k];bars.push({label:STATN[k],before:s0,after:G.stats[k],max:10});}
+   renderGauges();renderRight();
+   TT.send({event_type:'answer',question_id:'enc'+G.enc,question_text:'encounter:'+c.k,choice_text:t+':'+(bond>=2?'success+2':'fail-1')});
+   encReact(bond>=2?secretTxt('“오늘, 너랑 얘기해서 좋았어.”','“Talking with you today was nice.”','「今日、君と話せてよかった。」'):secretTxt('“음… 오늘은 여기까지 하자.”','“Hmm… let’s stop here today.”','「うーん…今日はここまでにしよう。」'),bars);};
+  box.appendChild(b);};
+ if((G.meets[c.k]||0)>=3){
+  const need=c.pref[0],needV=c.pref[1];
+  const dpv=G.stats[need]||0;const dp=Math.min(90,50+(dpv>=needV?20:0)+(dpv>=8?20:0));
+  const b3=document.createElement('button');b3.className='btn main';b3.textContent=secretTxt('💝 데이트 신청해보기','💝 Ask for a date','💝 デートに誘う');
+  b3.onclick=()=>{if(b3.disabled)return;box.querySelectorAll('button').forEach(x=>x.disabled=true);G.hp=Math.max(0,G.hp-5);
+   if(Math.random()*100<dp){const b0=G.bonds[c.k]||0;bondUp(c,20);
+    TT.send({event_type:'answer',question_id:'date'+G.enc,question_text:'date:'+c.k,choice_text:'success@'+dp+'%'});
+    encReact(secretTxt('“좋아. 그럼 우리, 데이트하는 거다?”','“Okay. So we’re dating now?”','「いいよ。じゃあ私たち、デートだね？」'),[{label:c.n+' '+__L('호감도'),before:b0,after:G.bonds[c.k]||0,max:100,bond:true}]);return;}
+   TT.send({event_type:'answer',question_id:'date'+G.enc,question_text:'date:'+c.k,choice_text:'fail@'+dp+'%'});
+   const proceed=()=>{if(G.afterEnc){const f=G.afterEnc;G.afterEnc=null;f();}else endYearCheck();};
+   if(window.pogl&&pogl.inShell&&typeof poglDateFailed==='function'){poglDateFailed(c,dp,proceed);return;}
+   encReact(secretTxt('“…미안, 아직은 조금 어색해. 다음에 또 봐.”','“…Sorry, it still feels a bit awkward. See you again.”','「…ごめん、まだ少しぎこちない。また会おう。」'),[]);};
+  box.appendChild(b3);
+  mk2(__L('💗 조금 더 다가가 본다'),{c:1});
+ }else{
+  mk2(__L('💗 조금 더 다가가 본다'),{c:1});
+  mk2(__L('🤝 먼저 친구가 되자'),{h:1});
+ }
 }
 
 /* === 7년 엔딩 판정 (순수 함수 — 검증 가능) === */
@@ -839,6 +853,7 @@ function showVN(c){const v=document.getElementById('vn');if(!v)return;
   if(n)n.style.display='none';}
  else{im.style.display='none';if(!n){n=document.createElement('div');n.className='noimg';v.insertBefore(n,v.firstChild);}
   const h=HOBBY[c.k]||['💕',''];n.innerHTML='<i>'+h[0]+'</i><span>'+(h[1]?__L('취미 · ')+h[1]:'')+'</span>';n.style.display='flex';}
+ const _vn=document.getElementById('vn');if(_vn)_vn.style.setProperty('--vn-pos',(typeof VN_POS!=='undefined'&&VN_POS[c.k])||'20%');
  document.getElementById('vnName').textContent=c.n;document.getElementById('vnSub').textContent=c.r+' · '+c.mbti;
  document.getElementById('encStory').classList.add('vnstory');}
 
@@ -1294,17 +1309,17 @@ function evFxText(fx,c){const p=[];
  if(fx.trade)p.push(STATN[fx.trade[0]]+'+1 '+STATN[fx.trade[1]]+'-1');
  return p.join(' · ');}
 function evApply(fx,c){
- const parts=[];
- if(fx.gold){const g0=G.gold||0;G.gold=Math.max(0,g0+fx.gold);parts.push(deltaTxt(__L('잔액'),g0,G.gold)+__L('만원'));}
+ const parts=[];const bars=[];G._lastBars=bars;
+ if(fx.gold){const g0=G.gold||0;G.gold=Math.max(0,g0+fx.gold);parts.push(deltaTxt(__L('잔액'),g0,G.gold)+__L('만원'));;}
  if(fx.bond){if(c){const b0=G.bonds[c.k]||0;
    if(fx.bondRaw){G.bonds[c.k]=b0+fx.bond;if(typeof showStamp==='function')showStamp('up',bondDeltaTxt(c,b0,G.bonds[c.k]));}
    else bondUp(c,fx.bond);
-   parts.push(bondDeltaTxt(c,b0,G.bonds[c.k]||0));}
+   parts.push(bondDeltaTxt(c,b0,G.bonds[c.k]||0));bars.push({label:c.n+' '+EV_MISC.bond,before:b0,after:G.bonds[c.k]||0,max:100,bond:true});}
   else{const g0=G.gold||0;G.gold=g0+10;parts.push(deltaTxt(__L('잔액'),g0,G.gold)+__L('만원'));}}
  if(fx.bondAll){const met=datePool().filter(x=>(G.meets[x.k]||0)>0);
    met.forEach(x=>{G.bonds[x.k]=(G.bonds[x.k]||0)+fx.bondAll;});
    if(met.length)parts.push(EV_MISC.bondAll+fx.bondAll);}
- if(fx.trade){for(const [k,d] of [[fx.trade[0],1],[fx.trade[1],-1]]){const v0=G.stats[k]||0;G.stats[k]=Math.max(0,v0+d);parts.push(deltaTxt(STATN[k],v0,G.stats[k]));}}
+ if(fx.trade){for(const [k,d] of [[fx.trade[0],1],[fx.trade[1],-1]]){const v0=G.stats[k]||0;G.stats[k]=Math.max(0,v0+d);parts.push(deltaTxt(STATN[k],v0,G.stats[k]));bars.push({label:STATN[k],before:v0,after:G.stats[k],max:10});}}
  if(fx.flag){G.flags=G.flags||{};G.flags[fx.flag]=true;}
  renderGauges();renderRight();return parts.filter(Boolean).join(' · ');}
 function showEventCard(ev,backdropKey,done){
@@ -1313,14 +1328,13 @@ function showEventCard(ev,backdropKey,done){
  const story=document.getElementById('encStory');
  story.textContent=evFill(ev.text,c);
  const box=document.getElementById('encChoices');box.innerHTML='';
- ev.choices.forEach(ch=>{
+ ev.choices.slice(0,2).forEach(ch=>{
   const b=document.createElement('button');b.className='btn';
-  const fx=evFxText(ch.fx,c);
-  b.innerHTML=evFill(ch.label,c)+(fx?'<small>'+fx+'</small>':'');
+  b.textContent=evFill(ch.label,c);
   b.onclick=()=>{if(b.disabled)return;
    box.querySelectorAll('button').forEach(x=>x.disabled=true);
-   const applied=evApply(ch.fx,c);
-   story.textContent=evFill(ch.out,c)+(applied?' ('+applied+')':'');
+   evApply(ch.fx,c);
+   storyWithBars([evFill(ch.out,c)],G._lastBars);
    box.innerHTML='';
    const go=document.createElement('button');go.className='btn main';
    go.textContent=EV_MISC.continue;
@@ -1361,16 +1375,14 @@ function finalScene(done){
  const box=document.getElementById('encChoices');box.innerHTML='';
  const opts=[
   {label:EV_MISC.finalLetter,out:EV_MISC.finalLetterOut,fx:c?{bond:6,bondRaw:true}:{hp:5}},
-  {label:EV_MISC.finalWork,out:EV_MISC.finalWorkOut,fx:{gold:50}},
   {label:EV_MISC.finalThanks,out:EV_MISC.finalThanksOut,fx:{bondAll:3}}];
  opts.forEach(ch=>{
   const b=document.createElement('button');b.className='btn';
-  const fx=evFxText(ch.fx,c);
-  b.innerHTML=ch.label+(fx?'<small>'+fx+'</small>':'');
+  b.textContent=ch.label;
   b.onclick=()=>{if(b.disabled)return;
    box.querySelectorAll('button').forEach(x=>x.disabled=true);
-   const applied=evApply(ch.fx,c);
-   story.textContent=ch.out+(applied?' ('+applied+')':'');
+   evApply(ch.fx,c);
+   storyWithBars([ch.out],G._lastBars);
    box.innerHTML='';
    const go=document.createElement('button');go.className='btn main';
    go.textContent=EV_MISC.continue;
@@ -1437,7 +1449,7 @@ function maybeSecretEvent(done){
   '深夜、'+c.n+'から短いメッセージ。「今夜だけ見せる。誰にも言わないで」— '+title);
  const box=document.getElementById('encChoices');box.innerHTML='';
  const join=document.createElement('button');join.className='btn main';
- join.innerHTML=secretTxt('몰래 따라간다','Slip away together','こっそりついていく')+'<small>-20'+secretTxt('만원','k won','万ウォン')+' · ♥ +25</small>';
+ join.textContent=secretTxt('몰래 따라간다','Slip away together','こっそりついていく');
  join.onclick=()=>{if(join.disabled)return;join.disabled=true;
   const g0=G.gold||0,b0=G.bonds[c.k]||0;G.gold=Math.max(0,g0-20);G.hp=Math.max(0,(G.hp||0)-3);
   PERSIST.secretCuts[id]=true;savePersist();bondUp(c,25);
@@ -1479,6 +1491,50 @@ showCollection=function(){_origShowCollection();const box=document.getElementByI
    상황 틀 12종을 캐릭터 이름만 바꿔 돌린다(말투 차이는 2단계).
    새 문구는 secretTxt(KO,EN,JA) 삼중 표기로 번역 누락을 막는다. */
 const T=secretTxt;
+
+/* === 선택 반응 대사 + 바 차오르기 (2026-12-23) === */
+const VN_POS={hayoon:'0%',mia:'0%',orion:'0%',sera:'0%',sion:'0%',jiho:'6%',derek:'8%',chloe:'10%',luna:'10%',soeun:'10%'};
+function deltaBarsHTML(bars){
+ if(!bars||!bars.length)return '';
+ const rows=bars.filter(b=>b.after!==b.before).map(b=>{
+  const max=b.max||10,p0=Math.max(0,Math.min(100,b.before/max*100)),p1=Math.max(0,Math.min(100,b.after/max*100));
+  const d=b.after-b.before;
+  return '<div class="delta-bar'+(b.bond?' bond':'')+(d<0?' down':'')+'"><span>'+b.label+'</span>'
+   +'<span class="db-track"><i class="db-fill" data-from="'+p0+'" data-to="'+p1+'"></i></span>'
+   +'<span class="db-val">'+b.before+' → '+b.after+' ('+(d>0?'+':'')+d+')</span></div>';}).join('');
+ return rows?'<div class="delta-bars">'+rows+'</div>':'';}
+function animateBars(root){
+ if(!root)return;
+ const fills=root.querySelectorAll('.db-fill');
+ const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ fills.forEach(f=>{f.style.width=f.dataset.from+'%';
+  if(reduced){f.style.width=f.dataset.to+'%';return;}
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.width=f.dataset.to+'%';}));});}
+function storyWithBars(lines,bars){
+ const story=document.getElementById('encStory');story.textContent='';
+ (lines||[]).forEach(l=>{const p=document.createElement('p');p.textContent=l;story.appendChild(p);});
+ const html=deltaBarsHTML(bars);
+ if(html){const d=document.createElement('div');d.innerHTML=html;story.appendChild(d.firstChild);animateBars(story);}}
+function reactStep(c,line,next){
+ /* 선택 직후: 캐릭터 반응 대사를 대화창에 먼저, 탭(다음)으로 넘김 */
+ sceneSay(c,[c.n+': '+line]);
+ const box=document.getElementById('encChoices');box.innerHTML='';
+ sceneBtn(box,T('다음 ▶','Next ▶','次へ ▶'),'',next,{main:true});}
+
+const SCENE_REACT={
+favor:{ans:[T('“역시 너밖에 없어. 고마워!”','“I knew I could count on you. Thanks!”','「やっぱり君しかいない。ありがとう！」'),T('“진짜? 그럼 같이 가자!”','“Really? Then let’s go together!”','「本当？じゃあ一緒に行こう！」'),T('“오, 든든한데? 조건까지 챙기다니.”','“Oh, reliable. Even checking the terms.”','「お、頼もしい。条件まで確認するなんて。」')],resp:[T('“괜찮아, 네 덕에 살았어.”','“I’m fine, you saved me.”','「大丈夫、君のおかげで助かった。」'),T('“끝까지 있어줘서 고마워.”','“Thanks for staying till the end.”','「最後までいてくれてありがとう。」')]},
+worry:{ans:[T('“…응, 천천히 말할게. 들어줘.”','“…Okay, I’ll go slow. Listen.”','「…うん、ゆっくり話す。聞いて。」'),T('“같이 있어주면 좀 나아질 것 같아.”','“Having you here might help.”','「一緒にいてくれたら少し楽かも。」'),T('“그 말, 위로가 되네.”','“That actually comforts me.”','「その言葉、慰めになるね。」')],resp:[T('“고마워. 마음이 좀 가벼워졌어.”','“Thanks. I feel lighter.”','「ありがとう。少し軽くなった。」'),T('“네 얘기도 들려줘서 고마워.”','“Thanks for sharing yours too.”','「君の話も聞かせてくれてありがとう。」')]},
+rival:{ans:[T('“좋아, 제대로 붙어보자!”','“Alright, let’s really compete!”','「よし、本気で勝負しよう！」'),T('“그 여유, 부럽네.”','“I envy that composure.”','「その余裕、うらやましい。」'),T('“오, 분석까지? 무섭네.”','“Oh, even analyzing? Scary.”','「お、分析まで？怖いね。」')],resp:[T('“졌지만 재밌었어. 다음엔 이길게.”','“I lost but it was fun. Next time I win.”','「負けたけど楽しかった。次は勝つ。」'),T('“같이 하니까 더 뜨겁네.”','“It’s hotter together.”','「一緒だと熱くなるね。」')]},
+chance:{ans:[T('“어, 진짜 우연이네? 반갑다!”','“Oh, what a coincidence? Good to see you!”','「え、本当に偶然？嬉しい！」'),T('“시간 돼? 잠깐 같이 걷자.”','“Got time? Walk with me a bit.”','「時間ある？少し一緒に歩こう。」'),T('“그렇게 말해주니 기분 좋다.”','“Hearing that makes me happy.”','「そう言われると嬉しい。」')],resp:[T('“오늘 우연, 나쁘지 않았어.”','“Today’s coincidence wasn’t bad.”','「今日の偶然、悪くなかった。」'),T('“다음엔 우연 말고 약속으로 보자.”','“Next time, not coincidence — a plan.”','「次は偶然じゃなく約束で会おう。」')]},
+money:{ans:[T('“그렇게까지? 고마워, 진짜.”','“You’d do that? Really, thanks.”','「そこまで？本当にありがとう。」'),T('“같이 계산하면 부담이 덜하네.”','“Splitting makes it lighter.”','「割り勘だと負担が軽いね。」'),T('“오, 돈 관리 잘하네?”','“Oh, good with money?”','「お、お金の管理うまいね？」')],resp:[T('“덕분에 한숨 돌렸어.”','“Thanks to you, I can breathe.”','「おかげで一息つけた。」'),T('“다음엔 내가 살게. 약속.”','“Next time I’ll pay. Promise.”','「次は私がおごる。約束。」')]},
+study:{ans:[T('“좋아, 핵심만 파자!”','“Okay, just the core!”','「よし、核心だけやろう！」'),T('“카페에서 하면 집중될 것 같아.”','“A café might help me focus.”','「カフェなら集中できそう。」'),T('“출제 패턴? 그거 믿어도 돼?”','“Exam patterns? Can I trust that?”','「出題パターン？信じていいの？」')],resp:[T('“이제 좀 감이 잡혀. 고마워.”','“Now I get it. Thanks.”','「やっと掴めてきた。ありがとう。」'),T('“같이 공부하니 덜 지루하네.”','“Studying together is less boring.”','「一緒に勉強すると退屈じゃないね。」')]},
+sport:{ans:[T('“좋아, 오늘 제대로 움직이자!”','“Alright, let’s really move today!”','「よし、今日はしっかり動こう！」'),T('“무리 안 하게 페이스 맞춰줘.”','“Keep my pace, don’t overdo it.”','「無理しないペースで合わせて。」'),T('“자세까지 봐주다니, 프로네.”','“Checking my form too? Pro.”','「フォームまで見てくれるなんてプロだね。」')],resp:[T('“몸이 개운해. 또 하자.”','“I feel refreshed. Let’s do it again.”','「体がすっきり。またやろう。」'),T('“옆에서 응원해주니 힘이 나.”','“Your cheering gives me strength.”','「応援してくれると力が出る。」')]},
+festival:{ans:[T('“힘쓰는 건 맡길게. 든든하다!”','“Heavy lifting is yours. Reliable!”','「力仕事は任せる。頼もしい！」'),T('“홍보 문구 기대할게!”','“Looking forward to the promo copy!”','「宣伝文句楽しみにしてる！」'),T('“동선까지 짜주면 완벽하지.”','“Planning the flow would be perfect.”','「動線まで組んでくれたら完璧。」')],resp:[T('“괜찮아? 손 다친 데는 없어?”','“Are you okay? No hurt hands?”','「大丈夫？手は怪我してない？」'),T('“마무리까지 같이해줘서 고마워.”','“Thanks for staying to the end.”','「最後まで一緒にやってくれてありがとう。」')]},
+hobby:{ans:[T('“좋아, 처음부터 알려줄게!”','“Okay, I’ll teach you from scratch!”','「よし、最初から教えるね！」'),T('“재료비까지? 그럼 더 열심히 가르칠게.”','“Materials too? Then I’ll teach harder.”','「材料費まで？じゃあもっと熱心に教える。」'),T('“취향이 맞다니, 신기하네.”','“Same taste? Amazing.”','「趣味が合うなんて不思議。」')],resp:[T('“이거, 네가 만든 거 맞아? 잘했어.”','“You made this? Well done.”','「これ君が作ったの？上手だね。」'),T('“다음 모임, 꼭 와야 해.”','“Next session, you must come.”','「次の集まり、絶対来てね。」')]},
+gift:{ans:[T('“그 친구 취향부터… 역시 너답다.”','“Start with their taste… so you.”','「その友達の好みから…君らしい。」'),T('“보태준다니, 마음이 크네.”','“Chipping in? Big heart.”','「足してくれるなんて、心が広いね。」'),T('“포장까지? 섬세하네.”','“Even wrapping? Delicate.”','「包装まで？繊細だね。」')],resp:[T('“카드 문구, 같이 쓰니까 더 좋네.”','“Writing the card together is nicer.”','「カードの文句、一緒に書くともっと良いね。」'),T('“네 취향, 기억해둘게.”','“I’ll remember your taste.”','「君の好み、覚えておくね。」')]},
+misunderstand:{ans:[T('“…알겠어. 말해줘서 고마워.”','“…Okay. Thanks for telling me.”','「…わかった。話してくれてありがとう。」'),T('“커피로 풀리는 건 아니지만… 고마워.”','“Coffee won’t fix it, but… thanks.”','「コーヒーで解決じゃないけど…ありがとう。」'),T('“그, 그런 식으로 말하면 부끄럽잖아.”','“S-saying it like that is embarrassing.”','「そ、そんな言い方恥ずかしいじゃん。」')],resp:[T('“약속, 꼭 지켜줘.”','“Promise, keep it.”','「約束、絶対守ってね。」'),T('“오늘 같이 있어줘서 고마워.”','“Thanks for staying today.”','「今日一緒にいてくれてありがとう。」')]},
+cheer:{ans:[T('“네 말 들으니 용기가 나.”','“Your words give me courage.”','「君の言葉で勇気が出る。」'),T('“산책 가자. 긴장이 풀릴 것 같아.”','“Let’s walk. It might ease the nerves.”','「散歩しよう。緊張がほぐれそう。」'),T('“약속할게. 제일 먼저 전화할게.”','“I promise. I’ll call you first.”','「約束する。一番に電話するね。」')],resp:[T('“파이팅! 나도 외칠게.”','“Fighting! I’ll shout too.”','「ファイティン！私も叫ぶね。」'),T('“부적까지… 소중히 간직할게.”','“A charm too… I’ll treasure it.”','「お守りまで…大事にするね。」')]},
+};
 const SCENE_FRAMES=[
 {id:'favor',place:'cafe',
  intro:[T('야, 오늘 카페 대타 펑크 났대. 사장님이 너 오면 시급 두 배 준다는데… 같이 갈래?','Hey, the café shift fell through today. The owner said double pay if you come… want to go together?','ねえ、今日カフェの代打が飛んだって。店長が君が来たら時給2倍だって…一緒に行く？'),
@@ -1682,11 +1738,11 @@ function fxHint(o,c){const p=[];
  if(o.gold)p.push((o.gold>0?'+':'')+o.gold+T('만원','k won','万ウォン'));
  if(o.bond)p.push(c.n+' '+T('호감도','affection','好感度')+' ↑');
  return p.join(' · ');}
-function applySceneFx(o,c){const parts=[];
- if(o.fx)for(const k in o.fx){const v0=G.stats[k]||0;G.stats[k]=Math.max(0,v0+o.fx[k]);parts.push(deltaTxt(STATN[k],v0,G.stats[k]));}
- if(o.gold){const g0=G.gold||0;G.gold=Math.max(0,g0+o.gold);parts.push(deltaTxt(__L('잔액'),g0,G.gold)+T('만원','k won','万ウォン'));}
- if(o.bond){const b0=G.bonds[c.k]||0;bondUp(c,o.bond);parts.push(bondDeltaTxt(c,b0,G.bonds[c.k]||0));}
- renderGauges();renderRight();return parts.filter(Boolean).join(' · ');}
+function applySceneFx(o,c){const bars=[];
+ if(o.fx)for(const k in o.fx){const v0=G.stats[k]||0;G.stats[k]=Math.max(0,v0+o.fx[k]);bars.push({label:STATN[k],before:v0,after:G.stats[k],max:10});}
+ if(o.gold){const g0=G.gold||0;G.gold=Math.max(0,g0+o.gold);}
+ if(o.bond){const b0=G.bonds[c.k]||0;bondUp(c,o.bond);bars.push({label:c.n+' '+T('호감도','affection','好感度'),before:b0,after:G.bonds[c.k]||0,max:100,bond:true});}
+ renderGauges();renderRight();return bars;}
 function sceneSay(c,lines){const story=document.getElementById('encStory');story.textContent='';
  lines.forEach(l=>{const p=document.createElement('p');p.textContent=evFill(l,c);story.appendChild(p);});}
 function sceneBtn(box,label,hint,fn,opts){const b=document.createElement('button');b.className='btn'+((opts&&opts.main)?' main':'');
@@ -1724,32 +1780,43 @@ function renderScene(c,frame){
  sceneSay(c,[c.n+': '+frame.intro[0],frame.intro[1]].concat(costumeLine?[costumeLine]:[]));
  const head=document.createElement('p');head.className='scene-q';
  head.textContent=T('어떻게 답할까?','How do you reply?','どう答える？');box.appendChild(head);
- frame.ans.forEach((a,ai)=>{
-  const locked=a.cond&&(G.stats[a.cond[0]]||0)<a.cond[1];
-  const hint=locked?'🔒 '+STATN[a.cond[0]]+' '+a.cond[1]+T(' 이상 필요','+ required','以上必要'):fxHint(a,c);
-  sceneBtn(box,a.t,hint,()=>{
-   const d1=applySceneFx(a,c);
-   sceneSay(c,[evFill(frame.ev[ai],c)]);
-   if(d1){const p=document.createElement('p');p.className='scene-delta';p.textContent=d1;document.getElementById('encStory').appendChild(p);}
-   box.innerHTML='';
-   const head2=document.createElement('p');head2.className='scene-q';
-   head2.textContent=T('사건이 일어났다. 어떻게 할까?','Something happened. What now?','事件が起きた。どうする？');box.appendChild(head2);
-   frame.resp.forEach((r,ri)=>{
-    sceneBtn(box,r.t,fxHint(r,c),()=>{
-     const d2=applySceneFx(r,c);
-     recordMeet(c); /* 만남 기록·코스튬 보너스는 장면 완료 시점 */
-     sceneSay(c,[evFill(frame.res[ri],c)]);
-     if(d2){const p=document.createElement('p');p.className='scene-delta';p.textContent=d2;document.getElementById('encStory').appendChild(p);}
-     box.innerHTML='';
-     G.sceneN=(G.sceneN||0)+1;G.lastChoice=frame.id;saveProgress(true);
-     const last=G.sceneN>=sceneMax();
-     if((G.meets[c.k]||0)>=3){
-      sceneBtn(box,T('💝 데이트 신청해보기','💝 Ask for a date','💝 デートに誘う'),T('성공하면 호감도 +20','Success: +20 affection','成功で好感度+20'),()=>{
-       G.afterEnc=()=>afterScene();encounter(c,T('이야기가 끝나고도 발걸음이 떨어지지 않는다.','Even after the story ends, your feet won’t move.','話が終わっても足が離れない。'),LOCATION_ART[frame.place]||'campus');});}
-     addGiftOptions(c,box);
-     sceneBtn(box,last?T('연말로 →','To year-end →','年末へ →'):T('다음 이야기 →','Next story →','次の物語へ →'),'',()=>afterScene(),{main:true});
-    });});
-  },{disabled:!!locked});});}
+ /* 선택지는 두 개만: 스탯 조건 답은 조건을 채웠을 때 한 자리로 교체 */
+ const condIdx=frame.ans.findIndex(a=>a.cond);
+ const condOk=condIdx>=0&&(G.stats[frame.ans[condIdx].cond[0]]||0)>=frame.ans[condIdx].cond[1];
+ const normalIdx=[0,1].filter(x=>x!==condIdx);
+ const pickIdx=condOk?[normalIdx[(G.year+(G.sceneN||0))%normalIdx.length],condIdx]:normalIdx;
+ const react=(SCENE_REACT[frame.id]||{ans:[],resp:[]});
+ pickIdx.forEach(ai=>{
+  const a=frame.ans[ai];
+  sceneBtn(box,a.t,'',()=>{
+   const bars1=applySceneFx(a,c);
+   reactStep(c,react.ans[ai]||T('“고마워.”','“Thanks.”','「ありがとう。」'),()=>{
+    storyWithBars([evFill(frame.ev[ai],c)],bars1);
+    box.innerHTML='';
+    const head2=document.createElement('p');head2.className='scene-q';
+    head2.textContent=T('사건이 일어났다. 어떻게 할까?','Something happened. What now?','事件が起きた。どうする？');box.appendChild(head2);
+    frame.resp.slice(0,2).forEach((r,ri)=>{
+     sceneBtn(box,r.t,'',()=>{
+      const bars2=applySceneFx(r,c);
+      recordMeet(c);
+      reactStep(c,react.resp[ri]||T('“오늘 고마웠어.”','“Thanks for today.”','「今日ありがとう。」'),()=>{
+       storyWithBars([evFill(frame.res[ri],c)],bars2);
+       box.innerHTML='';
+       G.sceneN=(G.sceneN||0)+1;G.lastChoice=frame.id;saveProgress(true);
+       const last=G.sceneN>=sceneMax();
+       const nextBtn=()=>sceneBtn(box,last?T('연말로 →','To year-end →','年末へ →'):T('다음 이야기 →','Next story →','次の物語へ →'),'',()=>afterScene(),{main:true});
+       if((G.meets[c.k]||0)>=3){
+        sceneBtn(box,T('💝 데이트 신청해보기','💝 Ask for a date','💝 デートに誘う'),'',()=>{
+         G.afterEnc=()=>afterScene();encounter(c,T('이야기가 끝나고도 발걸음이 떨어지지 않는다.','Even after the story ends, your feet won’t move.','話が終わっても足が離れない。'),LOCATION_ART[frame.place]||'campus');});
+        nextBtn();
+       }else if((G.bonds[c.k]||0)>=5){
+        addGiftOptions(c,box);
+        nextBtn();
+       }else nextBtn();
+      });
+     });});
+   });
+  });});}
 function afterScene(){
  maybeSecretEvent(()=>maybeSceneEvent(()=>{
   if((G.sceneN||0)>=sceneMax())yearEndScene();else yearScreen();}));}
@@ -1766,7 +1833,7 @@ function maybeSceneEvent(done){
  const ev=pool[Math.floor(Math.random()*pool.length)];
  G.evSeen[ev.id]=true;G.evN++;
  showEventCard(ev,'campus',done);}
-function yearEndScene(){ /* 연말 장면: 쉴 곳을 고르면 한 해가 닫힌다 */
+function yearEndScene(){ /* 연말 장면: 쉴 곳 두 곳 중 하나를 고르면 한 해가 닫힌다 */
  if(G.restPending)return;G.restPending=true;
  show('s2');eventBackdrop('home');
  document.getElementById('encBadge').textContent=T('🌙 연말 · 한 해의 끝','🌙 Year-End','🌙 年末・一年の終わり');
@@ -1774,28 +1841,24 @@ function yearEndScene(){ /* 연말 장면: 쉴 곳을 고르면 한 해가 닫�
  const p=document.createElement('p');
  p.textContent=T('한 해가 저문다. 마지막 밤, 어디에서 쉴까?','The year draws to a close. Where will you rest on its last night?','一年が暮れる。最後の夜、どこで休む？');
  story.appendChild(p);
- const bal=document.createElement('strong');bal.style.display='block';
- bal.textContent='💰 '+T('잔여 금액: ','Balance: ','残高： ')+G.gold+T('만원','k won','万ウォン');
- story.appendChild(bal);
  const box=document.getElementById('encChoices');box.innerHTML='';
  const opts=[
   ['home',T('🏠 집에서 쉬기','🏠 Rest at home','🏠 家で休む'),0,{f:1}],
-  ['cafe',T('☕ 커피숍에서 쉬기','☕ Rest at a café','☕ カフェで休む'),10,{e:1}],
-  ['hotel',T('🏨 호텔에서 쉬기','🏨 Rest at a hotel','🏨 ホテルで休む'),30,{e:1,f:1}],
-  ['luxury',T('✨ 특급호텔에서 쉬기','✨ Luxury hotel','✨ 高級ホテルで休む'),60,{e:2,f:1}]];
+  ['hotel',T('🏨 호텔에서 쉬기','🏨 Rest at a hotel','🏨 ホテルで休む'),30,{e:1,f:1}]];
  opts.forEach(([key,name,cost,fx])=>{
-  const hint=cost+' '+T('만원','k won','万ウォン')+' · '+Object.keys(fx).map(k=>STATN[k]+' ↑').join(' ')
-   +(key==='cafe'?T(' · 인연 이벤트 기회',' · chance to meet someone',' · 出会いのチャンス'):'');
-  sceneBtn(box,name,hint,()=>{
+  sceneBtn(box,name,'',()=>{
    G.restPending=false;G.restCompletedYear=G.year;
-   const parts=[];const g0=G.gold;G.gold=Math.max(0,g0-cost);
-   if(cost)parts.push(deltaTxt(__L('잔액'),g0,G.gold)+T('만원','k won','万ウォン'));
-   for(const k in fx){const v0=G.stats[k]||0;G.stats[k]=v0+fx[k];parts.push(deltaTxt(STATN[k],v0,G.stats[k]));}
+   const bars=[];const g0=G.gold;G.gold=Math.max(0,g0-cost);
+   for(const k in fx){const v0=G.stats[k]||0;G.stats[k]=v0+fx[k];bars.push({label:STATN[k],before:v0,after:G.stats[k],max:10});}
    renderGauges();renderRight();
-   if(parts.length&&typeof showStamp==='function')showStamp('up',parts.filter(Boolean).join(' · '));
-   if(key==='cafe'&&(G.stats.e||0)>=7&&Math.random()<0.5){
-    const c=datePool().find(x=>x.place==='cafe'&&availableContact(x)&&x.cond(G.stats));
-    if(c){G.afterEnc=()=>endYearCheck(false);encounter(c,__L('커피를 마시며 쉬는데, 옆자리에서 반가운 목소리가 들렸다.'));return;}}
-   endYearCheck(false);
+   const proceed=()=>{
+    if(key==='hotel'&&(G.stats.e||0)>=7&&Math.random()<0.5){
+     const c=datePool().find(x=>x.place==='cafe'&&availableContact(x)&&x.cond(G.stats));
+     if(c){G.afterEnc=()=>endYearCheck(false);encounter(c,__L('커피를 마시며 쉬는데, 옆자리에서 반가운 목소리가 들렸다.'));return;}}
+    endYearCheck(false);};
+   storyWithBars([key==='home'
+    ?T('집에서 푹 쉬었다. 한 해의 피로가 풀린다.','Rested well at home. The year’s fatigue melts away.','家でゆっくり休んだ。一年の疲れが解ける。')
+    :T('호텔에서 푹 쉬었다. 내일의 내가 달라 보인다.','Rested well at the hotel. Tomorrow’s me looks different.','ホテルでゆっくり休んだ。明日の自分が違って見える。')],bars);
+   box.innerHTML='';
+   sceneBtn(box,T('다음 해로 →','To next year →','来年へ →'),'',proceed,{main:true});
   },{disabled:G.gold<cost});});}
-
