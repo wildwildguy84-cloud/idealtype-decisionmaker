@@ -658,3 +658,25 @@ html[lang="ja"] .wardrobe-grid button span,html[lang="en"] .wardrobe-grid button
  #s0 .dream-title{font-size:18px;margin:4px 0 6px}
  .room-stage{height:72svh!important;max-height:72svh!important}
 }
+
+/* === 대화-사건 구조 1단계 허브 (2026-12-22) === */
+.room-nav{grid-template-columns:repeat(3,1fr)!important}
+#choices{display:block!important}
+#choices .btn.main.story-start{display:block;width:100%;min-height:64px;border-radius:16px;
+ font-size:19px;font-weight:800;flex-direction:column;gap:2px;padding:12px 16px}
+#choices .btn.main.story-start small{display:block!important;font-size:12.5px;font-weight:600;opacity:.85}
+.scene-dots{letter-spacing:3px;font-size:13px}
+.scene-dots-label{font-size:11px;opacity:.85}
+#statStrip{display:flex;gap:4px;margin:8px 0 2px}
+#statStrip .ss{flex:1;min-width:0;text-align:center;background:#fffdf8;border:1px solid var(--room-line,#e7dcca);
+ border-radius:10px;padding:5px 2px 4px}
+#statStrip .ss b{display:block;font-size:11px;color:#2E3A6B;white-space:nowrap}
+#statStrip .ss i{display:block;height:5px;background:#EFE6D8;border-radius:3px;margin:3px 4px 2px;overflow:hidden}
+#statStrip .ss i em{display:block;height:100%;background:#C9A25E;border-radius:3px}
+#statStrip .ss u{display:block;font-size:11px;font-weight:800;color:#8A6D3B;text-decoration:none}
+.scene-q{font-weight:800;font-size:16px;color:#2E3A6B;margin:14px 2px 8px}
+.scene-delta{margin-top:8px;font-weight:700;color:#8A6D3B;font-size:14px}
+#encChoices .btn small{display:block;font-size:12.5px;font-weight:600;color:#8A6D3B;margin-top:2px}
+#encChoices .btn.main small{color:#EBD49C}
+/* 허브 스탯은 한 줄 스트립으로 통일, 무대 위 중복 바 숨김 */
+#statOverlay{display:none!important}
