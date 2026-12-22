@@ -653,3 +653,8 @@ html[lang="en"] #choices .act-fx{font-size:11px;word-break:normal}
 /* EN/JA 프로필 아트 전신 */
 .ptext-art{object-fit:contain;background:linear-gradient(180deg,#F6EBD8,#EBDCC2)}
 html[lang="ja"] .wardrobe-grid button span,html[lang="en"] .wardrobe-grid button span{word-break:normal;overflow-wrap:anywhere}
+@media (orientation:landscape) and (max-height:500px){
+ #s0 .opening-frame{width:min(100%,calc(40svh*.75))!important;max-height:40svh!important;margin-inline:auto!important}
+ #s0 .dream-title{font-size:18px;margin:4px 0 6px}
+ .room-stage{height:72svh!important;max-height:72svh!important}
+}

@@ -661,7 +661,7 @@ function encounter(c,flavor,sceneKey){show('s2');eventBackdrop(sceneKey||LOCATIO
   const _bb=document.createElement('button');_bb.className='btn';_bb.textContent=__L('…눈이 마주치지 않았다');
   _bb.onclick=()=>{if(G.afterEnc){const f=G.afterEnc;G.afterEnc=null;f();}else endYearCheck();};_b.appendChild(_bb);return;}
  showVN(c);eventBackdrop(sceneKey||LOCATION_ART[c.place]||'campus',true);G.enc++;G.meets[c.k]=(G.meets[c.k]||0)+1;const n=G.meets[c.k];if(window.__costumeBonus)window.__costumeBonus(c);
- document.getElementById('encBadge').textContent='💕 '+(20+G.year)+__L('살, ')+c.n+__josa(c.n,'과와')+__L(' ')+(n===1?__L('첫 만남'):__L('재회 ')+n+__L('번째'))+__L(' · 만난 횟수 ')+n+'/3';
+ document.getElementById('encBadge').textContent='💕 '+(20+G.year)+__L('살, ')+c.n+__josa(c.n,'과와')+__L(' ')+(n===1?__L('첫 만남'):__L('재회 ')+n+__L('번째'))+' · '+n+'/3';
  const met={soeun:__L('독서모임에서 나란히 앉게 됐다. 그 사람이 읽던 책 제목을 나도 몰래 읽기 시작했다.'),
  chloe:__L('밴드 합주실에서 드럼을 치던 사람이 웃으며 드럼스틱을 내밀었다.'),
  luna:__L('체육관 러닝머신 옆에서 만났는데, 별 이야기를 하더니 갑자기 "내 행성에 올래?"라고 물었다.'),
