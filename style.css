@@ -711,3 +711,28 @@ html[lang="ja"] .wardrobe-grid button span,html[lang="en"] .wardrobe-grid button
 .vn-tag b{font-size:19px!important;line-height:1.2}
 .vn-tag small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .room-stage{height:44svh!important;max-height:44svh!important}
+
+/* === 대화 장면 선택지 한 화면 맞춤 + 명찰·대화창 배치 (2026-12-22 밤) ===
+   실기기 가시 높이(약 700px, 브라우저 UI 포함)에서 선택지가 잘리던 문제.
+   사용자 지시: 명찰은 얼굴을 침범하지 않는 선에서 이미지 위쪽에,
+   대화창은 이미지 하단에 오버레이(다리만 가림), 확보한 공간으로
+   선택 버튼을 더 크게. 답 3개가 스크롤 없이 다 보이고 눌린다. */
+#s2 .month-badge{margin-bottom:6px}
+#s2 .vn{height:calc(100svh - 438px)!important;min-height:210px!important;max-height:420px!important}
+#s2 .scene-art{max-height:calc(100svh - 438px);min-height:140px}
+/* 명찰: 이미지 위쪽 왼쪽, 얼굴(중앙~오른쪽)을 가리지 않게 한 줄 알약 */
+#s2 .vn-tag{top:12px!important;bottom:auto!important;left:12px!important;
+ padding:6px 14px 7px!important;border-radius:999px!important}
+#s2 .vn-tag b{display:inline!important;font-size:17px!important}
+#s2 .vn-tag small{display:inline!important;margin-left:8px;font-size:12px;opacity:.85}
+/* 대화창: 이미지 하단 오버레이 */
+#s2 #encStory{position:relative;z-index:3;margin:-92px 22px 0;padding:11px 15px;
+ font-size:14.5px;line-height:1.55;background:rgba(255,253,248,.96)}
+#s2 .scene-q{margin:12px 2px 7px;font-size:16px}
+#s2 #encChoices .btn{min-height:58px;margin:7px 0;padding:11px 16px;line-height:1.45;font-size:15.5px}
+#s2 #encChoices .btn small{margin-top:2px;font-size:13px}
+@media (max-height:760px){
+ #s2 .vn{height:calc(100svh - 462px)!important;min-height:190px!important}
+ #s2 #encStory{margin-top:-88px;padding:10px 14px;line-height:1.5}
+ #s2 #encChoices .btn{min-height:54px;padding:10px 15px}
+}
