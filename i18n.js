@@ -510,10 +510,72 @@
   "짧은 인사에 답장이 줄줄이 왔다. 7년이 헛되지 않았다.": "短い挨拶に返事が次々来た。7年は無駄じゃなかった。"
  }
 };
+
+  var EXTRA3 = {
+    en: {
+      '💼 알바 등록<small>편의점 +30만원(재력+1) · 과외 +70만원(두뇌+2) · 모델 +100만원(외모+2)</small>': '💼 Part-time jobs<small>Store +300k (Wealth+1) · Tutoring +700k (Brains+2) · Modeling +1M (Looks+2)</small>',
+      '+30만원 · 재력+1': '+300k · Wealth+1',
+      '<b>📋 등록한 스케줄</b>': '<b>📋 Scheduled</b>',
+      '만원': '0k won',
+      ' · 반복 체감 적용': ' · repeat diminishing applied',
+      '✕취소': '✕Cancel',
+      '예상 잔액 변화 ': 'Expected balance change ',
+      '만원 · 실행 후 잔액 ': '0k won · balance after ',
+      '<b>📋 등록한 스케줄</b><br><small>아직 없어요. 활동을 등록하면 순서와 예상 비용이 여기 보여요.</small>': '<b>📋 Scheduled</b><br><small>Nothing yet. Register activities to see order and expected costs here.</small>',
+      '인연은 만났지만 연인으로 이어지지는 않았다. 그래도 7년은 헛되지 않았다. 20살의 아침은 언제나 다시 온다.': 'I met people, but none became my partner. Still, the 7 years were not wasted. The morning of age 20 always comes again.',
+      '아직 운명의 인연을 만나지 못했다. 하지만 20살의 아침은 언제나 다시 온다.': 'I have not met my fated one yet. But the morning of age 20 always comes again.',
+      '% · 호감도 ': '% · Affection ',
+      '회': ' times',
+      ' · 만남 ': ' · Met ',
+            ' ': ' ',
+      ' 정중히 거절했어요. · 호감도 변화 없음 · 금액 차감 없음': ' politely declined. · No affection change · No charge',
+      '의 인연이 운명으로 이어질 준비가 됐다」': "'s connection is ready to become destiny」",
+      '</span>': '</span>',
+      ' 되었고 <span class="pink">': ' and ended up with <span class="pink">',
+      ' 이어졌다 <span class="heart">♥</span>': ' <span class="heart">♥</span>',
+      ' 나와 함께 저마다의 7년을 기억한다.': ' remembers the seven years we spent together.',
+      ' 중시해.': ' most.',
+      ' 코스튬을 좋아해요! ': ' loves the costume! ',
+      ' 되었고 ': ' and ',
+      ' 이어졌다': ' and I ended up together',
+      '인연은 다음 생에…': 'my fated one waits in the next life…',
+      '복사에 실패했어요. 아래 내용을 직접 복사해 주세요.\n': 'Copy failed. Please copy the text below manually.\n'
+    },
+    ja: {
+      '💼 알바 등록<small>편의점 +30만원(재력+1) · 과외 +70만원(두뇌+2) · 모델 +100만원(외모+2)</small>': '💼 バイト登録<small>コンビニ +30万ウォン(財力+1) · 家庭教師 +70万ウォン(頭脳+2) · モデル +100万ウォン(外見+2)</small>',
+      '+30만원 · 재력+1': '+30万ウォン · 財力+1',
+      '<b>📋 등록한 스케줄</b>': '<b>📋 登録したスケジュール</b>',
+      '만원': '万ウォン',
+      ' · 반복 체감 적용': ' · 繰り返し逓減適用',
+      '✕취소': '✕取消',
+      '예상 잔액 변화 ': '予想残高変化 ',
+      '만원 · 실행 후 잔액 ': '万ウォン · 実行後の残高 ',
+      '<b>📋 등록한 스케줄</b><br><small>아직 없어요. 활동을 등록하면 순서와 예상 비용이 여기 보여요.</small>': '<b>📋 登録したスケジュール</b><br><small>まだありません。活動を登録すると順序と予想費用がここに表示されます。</small>',
+      '인연은 만났지만 연인으로 이어지지는 않았다. 그래도 7년은 헛되지 않았다. 20살의 아침은 언제나 다시 온다.': '縁には出会ったけれど、恋人にはならなかった。それでも7年間は無駄じゃなかった。20歳の朝はいつもまた来る。',
+      '아직 운명의 인연을 만나지 못했다. 하지만 20살의 아침은 언제나 다시 온다.': 'まだ運命の相手に出会えていない。でも20歳の朝はいつもまた来る。',
+      '% · 호감도 ': '% · 好感度 ',
+      '회': '回',
+      ' · 만남 ': ' · 出会い ',
+            ' ': '',
+      ' 정중히 거절했어요. · 호감도 변화 없음 · 금액 차감 없음': 'は丁寧に断った。 · 好感度変化なし · 請求なし',
+      '의 인연이 운명으로 이어질 준비가 됐다」': 'との縁が運命へつながる準備ができた」',
+      '</span>': '</span>',
+      ' 되었고 <span class="pink">': 'になり、<span class="pink">',
+      ' 이어졌다 <span class="heart">♥</span>': 'と結ばれた <span class="heart">♥</span>',
+      ' 나와 함께 저마다의 7년을 기억한다.': 'は、私と過ごした7年間を覚えている。',
+      ' 중시해.': 'を重視してる。',
+      ' 코스튬을 좋아해요! ': 'が衣装を気に入ってる！',
+      ' 되었고 ': 'になって、',
+      ' 이어졌다': 'と結ばれた',
+      '인연은 다음 생에…': '運命の相手は次の人生で…',
+      '복사에 실패했어요. 아래 내용을 직접 복사해 주세요.\n': 'コピーに失敗しました。下の内容を直接コピーしてください。\n'
+    }
+  };
   ['en', 'ja'].forEach(function (l) {
     DICT[l] = DICT[l] || {};
     for (var k in EXTRA[l]) DICT[l][k] = EXTRA[l][k];
     for (var k2 in EXTRA2[l]) DICT[l][k2] = EXTRA2[l][k2];
+    for (var k3 in EXTRA3[l]) DICT[l][k3] = EXTRA3[l][k3];
   });
   function savedLang() {
     try { var v = window.__poglMem && window.__poglMem.getItem('it_lang'); if (v) return v; } catch (e) {}

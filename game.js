@@ -40,6 +40,14 @@ const CLUBN={band:__L('🎸 밴드동아리'),book:__L('📚 독서모임'),code
 /* 변화량 표시: "호감도 12 → 14 (+2)" */
 function deltaTxt(label,before,after){const d=after-before;return label+' '+before+' → '+after+' ('+(d>=0?'+':'')+d+')';}
 function bondDeltaTxt(c,before,after){return c.n+' '+deltaTxt(__L('호감도'),before,after);}
+/* QC 2026-12-22: 한국어 조사 자동 적용 (받침 유무). EN/JA에서는 빈 문자열 */
+function __josa(word,pair){if(window.__LANG&&window.__LANG!=='ko')return '';
+ const w=String(word||'').replace(/<[^>]*>/g,'').trim();const ch=w.charCodeAt(w.length-1);
+ const batchim=(ch>=0xAC00&&ch<=0xD7A3)?(ch-0xAC00)%28:0;
+ const P={'이가':['이','가'],'은는':['은','는'],'을를':['을','를'],'과와':['과','와'],'으로':[batchim===8?'로':'으로','로']};
+ const t=P[pair];return t?(batchim?t[0]:t[1]):'';}
+function compatScore(c){const pv=G.stats[c.pref[0]]||0,need=c.pref[1]||1;
+ return Math.min(100,Math.round(Math.min(pv,need)/need*50+Math.min(G.meets[c.k]||0,3)/3*30+Math.min(G.bonds[c.k]||0,50)/50*20));}
 
 /* 군 복무 시스템 (남성) — 복무기간은 실제 기준(육군·해병 18개월, 해군 20개월, 공군 21개월)
    휴가 현실화: 육군·해병은 훈련소 수료 휴가 없음, 해군·공군은 기초훈련 후 5일,
@@ -227,7 +235,7 @@ function yearScreen(){const y=G.year;if(y===5&&!G.briefingDone){showYearFiveBrie
  /* v8.2: 메뉴 점진 해금 — 잠긴 메뉴는 🔒 비활성 버튼으로 숨겨 보임(히든 메뉴) */
  const MENUS={edu:[__L('🎓 교육 등록<small>-30만원 · 화술/교양/직관/체력/두뇌 중 택1</small>'),edu],
   club:[__L('🎸 동아리 등록<small>-10만원 · 밴드 / 독서모임 / 코딩스터디 — 인연을 만나는 곳</small>'),club],
-  alba:[__L('💼 알바 등록<small>편의점 +40만원(재력+2) · 과외 +70만원(두뇌+2) · 모델 +100만원(외모+2)</small>'),alba],
+  alba:[__L('💼 알바 등록<small>편의점 +30만원(재력+1) · 과외 +70만원(두뇌+2) · 모델 +100만원(외모+2)</small>'),alba],
   gym:[__L('🏋️ 체육관 등록<small>-20만원 · 체력+1 외모+2</small>'),gym],
   hobby:[__L('🎨 취미 등록<small>-10만원 · 취미 스탯 상승 · 인연 이벤트</small>'),hobby],
   shop:[__L('🛍️ 스타일 상점<small>옷·머리·스타일 ')+ITEMS.length+__L('종 + ⚡에너지 드링크 · 즉시 구매</small>'),shop]};
@@ -236,6 +244,13 @@ function yearScreen(){const y=G.year;if(y===5&&!G.briefingDone){showYearFiveBrie
  const matched=datePool().filter(relationshipMatch);
  if(matched.length){const clear=document.createElement('div');clear.className='story';clear.textContent=__L('✔ 인연 매치 클리어 · ')+matched.map(c=>c.n).join(', ')+__L(' · 이야기는 계속됩니다');box.appendChild(clear);}
  if(next){const b=document.createElement('button');b.className='btn';b.disabled=true;b.innerHTML='<span class="bi">🔒</span>'+next[1];box.appendChild(b);}
+ /* QC P2: 등록 목록·순서·예상 비용을 실행 버튼 가까이에 표시 */
+ const planBox=document.createElement('div');planBox.className='story';planBox.style.cssText='grid-column:1/-1;text-align:left';
+ if(G.plan.length){const tot=G.plan.reduce((a,p)=>a+(p.earn||0)-(p.cost||0),0);
+  planBox.innerHTML=__L('<b>📋 등록한 스케줄</b>')+'<br>'+G.plan.map((p,i)=>(i+1)+'. <b>'+p.label.split(' — ')[0].split(' · ')[0]+'</b> <small>'+((p.earn?'+'+p.earn+__L('만원'):'')+(p.cost?'-'+p.cost+__L('만원'):'')+(p.fx?' · '+Object.keys(p.fx).filter(k=>p.fx[k]).map(k=>STATN[k]+(p.fx[k]>0?'+':'')+p.fx[k]).join(' '):'')+(p.dim?__L(' · 반복 체감 적용'):''))+'</small> <span style="cursor:pointer;color:#D4577A;font-weight:700" onclick="cancelPlan('+i+')">'+__L('✕취소')+'</span>').join('<br>')
+   +'<br><small>'+__L('예상 잔액 변화 ')+(tot>=0?'+':'')+tot+__L('만원 · 실행 후 잔액 ')+(G.gold+tot)+__L('만원')+'</small>';}
+ else planBox.innerHTML=__L('<b>📋 등록한 스케줄</b><br><small>아직 없어요. 활동을 등록하면 순서와 예상 비용이 여기 보여요.</small>');
+ box.appendChild(planBox);
  const run=document.createElement('button');run.className='btn main';
  run.textContent=__L('▶ 스케줄 실행 (등록 ')+G.plan.length+__L('개)');
  const capacity=document.createElement('small');capacity.style.display='none';
@@ -262,11 +277,11 @@ function club(){const box=document.getElementById('choices');box.innerHTML='';
  backBtn(box);gateSubmenu(box);}
 function alba(){const box=document.getElementById('choices');box.innerHTML='';
  document.getElementById('story').textContent=__L('【알바】 돈을 벌어 스펙에 투자한다. 일터에서 인연이 생기기도 한다.');
- const opts=[['quick',__L('🧹 단기 알바(청소)'),__L('+10만원 · 체력+1')],['store',__L('🏪 편의점 알바'),__L('+40만원 · 재력+2')],['tut',__L('📖 과외'),__L('+70만원 · 두뇌+2 · 두뇌 3↑')],['model',__L('⭐ 모델 일'),__L('+100만원 · 외모+2 · 외모 5↑')]];
+ const opts=[['quick',__L('🧹 단기 알바(청소)'),__L('+10만원 · 체력+1')],['store',__L('🏪 편의점 알바'),__L('+30만원 · 재력+1')],['tut',__L('📖 과외'),__L('+70만원 · 두뇌+2 · 두뇌 3↑')],['model',__L('⭐ 모델 일'),__L('+100만원 · 외모+2 · 외모 5↑')]];
  opts.forEach(([k,a,b2])=>{const b=document.createElement('button');b.className='btn';b.innerHTML=a+'<br><span style="font-size:12px;font-weight:400">'+b2+'</span>';
   if(k==='tut'&&G.stats.b<3)b.disabled=true;if(k==='model'&&G.stats.e<5)b.disabled=true;
   b.onclick=()=>{if(k==='tut'&&G.stats.b<3){window.__poglAlert(__L('두뇌 3점 이상 필요합니다.'));return;}if(k==='model'&&G.stats.e<5){window.__poglAlert(__L('외모 5점 이상 필요합니다.'));return;}
-   addPlan({earn:{quick:10,store:40,tut:70,model:100}[k],fx:{quick:{f:1},store:{s:2},tut:{b:2},model:{e:2}}[k],label:a,place:k==='quick'?null:k});};box.appendChild(b);});
+   addPlan({earn:{quick:10,store:30,tut:70,model:100}[k],fx:{quick:{f:1},store:{s:1},tut:{b:2},model:{e:2}}[k],label:a,place:k==='quick'?null:k});};box.appendChild(b);});
  backBtn(box);gateSubmenu(box);}
 function gym(){addPlan({cost:20,fx:{f:1,e:2},label:__L('🏋️ 체육관 훈련'),place:'gym'});}
 
@@ -321,7 +336,7 @@ function hobby(){const box=document.getElementById('choices');box.innerHTML='';
   b.onclick=()=>addPlan({cost:10,fx:fxs,label:t,place});if(planAvail()<10)b.disabled=true;box.appendChild(b);});
  backBtn(box);gateSubmenu(box);}
 
-const REST_OPTIONS={home:{name:__L('🏠 집에서 쉬기'),cost:0},cafe:{name:__L('☕ 커피숍에서 쉬기'),cost:5},hotel:{name:__L('🏨 호텔에서 쉬기'),cost:10,recover:10},luxury:{name:__L('✨ 특급호텔에서 쉬기'),cost:20,full:true}};
+const REST_OPTIONS={home:{name:__L('🏠 집에서 쉬기'),cost:0},cafe:{name:__L('☕ 커피숍에서 쉬기'),cost:10},hotel:{name:__L('🏨 호텔에서 쉬기'),cost:30,recover:10},luxury:{name:__L('✨ 특급호텔에서 쉬기'),cost:60,full:true}};/* QC 밸런스: 호텔 휴식 비용 상향 */
 function choosePostScheduleRest(){if(G.restPending)return;G.restPending=true;show('s2');eventBackdrop('home');
  document.getElementById('encBadge').textContent=__L('🌙 스케줄 완료 · 휴식 선택');
  const story=document.getElementById('encStory');story.textContent=__L('쉴 곳을 하나 고르면 즉시 회복하고 다음으로 넘어가요. 휴식은 스케줄 칸을 쓰지 않아요.');
@@ -355,6 +370,11 @@ function addPlan(o){/* v7.9: 연간 3개 제한 삭제 — 행동력으로 횟�
  if(G.hp<5){window.__poglAlert(__L('행동력이 5 이상 있어야 활동을 등록할 수 있어요. 등록한 스케줄을 먼저 실행하고, 끝나면 휴식을 골라 회복하세요.'));return;}/* v7.8: 차단 후 등록 진단(return 복원) */
  const proj=G.plan.reduce((s,p)=>s+(p.earn||0)-(p.cost||0),0);
  if((o.cost||0)>0&&G.gold+proj-(o.cost||0)<0){window.__poglAlert(__L('잔액이 부족합니다. (예약된 스케줄 비용 포함 사용 가능 ')+(G.gold+proj)+__L('만원 / 필요 ')+o.cost+__L('만원)\n🧹 단기 알바를 먼저 등록해 모으면 됩니다.'));return;}
+ /* QC 밸런스: 같은 활동 반복 시 수익·스탯 체감 (단일 반복이 유리하지 않게) */
+ const _lk=o.label.split(' — ')[0].split(' · ')[0];
+ const _rep=((G.schedN&&G.schedN[_lk])||0)+G.plan.filter(p=>p.label.split(' — ')[0].split(' · ')[0]===_lk).length;
+ if(_rep>=2){o.dim=_rep;if(o.earn)o.earn=Math.max(5,Math.round(o.earn*(_rep>=5?0.25:0.5)));
+  if(o.fx){o.fx=Object.assign({},o.fx);for(const k in o.fx)if(o.fx[k]>0)o.fx[k]=Math.max(_rep>=5?0:1,o.fx[k]-1);}}
  G.hp-=5;/* v7.7: 등록 즉시 행동력 -5 (⚡배지에 바로 반영) */
  G.plan.push(o);
  TT.send({event_type:'answer',question_id:'plan'+(G.year+1),question_text:'plan',choice_text:o.label});
@@ -516,17 +536,17 @@ function yearEnd(){
   if(c){G.afterEnc=()=>yearEnd();encounter(c,__L('🎖️ 휴가 — 휴가지에서 우연히 마주쳤다. 여행의 설렘이 대화를 부드럽게 만든다.'));return;}}/* v7.6: 여캐도 3년차 연말에 휴가 이벤트 1회 */
  G.afterEnc=()=>yearScreen();hintEvent();}
 
-function discharge(){show('s2');eventBackdrop(G.mil||'enlist');if(window.__poglDischargeGift)__poglDischargeGift();
+function discharge(){if(G.discharged){yearScreen();return;}show('s2');eventBackdrop(G.mil||'enlist');if(window.__poglDischargeGift)__poglDischargeGift();
  document.getElementById('encBadge').textContent=__L('🎖️ 전역');
  document.getElementById('encStory').textContent=__L('고생했다. 제대했다 — 다시 일상이 시작된다. 군대에서 쌓은 체력과 고집이 어디든 통할 거야. 어떻게 시작할까?');
  const box=document.getElementById('encChoices');box.innerHTML='';
  const b=document.createElement('button');b.className='btn';
  b.innerHTML=__L('💼 바로 알바 알아보기<small>일상 복귀 — 알바부터 다시 시작</small>');
- b.onclick=()=>{G.discharged=true;G.lastChoice=__L('전역 후 알바');TT.send({event_type:'answer',question_id:'discharge',question_text:'military',choice_text:'job'});show('s1');alba();};
+ b.onclick=()=>{if(b.disabled)return;b.disabled=true;b2.disabled=true;G.discharged=true;G.milY=2;G.lastChoice=__L('전역 후 알바');TT.send({event_type:'answer',question_id:'discharge',question_text:'military',choice_text:'job'});show('s1');alba();};
  box.appendChild(b);
  const b2=document.createElement('button');b2.className='btn';
  b2.innerHTML=__L('🏠 하루 쉬고 일상으로<small>스케줄 화면으로 복귀</small>');
- b2.onclick=()=>{G.discharged=true;G.lastChoice=__L('전역');TT.send({event_type:'answer',question_id:'discharge',question_text:'military',choice_text:'rest'});yearScreen();};/* v6.3: 전역 후 휴식 시 연차 추가 소모 제거 */
+ b2.onclick=()=>{if(b2.disabled)return;b.disabled=true;b2.disabled=true;G.discharged=true;G.milY=2;G.lastChoice=__L('전역');TT.send({event_type:'answer',question_id:'discharge',question_text:'military',choice_text:'rest'});show('s1');yearScreen();};/* QC P1: 전역 버튼 정체 방지 — 중복 클릭 차단·복귀 화면 명시 */
  box.appendChild(b2);}
 
 function shop(){show('s7');document.getElementById('shopGold').textContent=G.gold;
@@ -567,8 +587,8 @@ function addGiftOptions(c,box){
  for(const [key,name] of GIFTS){const b=document.createElement('button');b.className='btn';b.textContent=name+__L(' · 30만원');choices.push(b);options.appendChild(b);
   b.onclick=()=>{if(G!==run||G.enc!==enc||!ready()||options.hidden)return;if(G.gold<GIFT_COST){result.textContent=__L('잔액이 부족해요. (30만원 필요)');return;}
    attempted=true;const value=giftValue(c,key);
-   if(value){const g0=G.gold,b0=G.bonds[c.k]||0;G.gold-=GIFT_COST;bondUp(c,value);result.textContent=c.n+__L('이(가) ')+(value===10?__L('정말 좋아해요!'):__L('기뻐하며 받았어요.'))+' · '+bondDeltaTxt(c,b0,G.bonds[c.k]||0)+' · '+deltaTxt(__L('잔액'),g0,G.gold)+__L('만원');}
-   else result.textContent=c.n+__L('이(가) 정중히 거절했어요. · 호감도 변화 없음 · 금액 차감 없음');
+   if(value){const g0=G.gold,b0=G.bonds[c.k]||0;G.gold-=GIFT_COST;bondUp(c,value);result.textContent=c.n+__josa(c.n,'이가')+__L(' ')+(value===10?__L('정말 좋아해요!'):__L('기뻐하며 받았어요.'))+' · '+bondDeltaTxt(c,b0,G.bonds[c.k]||0)+' · '+deltaTxt(__L('잔액'),g0,G.gold)+__L('만원');}
+   else result.textContent=c.n+__josa(c.n,'이가')+__L(' 정중히 거절했어요. · 호감도 변화 없음 · 금액 차감 없음');
    options.hidden=true;for(const opt of choices)opt.disabled=true;update();
    TT.send({event_type:'answer',question_id:'gift'+G.enc,question_text:'gift:'+c.k,choice_text:key+':'+value});};}
  launch.onclick=()=>{if(ready())options.hidden=!options.hidden;};update();
@@ -580,7 +600,7 @@ function encounter(c,flavor,sceneKey){show('s2');eventBackdrop(sceneKey||LOCATIO
   const _bb=document.createElement('button');_bb.className='btn';_bb.textContent=__L('…눈이 마주치지 않았다');
   _bb.onclick=()=>{if(G.afterEnc){const f=G.afterEnc;G.afterEnc=null;f();}else endYearCheck();};_b.appendChild(_bb);return;}
  showVN(c);eventBackdrop(sceneKey||LOCATION_ART[c.place]||'campus',true);G.enc++;G.meets[c.k]=(G.meets[c.k]||0)+1;const n=G.meets[c.k];if(window.__costumeBonus)window.__costumeBonus(c);
- document.getElementById('encBadge').textContent='💕 '+(20+G.year)+__L('살, ')+c.n+__L('과(와) ')+(n===1?__L('첫 만남'):__L('재회 ')+n+__L('번째'))+__L(' · 만난 횟수 ')+n+'/3';
+ document.getElementById('encBadge').textContent='💕 '+(20+G.year)+__L('살, ')+c.n+__josa(c.n,'과와')+__L(' ')+(n===1?__L('첫 만남'):__L('재회 ')+n+__L('번째'))+__L(' · 만난 횟수 ')+n+'/3';
  const met={soeun:__L('독서모임에서 나란히 앉게 됐다. 그 사람이 읽던 책 제목을 나도 몰래 읽기 시작했다.'),
  chloe:__L('밴드 합주실에서 드럼을 치던 사람이 웃으며 드럼스틱을 내밀었다.'),
  luna:__L('체육관 러닝머신 옆에서 만났는데, 별 이야기를 하더니 갑자기 "내 행성에 올래?"라고 물었다.'),
@@ -601,7 +621,7 @@ function encounter(c,flavor,sceneKey){show('s2');eventBackdrop(sceneKey||LOCATIO
  nana:__L('촬영장에서 링라이트를 들고 영상을 찍던 사람. "네 쪽이 더 잘 나와"라며 카메라를 돌려줬다.'),
  hadi:__L('축제 무대 뒤에서 만났다. 부서진 스피커를 십 초 만에 고쳐 보여줬다.'),
  jiyu:__L('새벽 편의점에서 만났다. 아무 말 없이 내 카트에서 우유를 빼줬다.')}[c.k];
- document.getElementById('encStory').textContent=(flavor||reunionLine(c,n)||met)+(n>=3?' — 「'+c.n+__L('과의 인연이 운명으로 이어질 준비가 됐다」'):__L(' (세 번째 만남부터 데이트 신청 · 현재 ')+n+__L('번째)'));writeHints(c);
+ document.getElementById('encStory').textContent=(flavor||reunionLine(c,n)||met)+(n>=3?' — 「'+c.n+__josa(c.n,'과와')+__L('의 인연이 운명으로 이어질 준비가 됐다」'):__L(' (세 번째 만남부터 데이트 신청 · 현재 ')+n+__L('번째)'));writeHints(c);
  const box=document.getElementById('encChoices');box.innerHTML='';
  const mk=(t,fx,bondFn)=>{const b=document.createElement('button');b.className='btn';b.innerHTML=t;
   b.onclick=()=>{if(b.disabled)return;for(const action of box.querySelectorAll("button"))action.disabled=true;b.disabled=true;const bond=(typeof bondFn==='function')?bondFn():bond;
@@ -651,7 +671,7 @@ function pickEnding(stats,bonds,gender){
  const degree=stats.h+stats.b>=12?__L('석사'):(stats.h+stats.b>=8?__L('학사'):null);
  const list=CHARS[gender==='M'?'F':'M'].filter(c=>(bonds[c.k]||0)>0).sort((a,b)=>(bonds[b.k]||0)-(bonds[a.k]||0));
  const totalBond=Object.keys(bonds).reduce((s2,k)=>s2+(bonds[k]||0),0);/* v7.1: 총 호감도 */
- const lovers=(totalBond>=50)?list.filter(c=>stats[c.pref[0]]>=c.pref[1]).slice(0,2):[];/* v7.1: 총 호감도 50 미만이면 솔로 엔딩 */
+ const lovers=(totalBond>=50)?list.filter(c=>stats[c.pref[0]]>=c.pref[1]&&(bonds[c.k]||0)>=40&&(G.meets[c.k]||0)>=3).slice(0,2):[];/* QC: 후보는 만남 3회·호감도 40 이상만 */
  return {job:JOB[0],jobDesc:JOB[1],top,degree,lovers};
 }
 
@@ -659,16 +679,16 @@ function revealCore(){show('s3');playBGM('reveal');TT.send({event_type:'result',
  setTimeout(()=>{const r=pickEnding(G.stats,G.bonds,G.g);
   setTimeout(()=>{document.getElementById('s3').classList.add('hidden');
    if(r.lovers.length>=1){G.end=r;renderDuo(r.lovers);show('s4');}
-   else{document.getElementById('failTxt').textContent=G.stats.s<=2?__L('스펙 투자를 소홀히 한 7년이었다. 인연은 스펙의 문턱에서 미끄러졌다.'):__L('7년 내내 나에게 관심을 가질 사람이 없었다. 하지만 20살의 아침은 언제나 다시 온다.');document.getElementById('failTxt').textContent+=' ('+collectionLine()+')';show('s6');playBGM('morning');}},2600);},2200);}
+   else{G.end=r;const _anyBond=Object.values(G.bonds||{}).some(v=>v>0);document.getElementById('failTxt').textContent=_anyBond?__L('인연은 만났지만 연인으로 이어지지는 않았다. 그래도 7년은 헛되지 않았다. 20살의 아침은 언제나 다시 온다.'):(G.stats.s<=2?__L('스펙 투자를 소홀히 한 7년이었다. 인연은 스펙의 문턱에서 미끄러졌다.'):__L('아직 운명의 인연을 만나지 못했다. 하지만 20살의 아침은 언제나 다시 온다.'));document.getElementById('failTxt').textContent+=' ('+collectionLine()+')';show('s6');playBGM('morning');}},2600);},2200);}
 
 function renderDuo(duo){const d=document.getElementById('duo');d.innerHTML='';
  duo.forEach(c=>{const el=document.createElement('div');el.className='card';
-  el.innerHTML='<div class="art">'+(ILLUST[c.k]?'<img src="'+ILLUST[c.k]+'" alt="'+c.n+'">':c.art)+'</div><div class="body"><h3>'+c.n+'</h3><div class="meta">'+c.r+' · '+c.age+__L('살 · ')+c.job+' · '+c.mbti+__L(' · 궁합지수 ')+Math.min(100,(G.bonds[c.k]||0)*10)+__L('% · 만난 횟수 ')+(G.meets[c.k]||0)+'/3</div><div class="quote">"'+c.q+'"</div><button class="pbtn" onclick="event.stopPropagation();showProfile(\''+c.k+__L('\')">📖 프로필 보기</button></div>');
+  el.innerHTML='<div class="art">'+(ILLUST[c.k]?'<img src="'+ILLUST[c.k]+'" alt="'+c.n+'">':c.art)+'</div><div class="body"><h3>'+c.n+'</h3><div class="meta">'+c.r+' · '+c.age+__L('살 · ')+c.job+' · '+c.mbti+__L(' · 궁합지수 ')+compatScore(c)+__L('% · 호감도 ')+(G.bonds[c.k]||0)+__L(' · 만남 ')+(G.meets[c.k]||0)+__L('회')+'</div><div class="quote">"'+c.q+'"</div><button class="pbtn" onclick="event.stopPropagation();showProfile(\''+c.k+__L('\')">📖 프로필 보기</button></div>');
   el.onclick=()=>{TT.send({event_type:'share',result_key:c.k});final(c);};d.appendChild(el);});}
 
 function final(c){if(G.year<7)return;/* v8.3: 엔딩 일러스트는 7년 완주 후에만 해금 — 데이트·만남 중 절대 미해금 */show('s5');const r=G.end;playBGM('ending');
  try{const _o=getOwned();if(!_o.find(x=>x.k===c.k)){_o.push({k:c.k,n:c.n,mbti:c.mbti});window.__poglMem.setItem('it_owned',JSON.stringify(_o));}}catch(e){}/* v7.5: 보유 인연 카드 소장 */
- document.getElementById('fTitle').innerHTML=__L('7년 후, 나는 <span class="pink">')+r.job.replace(/^[^\s]+\s/,'')+__L('</span>이 되었고 <span class="pink">')+c.n+__L('</span>과(와) 이어졌다 <span class="heart">♥</span>');
+ document.getElementById('fTitle').innerHTML=__L('7년 후, 나는 <span class="pink">')+r.job.replace(/^[^\s]+\s/,'')+__L('</span>')+__josa(r.job,'이가')+__L(' 되었고 <span class="pink">')+c.n+__L('</span>')+__josa(c.n,'과와')+__L(' 이어졌다 <span class="heart">♥</span>');
   const jGrid=document.getElementById('fJobArt').parentElement;setLandBg('fDesc','office');document.getElementById('fDesc').style.backgroundSize='cover';document.getElementById('fDesc').style.backgroundColor='#fff8ecdf';document.getElementById('fDesc').style.backgroundBlendMode='overlay';
   const hasJobImg=false;/* job.png 직업 일러스트 추가 시 true로 전환 */
   if(hasJobImg){jGrid.classList.remove('nojob');
@@ -703,7 +723,7 @@ function final(c){if(G.year<7)return;/* v8.3: 엔딩 일러스트는 7년 완주
  nana:__L('"네 쪽이 더 잘 나와"라며 찍어주던 영상이 우리 브이로그의 첫 화가 되었다. 구독자가 두 명이던 채널은 지금도 우리 둘의 일상으로 채워진다.'),
  hadi:__L('부서진 스피커를 고치던 손이 지금은 내 인생을 고쳐주는 중이다. 말보다 손이 빠른 다정함에 감사한다.'),
  jiyu:__L('새벽 편의점에서 우유를 빼줬던 사람이 지금은 내 밤을 다 챙겨주는 사람이다. 7년이 흐른 지금은 말하지 않아도 서로를 안다.')}[c.k];
- document.getElementById('fEpi').innerHTML='<div style="font-weight:800;margin-bottom:4px">📖 '+c.n+__L('의 후일담</div>')+(EPILOGUE[c.k]||__L('그리고 ')+c.n+__L('은(는) 나와 함께 저마다의 7년을 기억한다.'));/* v8.3: 엔딩 후일담 */
+ document.getElementById('fEpi').innerHTML='<div style="font-weight:800;margin-bottom:4px">📖 '+c.n+__L('의 후일담</div>')+(EPILOGUE[c.k]||__L('그리고 ')+c.n+__josa(c.n,'은는')+__L(' 나와 함께 저마다의 7년을 기억한다.'));/* v8.3: 엔딩 후일담 */
  document.getElementById('fDesc').textContent=(r.jobDesc?__L('【직업 이야기】 ')+r.jobDesc+' ':'')+__L('\n【인연 이야기】 ')+(kind||'');}
 function showCollection(){/* v7.4: 이번 판 만난 인연 */show('s2');
  document.getElementById('encBadge').textContent=__L('💕 이번에 만난 인연');
@@ -734,9 +754,12 @@ function showRewardedAd(onDone){
 function toPast(){showRewardedAd(_doPastReset);}/* v8.2: 다시 과거로 → 리워드 광고 시청 후 리셋 */
 function _doPastReset(){showStamp('rewind',__L('다시 과거로…'));G={g:null,isRetry:true,stats:{s:0,e:0,b:0,c:0,h:0,i:0,f:0},left:INITIAL_STAT_POINTS,gold:20,hp:15,year:0,bonds:{},meets:{},club:null,enc:0,items:{},plan:[],afterEnc:null,mil:null,milY:0,schedN:{},tenFired:{},month:1,fVacDone:false};
  document.getElementById('s3').classList.add('hidden');bgmEls.forEach(a=>{try{a.pause();}catch(e){}});bgmCurName=null;const v=document.getElementById('openingVideo');try{v.currentTime=0;}catch(e){}show('s0');renderDream();}
-function share(){const r=G.end;const c=r&&r.lovers&&r.lovers[0];
- const txt=__L('「나의 이상형은?」 7년 후 결과: 나는 ')/* v8.3: 7년 단축 */+(r?r.job:'…')+__L('이 되었고 ')+(c?''+c.n+__L('과(와) 이어졌다'):__L('인연은 다시 과거로…'))+__L('! 당신의 7년 후도 확인해 보세요.');
- if(navigator.share){navigator.share({text:txt,url:location.href}).catch(()=>{});}else{try{navigator.clipboard.writeText(txt);}catch(e){}window.__poglAlert(__L('결과가 복사되었습니다!\n')+txt);}}
+async function share(){const r=G.end||pickEnding(G.stats,G.bonds,G.g);const c=r&&r.lovers&&r.lovers[0];
+ const url=(location.href||'').split('#')[0];
+ const txt=__L('「나의 이상형은?」 7년 후 결과: 나는 ')+(r?r.job:'…')+__josa(r?r.job:'','이가')+__L(' 되었고 ')+(c?c.n+__josa(c.n,'과와')+__L(' 이어졌다'):__L('인연은 다음 생에…'))+__L('! 당신의 7년 후도 확인해 보세요.')+'\n'+url;
+ if(navigator.share){try{await navigator.share({text:txt,url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+ try{await navigator.clipboard.writeText(txt);window.__poglAlert(__L('결과가 복사되었습니다!\n')+txt);}
+ catch(e){window.__poglAlert(__L('복사에 실패했어요. 아래 내용을 직접 복사해 주세요.\n')+txt);}}
 
 ;
 
@@ -1053,7 +1076,7 @@ renderDream();
   if(last===null){last=key;return;}
   if(key!==last){last=key;
    var s=G.stats.s||0;
-   if(s>=5){var income=(s-4)*15;var g0=G.gold||0;G.gold=g0+income;
+   if(s>=5){var income=Math.min(48,(s-4)*8);/* QC 밸런스: 재력 수입 상한 */var g0=G.gold||0;G.gold=g0+income;
     if(typeof showStamp==='function')showStamp('up',__L('재력 수입 ')+deltaTxt(__L('잔액'),g0,G.gold)+__L('만원'));
     if(typeof renderRoom==='function')renderRoom();}
   }
@@ -1073,7 +1096,7 @@ renderDream();
   var pool=(typeof datePool==='function'?datePool():[]);
   var met=pool.filter(function(c){return (G.meets&&G.meets[c.k])>0;})
     .sort(function(a,b){return ((G.bonds&&G.bonds[b.k])||0)-((G.bonds&&G.bonds[a.k])||0);});
-  if(met.length)list.push(__L('지금 호감도가 가장 높은 사람은 ')+met[0].n+' ('+((G.bonds&&G.bonds[met[0].k])||0)+__L(')이야. ')+met[0].n+__L('은(는) ')+NAMES[met[0].pref[0]]+__L('을(를) 중시해.'));
+  if(met.length)list.push(__L('지금 호감도가 가장 높은 사람은 ')+met[0].n+' ('+((G.bonds&&G.bonds[met[0].k])||0)+__L(')이야. ')+met[0].n+__josa(met[0].n,'은는')+__L(' ')+NAMES[met[0].pref[0]]+__josa(NAMES[met[0].pref[0]],'을를')+__L(' 중시해.'));
   else list.push(__L('아직 만난 인연이 없어. 스케줄을 실행하면 장소에서 사람을 만나.'));
   if(met.length>1)list.push(__L('두 번째로 가까운 사람은 ')+met[1].n+__L('. 한 사람에게 집중하면 데이트까지 빨라져.'));
   list.push(__L('호감도는 그 사람이 중시하는 스탯이 낮으면 일정 이상 안 올라. 스탯 바를 눌러 확인해봐.'));
@@ -1210,7 +1233,7 @@ const EV_MISC={continue:__L("계속"),bondAll:__L("모두 호감도 +"),hp:__L("
 function evTopChar(){const pool=datePool().filter(c=>(G.meets[c.k]||0)>0);
  if(!pool.length)return null;
  return pool.sort((a,b)=>((G.bonds[b.k]||0)-(G.bonds[a.k]||0)))[0];}
-function evFill(s,c){return String(s).replace(/\{name\}/g,c?c.n:'')
+function evFill(s,c){return String(s).replace(/\{name\}이\(가\)/g,c?c.n+__josa(c.n,'이가'):'').replace(/\{name\}은\(는\)/g,c?c.n+__josa(c.n,'은는'):'').replace(/\{name\}을\(를\)/g,c?c.n+__josa(c.n,'을를'):'').replace(/\{name\}과\(와\)/g,c?c.n+__josa(c.n,'과와'):'').replace(/\{name\}/g,c?c.n:'')
  .replace(/\{mil\}/g,(typeof MILS!=='undefined'&&G.mil&&MILS[G.mil])?MILS[G.mil].n:'')
  .replace(/\{n\}/g,collectionCount());}
 function collectionCount(){try{return getOwned().length;}catch(e){return 0;}}
