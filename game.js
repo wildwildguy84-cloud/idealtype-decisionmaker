@@ -205,7 +205,7 @@ function setLandBg(id,key){const n=document.getElementById(id);if(!n)return;
  const im=new Image();im.onload=()=>{if(+n.dataset.bgToken===token)n.style.backgroundImage='url('+url+')';};
  im.onerror=()=>{if(+n.dataset.bgToken===token)n.style.backgroundImage='';};
  im.src=url;if(im.complete&&im.naturalWidth)n.style.backgroundImage='url('+url+')';}
-function eventBackdrop(key,portrait=false){setLandBg('vn',key);setLandBg('eventArt',key);const n=document.getElementById('eventArt');if(n)n.hidden=!!portrait||!LAND_ART[key];}
+function eventBackdrop(key,portrait=false){const vn=document.getElementById('vn');if(vn)vn.style.backgroundImage='none';setLandBg('eventArt',key);const n=document.getElementById('eventArt');if(n)n.hidden=!!portrait||!LAND_ART[key];}
 function show(id){if(id==='s2')eventBackdrop(null);const b={s3:'graduation',s4:'ending',s5:'ending',s6:'ending',s7:'shop'}[id];if(b)setLandBg(id,b);document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));const el=document.getElementById(id);if(el){el.classList.remove('hidden');el.classList.add('on');}
  if(id==='s2'){const v=document.getElementById('vn');if(v)v.style.display='none';const es=document.getElementById('encStory');if(es){es.classList.remove('vnstory');es.textContent='';}
   const eb=document.getElementById('encBadge');if(eb)eb.textContent='';const ec=document.getElementById('encChoices');if(ec)ec.innerHTML='';
@@ -246,7 +246,8 @@ function swapImg(img,url){if(!img||!url)return;if(img.getAttribute('src')===url)
  img.style.opacity='0';img.onload=()=>{if(img.getAttribute('src')===url)img.style.opacity='1';};
  img.onerror=()=>{img.style.opacity='1';};img.src=url;
  if(img.complete&&img.naturalWidth)img.style.opacity='1';}
-function renderRoomAvatar(){const keys=roomOutfits(),key=keys.includes(G.roomWear)?G.roomWear:keys.find(k=>k.endsWith('_default'));const avatar=document.getElementById('roomAvatar');swapImg(avatar,ROOM_ART[key]);document.getElementById('roomLook').textContent=ROOM_LABEL[key];}
+function __trimCheck(img){if(!img)return;const m=(img.getAttribute('src')||'').match(/(hero_suit|heroine_dress|chloe|soeun|luna)\.webp/);img.className=img.className.replace(/\btrim-\w+/g,'').trim();if(m&&img.naturalWidth===512&&img.naturalHeight===512)img.classList.add('trim-'+({hero_suit:'suit',heroine_dress:'dress'}[m[1]]||m[1]));}
+function renderRoomAvatar(){const keys=roomOutfits(),key=keys.includes(G.roomWear)?G.roomWear:keys.find(k=>k.endsWith('_default'));const avatar=document.getElementById('roomAvatar');const stage=document.getElementById('roomHome');if(stage){stage.style.backgroundImage='none';stage.style.setProperty('--stage-img','url('+ROOM_ART[key]+')');}avatar.addEventListener('load',()=>__trimCheck(avatar));swapImg(avatar,ROOM_ART[key]);__trimCheck(avatar);document.getElementById('roomLook').textContent=ROOM_LABEL[key];}
 function focusSchedule(){const panel=document.getElementById('schedulePanel');if(panel?.scrollIntoView)panel.scrollIntoView({block:'start',behavior:'smooth'});}
 function openWardrobe(){if(document.getElementById('wardrobeSheet'))return;
  const d=document.createElement('dialog');d.id='wardrobeSheet';d.setAttribute('aria-label',__L('나의 옷장'));const app=document.getElementById('app');let fallback=false,prior;
@@ -254,14 +255,14 @@ function openWardrobe(){if(document.getElementById('wardrobeSheet'))return;
  const head=document.createElement('h2');head.textContent=__L('나의 옷장');d.appendChild(head);
  const info=document.createElement('p');info.textContent=__L('기본 의상은 무료예요. 마음에 드는 옷을 골라 입어보세요.');d.appendChild(info);
  const grid=document.createElement('div');grid.className='wardrobe-grid';d.appendChild(grid);
- for(const key of roomOutfits()){const b=document.createElement('button');b.type='button';const img=document.createElement('img');img.src=ROOM_ART[key];img.alt='';b.appendChild(img);const name=document.createElement('span');name.textContent=ROOM_LABEL[key]+(G.roomWear===key?__L(' · 착용 중'):'');b.appendChild(name);b.onclick=()=>{G.roomWear=key;syncPersistFromG();saveProgress(true);renderRoomAvatar();close();};grid.appendChild(b);}
+ for(const key of roomOutfits()){const b=document.createElement('button');b.type='button';const img=document.createElement('img');img.addEventListener('load',()=>__trimCheck(img));img.src=ROOM_ART[key];img.alt='';b.appendChild(img);const name=document.createElement('span');name.textContent=ROOM_LABEL[key]+(G.roomWear===key?__L(' · 착용 중'):'');b.appendChild(name);b.onclick=()=>{G.roomWear=key;syncPersistFromG();saveProgress(true);renderRoomAvatar();close();};grid.appendChild(b);}
  const store=document.createElement('button');store.className='btn main';store.disabled=!isUnlocked('shop');store.textContent=store.disabled?__L('🔒 스타일 상점 해금 후 구매 가능'):__L('스타일 상점 열기');store.onclick=()=>{if(!isUnlocked('shop'))return;close();shop();};d.appendChild(store);
  const done=document.createElement('button');done.className='btn ghost';done.textContent=__L('닫기');done.onclick=close;d.appendChild(done);d.addEventListener('cancel',e=>{e.preventDefault();close();});document.body.appendChild(d);try{d.showModal();}catch(e){fallback=true;prior=app.inert;app.inert=true;d.setAttribute('open','');}}
 function yearScreen(){saveProgress(true);const y=G.year;if(y===5&&!G.briefingDone){showYearFiveBriefing();return;}playBGM('shop');show('s1');G.afterEnc=null;G.plan=G.plan||[];
  if(G.g==='M'&&y===2&&!G.mil){enlist();return;}
  if(G.mil&&G.milY<2){milYear();return;}
  if(G.mil&&!G.discharged){discharge();return;}
- document.getElementById('yearBadge').textContent=(20+y)+__L('살 · ')+(y+1)+__L('년차 · ')+(G.month||1)+__L('월');if(window.__poglFreeMilestone)__poglFreeMilestone();setLandBg('roomHome','home');renderRoomAvatar();
+ document.getElementById('yearBadge').textContent=(20+y)+__L('살 · ')+(y+1)+__L('년차 · ')+(G.month||1)+__L('월');if(window.__poglFreeMilestone)__poglFreeMilestone();renderRoomAvatar();
  const pe=document.getElementById('prevEcho');
  if(y>0){pe.style.display='block';pe.innerHTML=__L('⤷ 작년에 한 일: <b>')+G.lastChoice+'</b>';}else pe.style.display='none';
  renderGauges();renderRight();
@@ -302,21 +303,21 @@ function edu(){const box=document.getElementById('choices');box.innerHTML='';
  document.getElementById('story').textContent=__L('【학원 등록】 무엇을 배워볼까? 7년 후의 나를 위해.');
  [['c',__L('스피치 학원')],['h',__L('독서·전시')],['i',__L('트렌드 분석')],['f',__L('헬스장 PT')],['b',__L('인강·스터디')]].forEach(([k,t])=>{
   const n=3;/* v8.0: 유료 교육(30만원)은 전 항목 +3 */
-  const b=document.createElement('button');b.className='btn';b.textContent=t+' ('+STATN[k]+' +'+n+')';
+  const b=document.createElement('button');b.className='btn act-btn';b.innerHTML='<span class="act-name">'+t+'</span><span class="act-fx">'+STATN[k]+' +'+n+' · -30'+__L('만원')+'</span>';
   b.onclick=()=>addPlan({cost:30,fx:{[k]:n},label:t});if(planAvail()<30)b.disabled=true;box.appendChild(b);});
  backBtn(box);gateSubmenu(box);}
 function club(){const box=document.getElementById('choices');box.innerHTML='';
  if(G.club){document.getElementById('story').textContent=__L('이미 ')+(CLUBN[G.club]||G.club)+__L(' 소속이다. 활동을 이어가며 유대를 깊게 한다.');}
  else document.getElementById('story').textContent=__L('【동아리】 어디에 몸을 담아볼까? 동료들이 곧 인연이 되기도 한다.');
  const opts=[['band',__L('🎸 밴드동아리'),__L('화술+2 · -10만원')],['book',__L('📚 독서모임'),__L('교양+2 · -10만원')],['code',__L('💻 코딩스터디'),__L('두뇌+2 · -10만원')]];
- opts.forEach(([k,t,info])=>{const b=document.createElement('button');b.className='btn';b.innerHTML=t+'<br><span style="font-size:12px;font-weight:400">'+info+'</span>';
+ opts.forEach(([k,t,info])=>{const b=document.createElement('button');b.className='btn act-btn';b.innerHTML='<span class="act-name">'+t.replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]+\s*/u,'')+'</span><span class="act-fx">'+info+'</span>';
   const clubFx={band:{c:2},book:{h:2},code:{b:2}}[k]||{c:1};/* v8.0: 동아리 활동 시 연관 기본 스탯 +2 */
   b.onclick=()=>{G.club=k;addPlan({cost:10,fx:clubFx,label:t,place:k});};if(planAvail()<10)b.disabled=true;box.appendChild(b);});
  backBtn(box);gateSubmenu(box);}
 function alba(){const box=document.getElementById('choices');box.innerHTML='';
  document.getElementById('story').textContent=__L('【알바】 돈을 벌어 스펙에 투자한다. 일터에서 인연이 생기기도 한다.');
  const opts=[['quick',__L('🧹 단기 알바(청소)'),__L('+10만원 · 체력+1')],['store',__L('🏪 편의점 알바'),__L('+30만원 · 재력+1')],['tut',__L('📖 과외'),__L('+70만원 · 두뇌+2 · 두뇌 3↑')],['model',__L('⭐ 모델 일'),__L('+100만원 · 외모+2 · 외모 5↑')]];
- opts.forEach(([k,a,b2])=>{const b=document.createElement('button');b.className='btn';b.innerHTML=a+'<br><span style="font-size:12px;font-weight:400">'+b2+'</span>';
+ opts.forEach(([k,a,b2])=>{const b=document.createElement('button');b.className='btn act-btn';b.innerHTML='<span class="act-name">'+a.replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]+\s*/u,'')+'</span><span class="act-fx">'+b2+'</span>';
   if(k==='tut'&&G.stats.b<3)b.disabled=true;if(k==='model'&&G.stats.e<5)b.disabled=true;
   b.onclick=()=>{if(k==='tut'&&G.stats.b<3){window.__poglAlert(__L('두뇌 3점 이상 필요합니다.'));return;}if(k==='model'&&G.stats.e<5){window.__poglAlert(__L('외모 5점 이상 필요합니다.'));return;}
    addPlan({earn:{quick:10,store:30,tut:70,model:100}[k],fx:{quick:{f:1},store:{s:1},tut:{b:2},model:{e:2}}[k],label:a,place:k==='quick'?null:k});};box.appendChild(b);});
@@ -370,7 +371,7 @@ function hobby(){const box=document.getElementById('choices');box.innerHTML='';
  document.getElementById('story').textContent=__L('【취미 등록】 돈은 들지만 나는 넓어진다. 취미가 인연을 부르기도 한다.');
  /* v6.3: 재테크(재력)·피부관리(외모) 추가 */
  const opts=[[__L('🎸 기타 독학'),__L('화술+1 체력+1'),'band',{c:1,f:1}],[__L('✍️ 블로그 쓰기'),__L('교양+1 직관+1'),'book',{h:1,i:1}],[__L('☕ 카페 투어'),__L('직관+1 화술+1'),'cafe',{i:1,c:1}],[__L('📈 재테크 공부'),__L('재력+2 직관+1'),null,{s:2,i:1}],[__L('💄 피부·스타일 관리'),__L('외모+2'),null,{e:2}],[__L('📖 도서관 데이트'),__L('교양+1 두뇌+1'),'library',{h:1,b:1}],[__L('🎪 축제 스태프'),__L('직관+1 화술+1'),'festival',{i:1,c:1}]];/* v7.6: 도서관·축제 장소 추가 — 하윤·강산·시온·하디 도달 가능화 */
- opts.forEach(([t,fx,place,fxs])=>{const b=document.createElement('button');b.className='btn act-btn';b.innerHTML='<span class="act-name">'+t+'</span><span class="act-fx">'+fx+'</span>';
+ opts.forEach(([t,fx,place,fxs])=>{const b=document.createElement('button');b.className='btn act-btn';b.innerHTML='<span class="act-name">'+t.replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]+\s*/u,'')+'</span><span class="act-fx">'+fx+'</span>';
   b.onclick=()=>addPlan({cost:10,fx:fxs,label:t,place});if(planAvail()<10)b.disabled=true;box.appendChild(b);});
  backBtn(box);gateSubmenu(box);}
 
@@ -844,7 +845,7 @@ function showVN(c){const v=document.getElementById('vn');if(!v)return;
  v.classList.toggle('ph',!u);document.getElementById('vnTemp').style.display=(u&&STUDENT_TEMP.includes(c.k))?'block':'none';
  im.onerror=()=>{delete STUDENT[c.k];showVN(c);};/* v6.3: 파일 누락 시 취미 카드로 폴백 */
  if(u){im.style.display='block';im.style.opacity='0';
-  im.onload=()=>{if(im.getAttribute('src')===u)im.style.opacity='1';};
+  im.onload=()=>{if(im.getAttribute('src')===u){im.style.opacity='1';__trimCheck(im);}};v.style.setProperty('--stage-img','url('+u+')');
   if(im.getAttribute('src')!==u)im.src=u;
   if(im.complete&&im.naturalWidth)im.style.opacity='1';
   if(n)n.style.display='none';}
