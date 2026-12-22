@@ -802,3 +802,41 @@ html[lang="ja"] .wardrobe-grid button span,html[lang="en"] .wardrobe-grid button
 .stamp{top:16%!important;bottom:auto!important;pointer-events:none!important;
  animation:stampin .28s cubic-bezier(.2,1.4,.4,1) both,stampout .25s .45s forwards!important}
 .stamp svg{width:46px!important;height:46px!important}
+
+/* === 목록 스크롤·하단 탭 가림 전수 수정 (2026-12-23) ===
+   사용자 지적: 인연 방문 목록이 하단 탭에 가려 아래 항목 클릭 불가, 스크롤 안 됨.
+   원인: 방문 목록이 허브 본문 흐름 안에 있어 화면 아래로 밀려나고,
+   하단 고정 탭 바가 그 위를 덮었다. 목록 자체 스크롤 영역도 탭 아래에 있었다.
+   수정: 방문 목록을 탭 바 위 고정 바텀시트로 띄우고 자체 스크롤,
+   페이지 스크롤을 막을 수 있는 규칙(overflow-x:hidden+overscroll none,
+   모든 class 변경마다 맨 위로 스크롤)도 함께 정리한다. */
+html,body{overflow-x:clip!important;overscroll-behavior:auto!important}
+#app{overscroll-behavior:auto!important;padding-bottom:calc(96px + var(--safe-b,0px))!important}
+button{touch-action:pan-y}
+/* 인연 방문: 하단 탭 바(높이 약 57px) 위 고정 바텀시트 */
+#visitSheet{position:fixed!important;left:50%!important;right:auto!important;top:auto!important;
+ bottom:calc(57px + var(--safe-b,0px))!important;transform:translateX(-50%);
+ width:min(520px,100%)!important;max-height:min(62svh,560px)!important;margin:0!important;
+ z-index:90!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;
+ overscroll-behavior:contain;border-radius:18px 18px 0 0!important;
+ padding:14px 14px calc(16px + var(--safe-b,0px))!important;box-sizing:border-box}
+#visitSheet h4{font-size:15px!important;margin:0 0 10px!important}
+#visitSheet button{min-height:52px;padding:11px 13px!important;font-size:14px!important;margin:6px 0!important}
+#visitSheet .visit-close{background:#252c42!important;color:#ffedc9!important;text-align:center!important;font-weight:700}
+#visitBackdrop{position:fixed;inset:0;background:rgba(20,26,48,.45);z-index:89;display:none}
+/* 목록 화면(만난 인연·보관함·상점·엔딩): 마지막 항목이 화면 맨 아래에 붙지 않게 */
+#s2,#s4,#s5,#s6,#s7{padding-bottom:48px}
+#encChoices,#shopList{padding-bottom:8px}
+/* 옷장·설정·프로필 팝업: 자체 스크롤 + 마지막 항목 여백 */
+#wardrobeSheet{max-height:86svh!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;
+ padding-bottom:calc(22px + var(--safe-b,0px))!important}
+#drawer>div{max-height:calc(100svh - 32px)!important;overflow-y:auto!important;
+ -webkit-overflow-scrolling:touch;padding-bottom:calc(22px + var(--safe-b,0px))!important}
+.pbox{max-height:88svh!important;-webkit-overflow-scrolling:touch}
+/* 허브: 짧은 가시 높이(브라우저 UI 포함 약 700px)에서도 시작 버튼이 탭 위에 보이게 */
+@media (max-height:760px){
+ .room-stage{height:38svh!important;max-height:38svh!important}
+ .room-summary{margin-bottom:6px!important}
+ #statStrip{margin:6px 0 2px!important}
+ #visitSheet{max-height:min(66svh,560px)!important}
+}

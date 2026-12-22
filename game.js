@@ -1043,8 +1043,11 @@ renderDream();
   var names={s:__L('재력'),e:__L('외모'),b:__L('두뇌'),c:__L('화술'),h:__L('교양'),i:__L('직관'),f:__L('체력')};
   o.innerHTML=Object.keys(names).map(function(k){return names[k]+' <b>'+(G.stats[k]||0)+'</b>';}).join(' · ');}
  /* v9.31 구버전 스탯 텍스트 제거 */
- var top=function(){window.scrollTo(0,0);};
- new MutationObserver(function(){requestAnimationFrame(top);}).observe(document.body,{attributes:true,subtree:true,attributeFilter:['class']});
+ var lastScreen=null;
+ new MutationObserver(function(){
+  var on=document.querySelector('.screen.on');var id=on?on.id:null;
+  if(id&&id!==lastScreen){lastScreen=id;requestAnimationFrame(function(){window.scrollTo(0,0);});}
+ }).observe(document.body,{attributes:true,subtree:true,attributeFilter:['class']});
 })();
 
 ;
@@ -1087,6 +1090,9 @@ renderDream();
  if(!tag||!rh)return;
  tag.textContent=__L('인연 방문 ▾');tag.classList.add('visit-btn');
  var sheet=document.createElement('div');sheet.id='visitSheet';
+ var backdrop=document.createElement('div');backdrop.id='visitBackdrop';(document.getElementById('app')||document.body).appendChild(backdrop);
+ function closeSheet(){sheet.style.display='none';backdrop.style.display='none';}
+ backdrop.onclick=closeSheet;
  var rc=document.querySelector('.room-content'),strip=document.getElementById('statStrip');
  if(rc&&strip){rc.insertBefore(tag,strip);rc.insertBefore(sheet,strip);}else rh.appendChild(sheet);
  var PLACE={store:__L('편의점'),cafe:__L('카페'),gym:__L('체육관'),band:__L('밴드실'),book:__L('독서모임'),code:__L('코딩스터디'),tut:__L('과외'),model:__L('촬영장'),festival:__L('축제'),library:__L('도서관')};
@@ -1102,10 +1108,14 @@ renderDream();
   sheet.innerHTML=__L('<h4>누구를 만나러 갈까?</h4>')+(pool.length?pool.map(function(c){
    return '<button type="button" data-k="'+c.k+'">'+c.n+' <small>'+(PLACE[c.place]||c.place)+' · '+c.mbti+__L(' · 호감도 ')+((G.bonds&&G.bonds[c.k])||0)+'</small></button>';}).join('')
    :__L('<p style="font-size:13px">아직 만난 인연이 없어요. 스케줄을 실행해 보세요.</p>'));
-  sheet.style.display=sheet.style.display==='block'?'none':'block';
+  var opening=sheet.style.display!=='block';
+  sheet.style.display=opening?'block':'none';backdrop.style.display=opening?'block':'none';
+  if(opening){sheet.scrollTop=0;
+   var cb=document.createElement('button');cb.type='button';cb.className='visit-close';
+   cb.textContent=secretTxt('← 닫기','← Close','← 閉じる');cb.onclick=closeSheet;sheet.appendChild(cb);}
   sheet.querySelectorAll('button').forEach(function(btn){btn.onclick=function(){
    var c=pool.find(function(x){return x.k===btn.dataset.k;});if(!c)return;
-   sheet.style.display='none';
+   closeSheet();
    var av=document.getElementById('roomAvatar');
    if(av&&typeof STUDENT!=='undefined'&&STUDENT[c.k]&&typeof swapImg==='function')swapImg(av,STUDENT[c.k]);
    tag.textContent=(PLACE[c.place]||__L('방문'))+' · '+c.n+' ▾';
