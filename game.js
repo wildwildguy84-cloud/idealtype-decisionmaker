@@ -207,7 +207,7 @@ function setLandBg(id,key){const n=document.getElementById(id);if(!n)return;
  im.onerror=()=>{if(+n.dataset.bgToken===token)n.style.backgroundImage='';};
  im.src=url;if(im.complete&&im.naturalWidth)n.style.backgroundImage='url('+url+')';}
 function eventBackdrop(key,portrait=false){const vn=document.getElementById('vn');if(vn)vn.style.backgroundImage='none';setLandBg('eventArt',key);const n=document.getElementById('eventArt');if(n)n.hidden=!!portrait||!LAND_ART[key];}
-function show(id){if(id==='s2')eventBackdrop(null);const b={s3:'graduation',s4:'ending',s5:'ending',s6:'ending',s7:'shop'}[id];if(b)setLandBg(id,b);document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));const el=document.getElementById(id);if(el){el.classList.remove('hidden');el.classList.add('on');}
+function show(id){if(id==='s2'){eventBackdrop(null);document.querySelectorAll('#s2 .lf-media-art').forEach(e=>e.remove());}const b={s3:'graduation',s4:'ending',s5:'ending',s6:'ending',s7:'shop'}[id];if(b)setLandBg(id,b);document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));const el=document.getElementById(id);if(el){el.classList.remove('hidden');el.classList.add('on');}
  if(id==='s2'){const v=document.getElementById('vn');if(v)v.style.display='none';const vt=document.getElementById('vnTag');if(vt)vt.style.display='none';const es=document.getElementById('encStory');if(es){es.classList.remove('vnstory');es.textContent='';}
   const eb=document.getElementById('encBadge');if(eb)eb.textContent='';const ec=document.getElementById('encChoices');if(ec)ec.innerHTML='';
   const vi=document.getElementById('vnImg');if(vi)vi.style.opacity='0';
@@ -1643,8 +1643,9 @@ function maybeSecretEvent(done){
   const _v=document.getElementById('vn');if(_v)_v.style.display='none';const _vt=document.getElementById('vnTag');if(_vt)_vt.style.display='none';story.classList.remove('vnstory');try{window.scrollTo(0,0);}catch(e){}
   story.textContent=secretTxt('둘만 아는 밤이었다. '+c.n+'의 은밀한 취미를 함께한 순간이 보관함에 남았다.','A night only you two know. The moment is kept in your vault.','二人だけが知る夜。その瞬間が保管庫に残った。')+' ('+bondDeltaTxt(c,b0,G.bonds[c.k]||0)+')';
   box.innerHTML='';
-  const prev=secretImg(id);prev.title=secretTxt('눌러서 크게 보기','Tap to view large','押して大きく見る');
-  prev.onclick=()=>showSecretPopup(id,c.n+' · '+title);box.appendChild(prev);
+  const prev=secretImg(id);prev.classList.add('lf-media-art');prev.title=secretTxt('눌러서 크게 보기','Tap to view large','押して大きく見る');
+  prev.onclick=()=>showSecretPopup(id,c.n+' · '+title);
+  story.parentElement.insertBefore(prev,story);
   const go=document.createElement('button');go.className='btn main';go.textContent=secretTxt('보관함에 넣고 돌아간다','Keep it and head back','保管して戻る');
   go.onclick=()=>{go.disabled=true;done();};box.appendChild(go);
   /* 공개 순간은 화면 꽉 찬 팝업으로, 닫으면 위 돌아가기 버튼으로 진행 */
@@ -1713,7 +1714,8 @@ function showDeltaOverlay(bars){
  const d=document.createElement('div');d.innerHTML=html;
  const ov=d.firstChild;ov.classList.add('delta-overlay');
  const vn=document.getElementById('vn');
- const host=(vn&&vn.style.display!=='none'&&vn.offsetParent)?vn:document.getElementById('s2');
+ const art=document.querySelector('#s2 .lf-media-art');
+ const host=(vn&&vn.style.display!=='none'&&vn.offsetParent)?vn:(art||document.getElementById('s2'));
  host.appendChild(ov);animateBars(ov);
  setTimeout(()=>{ov.classList.add('delta-out');setTimeout(()=>ov.remove(),450);},1900);}
 function animateBars(root){
@@ -2567,10 +2569,11 @@ function sickEvent(c,done){
  const story=document.getElementById('encStory');story.classList.remove('vnstory');
  story.textContent=cause.intro;
  const box=document.getElementById('encChoices');box.innerHTML='';
- const img=document.createElement('div');img.className='care-cut';
+ const img=document.createElement('div');img.className='care-cut lf-media-art';
  img.style.backgroundImage='url('+((window.__CARE_CUTS||{})[G.g==='M'?'hero':'heroine']||'')+')';
- box.appendChild(img);
+ story.parentElement.insertBefore(img,story);
  const open=()=>{
+  img.remove();
   showVN(c,false);eventBackdrop('home',true);
   sceneSay(c,[c.n+': '+cause.tease+' '+careLine(c,'sick')]);
   box.innerHTML='';
@@ -2685,8 +2688,10 @@ function mysteryPick(){
  const met=pool.filter(c=>(G.meets[c.k]||0)>=1).sort((a,b)=>(G.bonds[b.k]||0)-(G.bonds[a.k]||0));
  if(met.length)return met[Math.floor(Math.random()*Math.min(3,met.length))];
  return pool[Math.floor(Math.random()*pool.length)];}
-function mysteryArt(box,emoji){const d=document.createElement('div');d.className='mystery-art';
- d.innerHTML='<div class="ma-emoji">'+emoji+'</div><div class="ma-q">? ? ?</div>';box.appendChild(d);return d;}
+function mysteryArt(box,emoji){const d=document.createElement('div');d.className='mystery-art lf-media-art';
+ d.innerHTML='<div class="ma-emoji">'+emoji+'</div><div class="ma-q">? ? ?</div>';
+ /* 프레임워크 1 대화 장면: 이미지는 대사 위 미디어 슬롯(flex:1) */
+ const st=document.getElementById('encStory');st.parentElement.insertBefore(d,st);return d;}
 function mysteryHideVN(){const v=document.getElementById('vn');if(v)v.style.display='none';
  const vt=document.getElementById('vnTag');if(vt)vt.style.display='none';
  const story=document.getElementById('encStory');if(story)story.classList.remove('vnstory');}
