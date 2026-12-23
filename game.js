@@ -290,6 +290,13 @@ function yearScreen(){migrateSave();saveProgress(true);const y=G.year;
    :T('올해 남은 이야기 ','Stories left this year ','今年残りの物語 ')+(sceneMax()-done)+T('개','','つ'))+'</small>';
  start.onclick=()=>{if(start.disabled)return;start.disabled=true;startScene();};
  box.appendChild(start);
+ if(typeof mysteryState==='function'){const _m=mysteryState();
+  document.getElementById('s1').classList.toggle('mystery-pending',!!(_m.pending&&!_m.solved));
+  if(_m.pending&&!_m.solved){const mb=document.createElement('button');mb.className='btn main';mb.id='mysteryGuessBtn';
+   mb.innerHTML=T('🕵️ 미스테리 연인 맞히기','🕵️ Guess the Mystery Lover','🕵️ ミステリー恋人を当てる')
+    +'<small>'+T('모인 힌트 ','Clues ','手がかり ')+_m.hintN+'/3 · '+T('이야기 시작 전에 맞혀보자','Guess before the story','物語の前に当てよう')+'</small>';
+   mb.onclick=()=>{if(mb.disabled)return;mb.disabled=true;mysteryGuess();};
+   box.appendChild(mb);}}
  const replay=document.getElementById('tourReplay');
  if(replay)replay.onclick=()=>startDashboardTour(null,null,null,true);
 }
@@ -2467,8 +2474,8 @@ function renderScene(c,frame){
    });
   });});}
 function afterScene(){
- maybeSecretEvent(()=>maybeCareEvent(()=>maybeRivalEvent(()=>maybeSceneEvent(()=>{
-  if((G.sceneN||0)>=sceneMax())yearEndScene();else yearScreen();}))));}
+ maybeMysteryEvent(()=>maybeSecretEvent(()=>maybeCareEvent(()=>maybeRivalEvent(()=>maybeSceneEvent(()=>{
+  if((G.sceneN||0)>=sceneMax())yearEndScene();else yearScreen();})))));}
 function maybeSceneEvent(done){
  if(G.evY!==G.year){G.evY=G.year;G.evN=0;}
  G.evSeen=G.evSeen||{};
@@ -2635,3 +2642,114 @@ function maybeCareEvent(done){
  if(!opts.length){done();return;}
  opts[Math.floor(Math.random()*opts.length)]();}
 
+
+/* === 미스테리 연인 (2026-12-23, 웹판) ===
+   정체불명 인물이 음료수를 두고 가거나 술 취한 주인공을 도와주고 사라진다.
+   힌트만 남고, 다음 이야기 시작 전 허브에서 누구인지 맞힌다.
+   맞히면 호감도 대폭 상승 + 정체 공개, 틀리면 힌트 추가 후 재도전(보상 감소). */
+const MYSTERY_HINTS={
+soeun:[T('쪽지에 책갈피가 끼워져 있었다. 밑줄 친 문장 하나.','A bookmark was tucked into the note, with one underlined sentence.','メモにしおりが挟まっていた。下線の引かれた一文。'),T('은은한 종이 냄새와, 문장 끝마다 찍힌 작은 마침표.','A faint smell of paper, and tiny periods at the end of every sentence.','ほのかな紙の匂いと、文末ごとの小さな句点。'),T('“오늘의 후기는, 네가 무사한 걸로 충분해.”','“Today’s epilogue is enough if you are safe.”','「今日のあとがきは、君が無事なら十分。」')],
+chloe:[T('반짝이는 무대 소품 스티커가 컵에 붙어 있었다.','A glittering stage-prop sticker was on the cup.','キラキラの舞台小道具ステッカーがカップに貼ってあった。'),T('멀리서 흥얼거리는 노랫소리가 들렸던 것 같다.','You think you heard someone humming in the distance.','遠くで鼻歌が聞こえた気がする。'),T('“주인공은 쓰러져도 다시 일어나야지!”','“The lead has to get back up, even after falling!”','「主役は倒れても立ち上がらなきゃ！」')],
+luna:[T('컵 옆에 작은 별 모양 사탕이 놓여 있었다.','A small star-shaped candy sat beside the cup.','カップの横に小さな星形キャンディが置いてあった。'),T('달빛 같은 은은한 향이 코끝에 남았다.','A soft, moonlight-like scent lingered.','月明かりのようなほのかな香りが残った。'),T('“지구인, 오늘 궤도는 내가 지켜줄게.”','“Earthling, I will guard your orbit tonight.”','「地球人、今夜の軌道は私が守るよ。」')],
+rachel:[T('쪽지 글씨가 인쇄한 것처럼 정확했다. 오차 0.','The handwriting was print-perfect. Zero error.','メモの字が印刷みたいに正確だった。誤差ゼロ。'),T('음료수 온도가 정확히 마시기 좋은 8도였다.','The drink was exactly 8 degrees, perfect to sip.','飲み物の温度がちょうどいい8度だった。'),T('“시스템 점검 완료. 무사히 귀가해.”','“System check complete. Get home safely.”','「システム点検完了。無事に帰って。」')],
+mia:[T('컵에 라테아트처럼 하트 거품이 남아 있었다.','Heart-shaped foam, like latte art, remained on the cup.','カップにラテアートみたいなハートの泡が残っていた。'),T('달콤한 우유와 원두 향이 났다.','It smelled of sweet milk and coffee beans.','甘いミルクと豆の香りがした。'),T('“손님, 오늘은 제가 지켜드릴게요.”','“Sir, let me look after you today.”','「お客様、今日は私が守りますね。」')],
+hayoon:[T('쪽지가 오래된 기록지처럼 단정하게 접혀 있었다.','The note was folded neatly, like an old record.','メモが古い記録紙みたいにきちんと折られていた。'),T('차분한 존댓말로 적힌 짧은 안부.','A short, calm note in polite speech.','落ち着いた敬語で書かれた短い挨拶。'),T('“오늘의 기록에, 무사 귀가를 남겨둘게요.”','“I shall record your safe return today.”','「今日の記録に、無事な帰宅を残しておきます。」')],
+sera:[T('컵 홀더에 작은 그래프 스티커가 붙어 있었다.','A tiny graph sticker was on the cup holder.','カップホルダーに小さなグラフのステッカー。'),T('“투자”라는 단어가 쪽지에 두 번 나왔다.','The word “investment” appeared twice in the note.','「投資」という言葉がメモに二回出てきた。'),T('“같이 크려면, 일단 살아 있어야지.”','“To grow together, you have to stay alive first.”','「一緒に育つなら、まず生きてなきゃ。」')],
+nana:[T('컵에 카메라 플래시처럼 반짝이는 스티커.','A sticker sparkled like a camera flash on the cup.','カップにカメラのフラッシュみたいなステッカー。'),T('어디선가 셔터 소리가 난 것 같았다.','You think you heard a shutter click somewhere.','どこかでシャッター音がした気がする。'),T('“오늘 컷은 비밀이야. 대신 무사히 들어가.”','“Today’s shot is secret. Just get home safe.”','「今日のカットは秘密。代わりに無事に帰って。」')],
+hadi:[T('고장 난 우산 손잡이가 말끔히 고쳐져 있었다.','Your broken umbrella handle had been neatly fixed.','壊れた傘の柄がきれいに直っていた。'),T('기름 냄새가 살짝 나는 작업 장갑 자국.','A faint trace of work gloves and machine oil.','油の匂いが少しする作業手袋の跡。'),T('“부러지면 고쳐줄게. 몸도 마찬가지야.”','“If it breaks, I’ll fix it. Same for you.”','「壊れたら直してあげる。体も同じだよ。」')],
+jiyu:[T('새벽 편의점 영수증이 쪽지 뒤에 붙어 있었다.','A dawn convenience-store receipt was stuck to the note.','明け方のコンビニのレシートがメモの裏に。'),T('따뜻한 캔 음료와, 말없이 건네는 다정함.','A warm canned drink, and kindness without words.','温かい缶飲料と、無言の優しさ。'),T('“말 안 해도 알아. 오늘은 쉬어.”','“I know without words. Rest today.”','「言わなくても分かる。今日は休んで。」')],
+jiho:[T('캔커피가 아직 따뜻했다. 세심하게 데워둔 것 같다.','The canned coffee was still warm, carefully heated.','缶コーヒーがまだ温かかった。丁寧に温めたみたい。'),T('존댓말로 적힌 짧고 다정한 쪽지.','A short, kind note in polite speech.','敬語で書かれた短くて優しいメモ。'),T('“밥은 꼭 챙겨 드세요. 제가 걱정돼서요.”','“Please eat properly. I was worried.”','「ご飯はちゃんと食べてください。心配で。」')],
+derek:[T('컵 옆에 드럼 스틱 모양 빨대가 꽂혀 있었다.','A drumstick-shaped straw stuck out of the cup.','カップの横にドラムスティック型のストロー。'),T('땀 냄새와 함께 시원한 웃음소리가 기억난다.','You recall a bright laugh along with the scent of sweat.','汗の匂いと一緒に爽やかな笑い声を思い出す。'),T('“쓰러지면 내가 일으켜줄게. 걱정 마!”','“If you fall, I’ll lift you up. Don’t worry!”','「倒れたら起こしてやる。心配するな！」')],
+orion:[T('쪽지에 별자리 그림이 그려져 있었다.','A constellation was drawn on the note.','メモに星座の絵が描かれていた。'),T('냉소적인 한마디가 오히려 다정하게 남았다.','A cynical line that somehow felt kind.','皮肉な一言が逆に優しく残った。'),T('“궤도를 벗어나면, 내가 끌어당겨줄게.”','“If you drift off orbit, I’ll pull you back.”','「軌道を外れたら、引き戻してやる。」')],
+adam:[T('쪽지에 시간표처럼 정리된 귀가 경로가 있었다.','The note had a timetable-neat route home.','メモに時間表みたいな帰宅ルートがあった。'),T('목표와 계획이라는 단어가 또박또박 적혀 있었다.','The words goal and plan were written crisply.','目標と計画という言葉がきっちり書かれていた。'),T('“계획에 없던 밤이지만, 너는 예외야.”','“An unplanned night, but you are the exception.”','「計画にない夜だけど、君は例外だ。」')],
+gangsan:[T('쪽지 끝에 질문이 하나 적혀 있었다. “왜 사람은 넘어질까?”','A question ended the note: “Why do people fall?”','メモの最後に質問が一つ。「なぜ人は倒れるんだろう？」'),T('우주 얘기를 하던 목소리가 희미하게 기억난다.','You faintly recall a voice talking about the universe.','宇宙の話をしていた声をぼんやり思い出す。'),T('“답은 같이 찾자. 일단 집에 가자.”','“Let’s find the answer together. Home first.”','「答えは一緒に探そう。まず家に帰ろう。」')],
+luca:[T('음료수 옆에 작은 브런치 쿠키가 놓여 있었다.','A small brunch cookie sat beside the drink.','飲み物の横に小さなブランチクッキーが。'),T('버터와 허브 향이 은은하게 났다.','A soft scent of butter and herbs lingered.','バターとハーブの香りがほのかにした。'),T('“먹으면 살아나. 내 요리는 약이거든.”','“Eat and you’ll revive. My cooking is medicine.”','「食べれば生き返る。僕の料理は薬だから。」')],
+teo:[T('쪽지가 표처럼 정리돼 있었다. 항목 1, 2, 3.','The note was tabled neatly. Items 1, 2, 3.','メモが表みたいに整理されていた。項目1、2、3。'),T('효율이라는 단어가 두 번 나왔다.','The word efficiency appeared twice.','効率という言葉が二回出てきた。'),T('“네 로직이 궁금해서, 그냥 둘 수 없었어.”','“Your logic intrigued me. I couldn’t leave you.”','「君のロジックが気になって、放っておけなかった。」')],
+maru:[T('스포츠 음료가 얼음까지 챙겨져 있었다.','A sports drink, with ice thoughtfully included.','スポーツドリンクに氷まで用意されていた。'),T('운동 후 땀 냄새와 든든한 팔의 기억.','The scent of post-workout sweat and a sturdy arm.','運動後の汗の匂いと頼もしい腕の記憶。'),T('“몸이 재산이야. 오늘은 내가 부축할게.”','“Your body is your wealth. I’ll support you tonight.”','「体が財産だよ。今夜は支えてやる。」')],
+sion:[T('쪽지에 후렴처럼 반복되는 한 줄이 있었다.','One line repeated like a chorus on the note.','メモにサビみたいに繰り返す一文があった。'),T('이어폰 한쪽에서 흘러나오던 멜로디가 기억난다.','You recall a melody leaking from one earbud.','イヤホンの片方から漏れるメロディを思い出す。'),T('“내 노래에 네 밤을 얹어줄게.”','“I’ll lay your night over my song.”','「僕の歌に君の夜を乗せてあげる。」')],
+kai:[T('쪽지가 새벽 메일처럼 제목부터 붙어 있었다.','The note had a subject line, like a dawn email.','メモに明け方のメールみたいな件名があった。'),T('계획은 곧 다정함이라는 문장이 적혀 있었다.','It read: a plan is a form of kindness.','計画は優しさだという文が書かれていた。'),T('“내일 계획에, 네 무사 귀가를 넣어뒀어.”','“I put your safe return in tomorrow’s plan.”','「明日の計画に、君の無事な帰宅を入れておいた。」')]};
+function mysteryState(){if(!G.mystery)G.mystery={k:null,stage:0,hintN:0,pending:false,solved:false,lastY:-1,wrong:0};return G.mystery;}
+function mysteryChar(){const m=mysteryState();return m.k?datePool().find(c=>c.k===m.k):null;}
+function mysteryPick(){
+ const pool=datePool().filter(availableContact);if(!pool.length)return null;
+ const tc=G.target&&pool.find(c=>c.k===G.target);if(tc)return tc;
+ const met=pool.filter(c=>(G.meets[c.k]||0)>=1).sort((a,b)=>(G.bonds[b.k]||0)-(G.bonds[a.k]||0));
+ if(met.length)return met[Math.floor(Math.random()*Math.min(3,met.length))];
+ return pool[Math.floor(Math.random()*pool.length)];}
+function mysteryArt(box,emoji){const d=document.createElement('div');d.className='mystery-art';
+ d.innerHTML='<div class="ma-emoji">'+emoji+'</div><div class="ma-q">? ? ?</div>';box.appendChild(d);return d;}
+function mysteryHideVN(){const v=document.getElementById('vn');if(v)v.style.display='none';
+ const vt=document.getElementById('vnTag');if(vt)vt.style.display='none';
+ const story=document.getElementById('encStory');if(story)story.classList.remove('vnstory');}
+function maybeMysteryEvent(done){
+ const m=mysteryState();
+ if(G.year<1||m.solved||m.lastY===G.year||m.stage>=3){done();return;}
+ const p=m.stage===0?0.65:0.55;
+ if(Math.random()>=p){done();return;}
+ if(!m.k){const c=mysteryPick();if(!c){done();return;}m.k=c.k;}
+ const c=mysteryChar();if(!c){done();return;}
+ const hint=(MYSTERY_HINTS[c.k]||[])[Math.min(m.hintN,2)]||'';
+ m.stage++;m.hintN=Math.min(3,m.hintN+1);m.pending=true;m.lastY=G.year;saveProgress(true);
+ show('s2');mysteryHideVN();eventBackdrop('campus',true);
+ document.getElementById('encBadge').textContent=T('🕵️ 미스테리 연인','🕵️ Mystery Lover','🕵️ ミステリー恋人')+' · '+T('단서 ','Clue ','手がかり ')+m.hintN+'/3';
+ const scenes=[
+  T('자리로 돌아오니, 누군가 몰래 음료수를 두고 갔다. 이름은 없고 힌트만 남았다.','Back at your seat, someone had secretly left a drink. No name, only a clue.','席に戻ると、誰かがこっそり飲み物を置いていった。名前はなく、手がかりだけ。'),
+  T('술에 취해 비틀거렸던 밤. 누군가 부축해 집 앞까지 데려다줬는데, 얼굴이 기억나지 않는다.','A drunken, stumbling night. Someone supported you all the way home, but you cannot recall their face.','酔ってふらついた夜。誰かが支えて家の前まで送ってくれたのに、顔が思い出せない。'),
+  T('비 오는 날, 현관 앞에 우산과 쪽지가 놓여 있었다. 또 그 사람이다.','On a rainy day, an umbrella and a note waited at your door. It is that person again.','雨の日、玄関前に傘とメモが置いてあった。またあの人だ。')];
+ const story=document.getElementById('encStory');story.textContent='';
+ [scenes[Math.min(m.stage-1,2)],T('힌트: ','Clue: ','手がかり：')+hint,
+  T('다음 이야기 시작 전에, 허브에서 누구인지 맞혀보자.','Before the next story, guess who it is from the hub.','次の物語の前に、ハブで誰か当ててみよう。')].forEach(l=>{
+  const p=document.createElement('p');p.textContent=l;story.appendChild(p);});
+ const box=document.getElementById('encChoices');box.innerHTML='';
+ mysteryArt(box,['🥤','🌙','☂️'][Math.min(m.stage-1,2)]);
+ sceneBtn(box,T('단서를 품고 돌아간다','Head back with the clue','手がかりを抱えて戻る'),'',done,{main:true});}
+function mysteryReveal(c,guessed,done){
+ const m=mysteryState();m.solved=true;m.pending=false;saveProgress(true);
+ show('s2');showVN(c,false);eventBackdrop('campus',true);
+ document.getElementById('encBadge').textContent=T('🕵️ 미스테리 연인 · 정체 공개','🕵️ Mystery Lover · Revealed','🕵️ ミステリー恋人・正体公開');
+ const gain=guessed?Math.max(8,20-5*m.wrong):10;
+ const bars=careBondBar(c,gain);
+ reactStep(c,guessed
+  ?T('“들켰네. 맞아, 그 음료수도, 그 밤도 나였어.”','“You found me. Yes, the drink and that night were me.”','「バレたね。そう、あの飲み物もあの夜も私だった。」')
+  :T('“기다리다 지쳐서 직접 왔어. 그 음료수, 나였어.”','“I got tired of waiting and came myself. That drink was me.”','「待つのに疲れて直接来たよ。あの飲み物、私だった。」'),()=>{
+  storyWithBars([T('정체는 '+c.n+'이었다. 몰래 챙겨주던 마음이, 이제는 대놓고 가까워진다.',
+   'It was '+c.n+' all along. The secret care now comes openly closer.',
+   '正体は'+c.n+'だった。こっそり気遣う気持ちが、今度は堂々と近づく。')],bars);
+  const box=document.getElementById('encChoices');box.innerHTML='';
+  sceneBtn(box,T('다음 이야기 →','Next story →','次の物語へ →'),'',done||(()=>yearScreen()),{main:true});});}
+function mysteryGuess(){
+ const m=mysteryState();const c=mysteryChar();if(!c||m.solved){yearScreen();return;}
+ show('s2');mysteryHideVN();eventBackdrop('campus',true);
+ document.getElementById('encBadge').textContent=T('🕵️ 미스테리 연인 맞히기','🕵️ Guess the Mystery Lover','🕵️ ミステリー恋人を当てる');
+ const story=document.getElementById('encStory');story.textContent='';
+ const head=document.createElement('p');
+ head.textContent=T('모인 힌트를 떠올려보자. 몰래 챙겨준 사람은 누구일까?',
+  'Recall the clues. Who has been secretly looking after you?',
+  '集まった手がかりを思い出そう。こっそり気遣ってくれたのは誰？');
+ story.appendChild(head);
+ (MYSTERY_HINTS[c.k]||[]).slice(0,Math.max(1,m.hintN)).forEach((h,i)=>{
+  const p=document.createElement('p');p.textContent=(i+1)+'. '+h;story.appendChild(p);});
+ const pool=datePool().filter(x=>x.k!==c.k);
+ const met=pool.filter(x=>(G.meets[x.k]||0)>=1);
+ const decoy=(met.length?met:pool)[Math.floor(Math.random()*(met.length?met.length:pool.length))];
+ const cands=Math.random()<0.5?[c,decoy]:[decoy,c];
+ const box=document.getElementById('encChoices');box.innerHTML='';
+ cands.forEach(x=>{
+  sceneBtn(box,T(x.n+'인 것 같다','I think it is '+x.n,x.n+'だと思う'),'',()=>{
+   if(x.k===c.k){mysteryReveal(c,true);}
+   else{
+    m.wrong++;saveProgress(true);
+    if(m.hintN>=3){mysteryReveal(c,false);return;}
+    m.hintN=Math.min(3,m.hintN+1);saveProgress(true);
+    show('s2');mysteryHideVN();
+    document.getElementById('encBadge').textContent=T('🕵️ 미스테리 연인 · 새 힌트','🕵️ Mystery Lover · New Clue','🕵️ ミステリー恋人・新しい手がかり');
+    const s2=document.getElementById('encStory');s2.textContent='';
+    [T('아니었다. 그날 밤, 또 하나의 힌트가 도착했다.','Wrong. That night, another clue arrived.','違った。その夜、もう一つの手がかりが届いた。'),
+     T('힌트: ','Clue: ','手がかり：')+((MYSTERY_HINTS[c.k]||[])[m.hintN-1]||'')].forEach(l=>{
+      const p=document.createElement('p');p.textContent=l;s2.appendChild(p);});
+    const b2=document.getElementById('encChoices');b2.innerHTML='';
+    sceneBtn(b2,T('다시 맞혀본다','Guess again','もう一度当てる'),'',()=>mysteryGuess(),{main:true});
+    sceneBtn(b2,T('허브로 돌아간다','Back to hub','ハブに戻る'),'',()=>yearScreen());
+    mysteryArt(b2,'🕵️');
+   }});});
+ mysteryArt(box,'🕵️');}

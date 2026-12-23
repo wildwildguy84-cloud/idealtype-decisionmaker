@@ -1056,3 +1056,11 @@ button{touch-action:pan-y}
  #s2 .secret-cut{height:min(48svh,520px)!important}
  .room-stage{height:42svh!important;max-height:42svh!important}
 }
+
+/* 미스테리 연인: 단서 대기 중 허브 무대를 줄여 맞히기 버튼이 탭 바 위에 보이게 */
+#s1.mystery-pending .room-stage{height:36svh!important;max-height:36svh!important}
+#mysteryGuessBtn small{display:block!important;font-size:12px;opacity:.85}
+@media (max-height:660px){#s1.mystery-pending .room-stage{height:26svh!important;max-height:26svh!important}}
+.mystery-art{height:34svh;border-radius:18px;margin:10px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(160deg,#2A3560,#5A4A7A);color:#EBD49C;border:1px solid #C9A25E}
+.mystery-art .ma-emoji{font-size:84px;line-height:1;filter:drop-shadow(0 8px 18px rgba(0,0,0,.4))}
+.mystery-art .ma-q{font-size:34px;font-weight:900;letter-spacing:6px}
