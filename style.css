@@ -916,3 +916,35 @@ button{touch-action:pan-y}
 #s2.first-scene .vn{height:calc(100svh - 552px)!important;min-height:148px!important;max-height:240px!important}
 #s2.first-scene #encStory{font-size:14px;line-height:1.5}
 @media (max-height:760px){#s2.first-scene .vn{height:calc(100svh - 540px)!important;min-height:140px!important}}
+
+/* === 고정 그리드 레이아웃 (2026-12-23 밤) ===
+   원인: 이미지 높이를 calc(100svh - Npx)로 층층이 덧댄 규칙 + #app 하단
+   여백 96px + s2 하단 여백 48px이 겹쳐 아래 빈 공간이 생겼다.
+   구조: 상단 바 / 배지·명찰 / 이미지(남은 높이 전부) / 대사 / 버튼(하단).
+   이미지가 flex:1로 남은 높이를 채우므로 빈 공간이 생길 수 없다. */
+@media (max-width:700px){
+ body:has(#s2.on) #app{padding-bottom:calc(8px + var(--safe-b,0px))!important}
+ #s2.on{display:flex!important;flex-direction:column;height:calc(100svh - 60px - var(--safe-b,0px));padding-bottom:0!important;box-sizing:border-box}
+ #s2 #encBadge{flex:0 0 auto;align-self:flex-start}
+ #s2 .vn-tag{flex:0 0 auto}
+ #s2 .vn,#s2.first-scene .vn{flex:1 1 auto!important;height:auto!important;min-height:120px!important;max-height:none!important;margin-top:8px!important}
+ #s2 .scene-art{flex:1 1 auto!important;height:auto!important;min-height:100px!important;max-height:none!important}
+ #s2 #encStory{flex:0 1 auto;max-height:32svh;overflow-y:auto;margin:8px 2px 0!important}
+ #s2 #encChoices{flex:0 1 auto;min-height:0;overflow-y:auto;margin-top:auto;padding-bottom:2px}
+ #s2 .secret-cut{height:min(52svh,520px)}
+ #s2 .care-cut{height:min(34svh,360px)}
+}
+@media (max-width:700px){
+ /* 선물 버튼을 배지 줄 오른쪽으로 빼 이미지 높이를 확보 */
+ #s2{position:relative}
+ #s2 #poglShopBtn{position:absolute;top:2px;right:2px;margin:0!important;padding:7px 14px;z-index:5}
+ #s2 #encBadge{max-width:calc(100% - 118px)}
+ #s2 .vn-tag{margin-top:6px!important}
+ /* 세로 이미지를 가로 프레임에 cover하면 얼굴·몸이 잘린다.
+    contain 전신 + 흐린 배경 채움으로 잘림 없이 크게 */
+ #s2 .vn::before{display:block!important;filter:blur(18px) brightness(.92)}
+ #s2 .vn img{object-fit:contain!important;object-position:center center!important;position:relative;z-index:1}
+}
+@media (max-width:700px){#s2 .vn.vn-event img{object-fit:contain!important;object-position:center center!important}}
+
+@media (max-width:700px){#s2 #encStory{flex:0 0 auto;max-height:36svh}}

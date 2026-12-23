@@ -275,8 +275,10 @@ function yearScreen(){migrateSave();saveProgress(true);const y=G.year;
  const pe=document.getElementById('prevEcho');if(pe)pe.style.display='none';
  const matched=datePool().filter(relationshipMatch);
  const story=document.getElementById('story');
+ const _tc=(typeof targetChar==='function')?targetChar():null;
  story.textContent=matched.length
   ? '✔ '+T('인연 매치 클리어 · ','Match cleared · ','縁マッチ達成 · ')+matched.map(c=>c.n).join(', ')+' · '+T('이야기는 계속됩니다','the story goes on','物語は続く')
+  : _tc?('🎯 '+_tc.n+T(' 공략 중 · 만남 ',' target · meetings ',' 攻略中 · 出会い ')+(G.meets[_tc.k]||0)+'/3 · '+T('호감도 ','affection ','好感度 ')+(G.bonds[_tc.k]||0)+'/55 · '+STATN[_tc.pref[0]]+' '+(G.stats[_tc.pref[0]]||0)+'/'+_tc.pref[1])
   : (YEARSTORY[y]||'');
  const box=document.getElementById('choices');box.innerHTML='';box.style.gridTemplateColumns='';
  const done=G.sceneN||0,last=done>=sceneMax();
@@ -864,17 +866,48 @@ function final(c){if(G.year<7)return;/* v8.3: 엔딩 일러스트는 7년 완주
  jiyu:__L('새벽 편의점에서 우유를 빼줬던 사람이 지금은 내 밤을 다 챙겨주는 사람이다. 7년이 흐른 지금은 말하지 않아도 서로를 안다.')}[c.k];
  document.getElementById('fEpi').innerHTML='<div style="font-weight:800;margin-bottom:4px">📖 '+c.n+__L('의 후일담</div>')+(EPILOGUE[c.k]||__L('그리고 ')+c.n+__josa(c.n,'은는')+__L(' 나와 함께 저마다의 7년을 기억한다.'));/* v8.3: 엔딩 후일담 */
  document.getElementById('fDesc').textContent=(r.jobDesc?__L('【직업 이야기】 ')+r.jobDesc+' ':'')+__L('\n【인연 이야기】 ')+(kind||'');}
-function showCollection(){/* v7.4: 이번 판 만난 인연 */show('s2');
+/* === 목표 인연 공략 (2026-12-23) ===
+   만난 인연에서 관심 인연을 지정하면 이야기·이벤트가 그 사람 중심으로 이어지고,
+   선호 스탯·선물·엔딩 조건 진행도를 보여준다. 지정 변경·해제 가능. */
+function targetChar(){if(!G.target)return null;return datePool().find(c=>c.k===G.target)||null;}
+function setTarget(k){G.target=(G.target===k)?null:k;saveProgress(true);showCollection();}
+function targetProgressHtml(c){
+ const meets=G.meets[c.k]||0,bond=G.bonds[c.k]||0,pv=G.stats[c.pref[0]]||0;
+ const total=Object.keys(G.bonds||{}).reduce((a,k)=>a+(G.bonds[k]||0),0);
+ const taste=(GIFT_TASTE[c.k]||[])[0];
+ const bar=(v,m,col)=>'<span style="display:inline-block;vertical-align:middle;width:90px;height:8px;background:#EFE6D8;border-radius:99px;margin:0 6px"><i style="display:block;height:8px;width:'+Math.min(100,Math.round(v/m*100))+'%;background:'+col+';border-radius:99px"></i></span>';
+ const chk=ok=>ok?'✅':'⬜';
+ return '<div style="text-align:left;font-size:13.5px;line-height:1.9">'
+  +'<b>🎯 '+c.n+T(' 공략 중',' — your target',' 攻略中')+'</b><br>'
+  +chk(meets>=3)+' '+T('만남','Meetings','出会い')+' '+meets+'/3'+bar(meets,3,'#C9A25E')+'<br>'
+  +chk(bond>=55)+' '+T('호감도','Affection','好感度')+' '+bond+'/55'+bar(bond,55,'#D4577A')+'<br>'
+  +chk(pv>=c.pref[1])+' '+T('선호 스탯','Preferred stat','好みのステータス')+' '+STATN[c.pref[0]]+' '+pv+'/'+c.pref[1]+bar(pv,c.pref[1],'#7896E6')+'<br>'
+  +chk(total>=50)+' '+T('전체 호감도 합','Total affection','好感度合計')+' '+total+'/50'+bar(total,50,'#78C8A0')+'<br>'
+  +'🎁 '+T('좋아하는 선물: ','Favorite gift: ','好きなプレゼント：')+'<b>'+(taste?giftName(taste):'-')+'</b>'
+  +'<br><small>'+T('이야기를 시작하면 이 사람이 자주 등장해요. 라이벌·병문안·탈선도 이 사람 중심으로 이어져요.','Stories will feature this person often. Rival, sick-visit and secret events revolve around them too.','物語を始めるとこの人がよく登場します。ライバル・お見舞い・秘密イベントもこの人中心です。')+'</small></div>';}
+function showCollection(){/* v7.4: 이번 판 만난 인연 + 목표 인연 지정 */show('s2');
  document.getElementById('encBadge').textContent=__L('💕 이번에 만난 인연');
  const pool=CHARS[G.g==='M'?'F':'M'];const met=pool.filter(c=>(G.meets[c.k]||0)>0);
- document.getElementById('encStory').textContent=__L('이번 인생에서 만난 인연들 — 만난 횟수와 호감도입니다. (총 ')+met.length+__L('명)');
+ if(G.target&&!met.find(c=>c.k===G.target))G.target=null;
+ document.getElementById('encStory').textContent=secretTxt('마음에 드는 사람에게 🎯를 눌러 목표 인연으로 지정하세요. 이야기와 이벤트가 그 사람 중심으로 이어져요. (총 '+met.length+'명)',
+  'Tap 🎯 on someone you like to make them your target. Stories and events will revolve around them. ('+met.length+' met)',
+  '気になる人に🎯を押して目標の縁に指定しましょう。物語とイベントがその人中心になります。（全'+met.length+'人）');
  const box=document.getElementById('encChoices');box.innerHTML='';
- met.sort((a,b)=>(G.bonds[b.k]||0)-(G.bonds[a.k]||0)).forEach(c=>{
-  const b=document.createElement('button');b.className='btn';
-  const bd=(G.bonds&&G.bonds[c.k])||0;/* v7.5: 장소·호감도 바 */
-  b.style.display='block';b.style.textAlign='left';
-  b.innerHTML='<div style="display:flex;align-items:center;gap:8px">'+(ILLUST[c.k]?'<img src="'+ILLUST[c.k]+'" style="width:48px;height:48px;object-fit:cover;object-position:center top;border-radius:50%">':c.art)+'<div style="flex:1;text-align:left"><b>'+c.n+'</b> <small>'+c.mbti+'</small><br><small>📍 '+(PLACEN[c.place]||(__L('장소 ')+(c.place||'?')))+__L(' · 만남 ')+((G.meets&&G.meets[c.k])||0)+__L('회</small><div style="height:8px;background:#EFE6D8;border-radius:99px;margin-top:4px"><i style="display:block;height:8px;width:')+Math.min(100,bd)+__L('%;background:#D4577A;border-radius:99px"></i></div><small style="color:#D4577A;font-weight:800">♥ 호감도 ')+bd+'</small></div></div>';
-  b.onclick=()=>showProfile(c.k);box.appendChild(b);});
+ const tc=targetChar();
+ if(tc){const panel=document.createElement('div');panel.className='btn';panel.style.cssText='display:block;cursor:default;border:2px solid #D4577A;background:#FFF3F7';
+  panel.innerHTML=targetProgressHtml(tc);box.appendChild(panel);}
+ met.sort((a,b)=>(b.k===G.target)-(a.k===G.target)||(G.bonds[b.k]||0)-(G.bonds[a.k]||0)).forEach(c=>{
+  const wrap=document.createElement('div');wrap.style.cssText='display:flex;gap:8px;align-items:stretch;margin:7px 0';
+  const b=document.createElement('button');b.className='btn';b.style.cssText='flex:1;display:block;text-align:left;margin:0';
+  const bd=(G.bonds&&G.bonds[c.k])||0;
+  b.innerHTML='<div style="display:flex;align-items:center;gap:8px">'+(ILLUST[c.k]?'<img src="'+ILLUST[c.k]+'" style="width:48px;height:48px;object-fit:cover;object-position:center top;border-radius:50%">':c.art)+'<div style="flex:1;text-align:left"><b>'+c.n+(c.k===G.target?' 🎯':'')+'</b> <small>'+c.mbti+'</small><br><small>📍 '+(PLACEN[c.place]||(__L('장소 ')+(c.place||'?')))+__L(' · 만남 ')+((G.meets&&G.meets[c.k])||0)+__L('회</small><div style="height:8px;background:#EFE6D8;border-radius:99px;margin-top:4px"><i style="display:block;height:8px;width:')+Math.min(100,bd)+__L('%;background:#D4577A;border-radius:99px"></i></div><small style="color:#D4577A;font-weight:800">♥ 호감도 ')+bd+'</small></div></div>';
+  b.onclick=()=>showProfile(c.k);wrap.appendChild(b);
+  const tb=document.createElement('button');tb.className='btn'+(c.k===G.target?' main':'');
+  tb.style.cssText='flex:0 0 86px;margin:0;padding:8px 2px;font-size:12.5px!important;line-height:1.35;box-sizing:border-box;overflow:hidden;word-break:keep-all';
+  tb.innerHTML='<span style="display:block;font-size:22px;line-height:1.2">🎯</span><span style="display:block;font-size:12px;line-height:1.35">'+(c.k===G.target?secretTxt('공략 중<br>(해제)','Target<br>(clear)','攻略中<br>(解除)'):secretTxt('이 사람과<br>이어지고 싶다','I want<br>this person','この人と<br>結ばれたい'))+'</span>';
+  tb.onclick=()=>setTarget(c.k);wrap.appendChild(tb);
+  box.appendChild(wrap);});
+ if(!met.length){const p=document.createElement('p');p.textContent=secretTxt('아직 만난 인연이 없어요. 이야기를 시작해 먼저 사람을 만나세요.','No one met yet. Begin the story to meet people first.','まだ誰にも会っていません。物語を始めてまず人に出会いましょう。');box.appendChild(p);}
  const bk=document.createElement('button');bk.className='btn back-btn';bk.textContent=secretTxt('← 내 방으로','← Back to my room','← 部屋に戻る');bk.onclick=()=>yearScreen();box.appendChild(bk);}
 function cancelPlan(i){const o=G.plan[i];if(!o)return;G.hp=Math.min(hpMax(),G.hp+5);G.plan.splice(i,1);yearScreen();}/* v7.7: 등록 취소 시 행동력 복구 */
 /* v8.2: 리워드 광고 훅 — 실제 수익은 애드센스 H5 게임즈(adBreak type:'reward') 승인·연결 후부터.
@@ -1407,6 +1440,7 @@ const EV_MISC={continue:__L("계속"),bondAll:__L("모두 호감도 +"),hp:__L("
 
 function evTopChar(){const pool=datePool().filter(c=>(G.meets[c.k]||0)>0);
  if(!pool.length)return null;
+ const tc=G.target&&pool.find(c=>c.k===G.target);if(tc)return tc;
  return pool.sort((a,b)=>((G.bonds[b.k]||0)-(G.bonds[a.k]||0)))[0];}
 function evFill(s,c){return String(s).replace(/\{name\}이\(가\)/g,c?c.n+__josa(c.n,'이가'):'').replace(/\{name\}은\(는\)/g,c?c.n+__josa(c.n,'은는'):'').replace(/\{name\}을\(를\)/g,c?c.n+__josa(c.n,'을를'):'').replace(/\{name\}과\(와\)/g,c?c.n+__josa(c.n,'과와'):'').replace(/\{name\}/g,c?c.n:'')
  .replace(/\{mil\}/g,(typeof MILS!=='undefined'&&G.mil&&MILS[G.mil])?MILS[G.mil].n:'')
@@ -1548,7 +1582,7 @@ function maybeSecretEvent(done){
  const pool=datePool().filter(c=>(G.meets[c.k]||0)>=1&&(G.bonds[c.k]||0)>=8&&[1,2].some(n=>!PERSIST.secretCuts[c.k+'_'+n]));
  if(!pool.length){done();return;}
  pool.sort((a,b)=>(G.bonds[b.k]||0)-(G.bonds[a.k]||0));
- const c=pool[Math.floor(Math.random()*Math.min(3,pool.length))];
+ const c=(G.target&&pool.find(x=>x.k===G.target))||pool[Math.floor(Math.random()*Math.min(3,pool.length))];
  const opts=[1,2].filter(n=>!PERSIST.secretCuts[c.k+'_'+n]);
  const n=opts[Math.floor(Math.random()*opts.length)],id=c.k+'_'+n;
  const title=SECRET_TITLES[c.k][secretLang()][n-1];
@@ -2267,6 +2301,7 @@ function migrateSave(){/* 군대·스케줄 시절 저장 정리: 연차·스탯
 function pickSceneChar(){
  const pool=datePool().filter(availableContact);if(!pool.length)return null;
  if(G.visitBoost){const vc=pool.find(c=>c.k===G.visitBoost);G.visitBoost=null;if(vc)return vc;}
+ if(G.target&&!(G.year===0&&(G.sceneN||0)===0)){const tc=pool.find(c=>c.k===G.target);if(tc&&Math.random()<0.85)return tc;} /* 목표 인연 확정 수준 등장 */
  const wear=String(G.roomWear||'').match(/costume_(?:basic|premium|santa)_(\w+)$/);
  if(wear){const owner=pool.find(c=>c.k===wear[1]);if(owner&&Math.random()<0.6)return owner;}
  const starter=pool.find(c=>OT_KEYS.includes(c.k));
@@ -2459,6 +2494,7 @@ function careLine(c,key){const a=careLines(c)[key];return a?a[secretLang()]:'';}
 function careTopChar(minBond,minMeets){
  const pool=datePool().filter(c=>(G.meets[c.k]||0)>=minMeets&&(G.bonds[c.k]||0)>=minBond);
  if(!pool.length)return null;
+ const tc=G.target&&pool.find(x=>x.k===G.target);if(tc)return tc;
  pool.sort((a,b)=>(G.bonds[b.k]||0)-(G.bonds[a.k]||0));
  return pool[Math.floor(Math.random()*Math.min(3,pool.length))];}
 function careBondBar(c,delta){const b0=G.bonds[c.k]||0;bondUp(c,delta);
@@ -2519,8 +2555,8 @@ function roomVisitEvent(c,done){
    호감도 가장 높은 인연을 노리는 라이벌이 신경전을 건다. */
 function maybeRivalEvent(done){
  if(G.year<1||G.rivalY===G.year||Math.random()>=0.45){done();return;}
- const target=datePool().filter(c=>(G.meets[c.k]||0)>=1&&(G.bonds[c.k]||0)>=15)
-  .sort((a,b)=>(G.bonds[b.k]||0)-(G.bonds[a.k]||0))[0];
+ const _rp=datePool().filter(c=>(G.meets[c.k]||0)>=1&&(G.bonds[c.k]||0)>=15);
+ const target=(G.target&&_rp.find(c=>c.k===G.target))||_rp.sort((a,b)=>(G.bonds[b.k]||0)-(G.bonds[a.k]||0))[0];
  if(!target){done();return;}
  const rivals=(G.g==='F'?CHARS.F:CHARS.M).filter(c=>c.k!==target.k);
  const rival=rivals[Math.floor(Math.random()*rivals.length)];
