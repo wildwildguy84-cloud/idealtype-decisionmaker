@@ -1386,3 +1386,7 @@ button{touch-action:pan-y}
 @media (max-width:700px){
  #s1.mystery-pending .room-stage{height:auto!important;max-height:none!important}
 }
+
+/* 이름 색 구분 (2026-12-23): 대사 속 캐릭터 이름 */
+.nm{color:#9B3D5C;font-weight:800}
+.btn .nm{color:#8A2F4D}
