@@ -840,3 +840,11 @@ button{touch-action:pan-y}
  #statStrip{margin:6px 0 2px!important}
  #visitSheet{max-height:min(66svh,560px)!important}
 }
+
+/* === 첫 장면 한 화면 맞춤 (2026-12-23) ===
+   도입 대사가 길어 선택 버튼이 화면 아래로 밀리므로 첫 장면만 이미지 높이를 줄인다.
+   얼굴은 이미지 상단이라 잘리지 않고, 선택 버튼 2개가 스크롤 없이 보인다. */
+#s2.first-scene .vn{height:calc(100svh - 472px)!important;min-height:232px!important}
+@media (max-height:760px){
+ #s2.first-scene .vn{height:calc(100svh - 492px)!important;min-height:208px!important}
+}

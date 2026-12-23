@@ -189,7 +189,8 @@ function renderDream(){const story=document.getElementById('dreamStory'),box=doc
  opening.hidden=!!state.dreamStarted;scene.hidden=!state.dreamStarted;
  if(!state.dreamStarted){const video=document.getElementById('openingVideo');if(video){video.muted=true;if(video.play){const playback=video.play();if(playback?.catch)playback.catch(()=>{});}}return;}
  const i=state.dreamStep;
- if(i<DREAM_QUESTIONS.length){const [q,opts]=DREAM_QUESTIONS[i];story.textContent=__L('천사의 질문 ')+(i+1)+'/3 · “'+q+'”';for(const [k,label,pts] of opts)dreamButton(label,()=>{if(G!==state||state.dreamStep!==i)return;const v0=state.stats[k]||0;state.stats[k]=v0+pts;state._lastGain=deltaTxt(STATN[k],v0,state.stats[k]);state.left-=pts;state.dreamStep++;saveProgress(true);renderDream();});return;}
+ if(!state.firstSceneDone&&i===0){renderFirstScene();return;}
+ if(i<DREAM_QUESTIONS.length){const [q,opts]=DREAM_QUESTIONS[i];story.textContent=(state.firstSceneDone&&i===0?secretTxt('머릿속에서 천사 목소리가 들린다. “자, 이제 네가 어떤 사람인지 알려줘.” ','An angel’s voice rings in your head. “Now, tell me who you are.” ','頭の中で天使の声がする。「さあ、君がどんな人か教えて。」'):'')+__L('천사의 질문 ')+(i+1)+'/3 · “'+q+'”';for(const [k,label,pts] of opts)dreamButton(label,()=>{if(G!==state||state.dreamStep!==i)return;const v0=state.stats[k]||0;state.stats[k]=v0+pts;state._lastGain=deltaTxt(STATN[k],v0,state.stats[k]);state.left-=pts;state.dreamStep++;saveProgress(true);renderDream();});return;}
  /* 질문 끝: 눈뜨기 버튼 없이 바로 학교에서 깨어난다 (옛 5문항 저장도 여기서 합류) */
  if(!state.g){story.textContent=__L('“마지막으로, 당신의 성별은?”');for(const [g,label] of [['M',__L('남자')],['F',__L('여자')]])dreamButton(label,()=>{setGender(g);renderDream();});return;}
  state.left=0;start();
@@ -462,24 +463,70 @@ function wakeBlackout(reveal){
  const revealOnce=()=>{if(!revealed){revealed=true;reveal();}};
  const finish=()=>{if(done)return;done=true;revealOnce();o.classList.add('open');setTimeout(()=>o.remove(),700);};
  o.onclick=finish;
- setTimeout(()=>{if(done)return;revealOnce();o.classList.add('open');},1200);
- setTimeout(()=>{if(!done){done=true;o.remove();}},3500);
+ setTimeout(()=>{if(done)return;revealOnce();o.classList.add('open');},700);
+ setTimeout(()=>{if(!done){done=true;o.remove();}},1700);
 }
 function orientation(step=0){
  if(step===0&&!G.wakeShown&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){
   G.wakeShown=true;wakeBlackout(()=>orientationScene(step));return;}
  orientationScene(step);}
+
+/* === 첫 장면 공들이기 (2026-12-23) ===
+   눈떠보니 스무 살 존잘남/존예녀 + 지유/지호 반응 + 모르는 번호 문자(음모·복선).
+   시작 탭 → 선택 탭 2번 안에 반응 대사+하트+바 보상에 닿고, 천사 질문 3개는 그 뒤로 미뤘다.
+   옛 저장(질문 진행 중·이어하기)은 첫 장면을 건너뛰고 기존 흐름으로 합류한다. */
+function firstSceneChar(){const key=G.g==='M'?'jiyu':'jiho';return [...CHARS.F,...CHARS.M].find(x=>x.k===key);}
+function renderFirstScene(){
+ const c=firstSceneChar();if(!c){G.firstSceneDone=true;renderDream();return;}
+ const male=G.g==='M';
+ const reveal=()=>{
+  show('s2');document.getElementById('s2').classList.add('first-scene');showVN(c);eventBackdrop('campus',true);
+  document.getElementById('encBadge').textContent=secretTxt('☀️ 눈떠보니 스무 살 · 첫날','☀️ Woke Up Twenty · Day One','☀️ 目覚めたら二十歳・初日');
+  const story=document.getElementById('encStory');story.textContent='';
+  const lines=[
+   male?secretTxt('…어? 거울 속 얼굴이 스무 살이다. 그것도 존잘남이잖아?','…Huh? Where am I? The mirror shows a twenty-year-old. And… a total heartthrob?','…え？ここはどこ。鏡の中は二十歳の顔。それも…超イケメンじゃん？')
+       :secretTxt('…어? 거울 속 얼굴이 스무 살이다. 그것도 존예녀잖아?','…Huh? Where am I? The mirror shows a twenty-year-old. And… a stunning beauty?','…え？ここはどこ。鏡の中は二十歳の顔。それも…超美人じゃん？'),
+   secretTxt('지나가는 사람들이 힐끔거린다. 그때, 누군가 다가온다.','People keep glancing over. Then someone walks up.','通りすがりの人たちがちらちら見ている。その時、誰かが近づいてくる。'),
+   c.n+': '+(male?secretTxt('“저기… 너 오늘 왜 이렇게 잘생겼어? 나 지유야, 같은 신입생.”','“Hey… why are you so handsome today? I’m Jiyu, same freshman class.”','「あの…今日なんでそんなにイケメンなの？私はジユ、同じ新入生。」')
+                 :secretTxt('“저기요… 오늘 왜 이렇게 예쁘세요? 나 지호예요, 같은 신입생.”','“Um… why are you so pretty today? I’m Jiho, same freshman class.”','「あの…今日なんでそんなに綺麗なんですか？僕はジホ、同じ新入生です。」')),
+   secretTxt('📱 모르는 번호: “오늘 걔 만나지 마. 네 선택이 7년 뒤를 바꿔.”','📱 Unknown number: “Don’t meet them today. Your choice changes seven years from now.”','📱 知らない番号：「今日あの人に会うな。君の選択が7年後を変える。」')];
+  lines.forEach(l=>{const p=document.createElement('p');p.textContent=l;story.appendChild(p);});
+  const box=document.getElementById('encChoices');box.innerHTML='';
+  const head=document.createElement('p');head.className='scene-q';
+  head.textContent=secretTxt('어떻게 할까?','What will you do?','どうする？');box.appendChild(head);
+  const pick=(choice)=>{
+   G.firstSceneDone=true;G.firstChoice=choice;recordMeet(c);
+   const bars=applySceneFx(choice==='delete'?{fx:{e:1},bond:5}:{fx:{i:1},bond:3},c);
+   saveProgress(true);
+   const react=choice==='delete'
+    ?(male?secretTxt('“어, 방금 그 문자 뭐야? …아니, 신경 쓰지 마. 강의실은 저쪽이야, 같이 가자.”','“Huh, what was that text? …Never mind. The lecture hall is that way, let’s go.”','「え、今のメッセージ何？…ううん、気にしないで。講義室はあっち、一緒に行こう。」')
+          :secretTxt('“어, 방금 그 문자 뭐예요? …아니에요, 신경 쓰지 마세요. 강의실은 저쪽이에요, 같이 가요.”','“Huh, what was that text? …Never mind. The lecture hall is that way, let’s go.”','「え、今のメッセージ何ですか？…いえ、気にしないでください。講義室はあっち、一緒に行きましょう。」'))
+    :(male?secretTxt('📱 “잘 골랐어. 지켜볼게.” — 지유: “누구랑 문자해? 표정이 심각하네… 일단 같이 가자.”','📱 “Good choice. I’ll be watching.” — Jiyu: “Who are you texting? You look serious… let’s just go.”','📱「いい選択だ。見守るよ。」— ジユ「誰とメッセージしてるの？真剣な顔…とりあえず一緒に行こう。」')
+          :secretTxt('📱 “잘 골랐어. 지켜볼게.” — 지호: “누구랑 문자하세요? 표정이 심각하시네요… 일단 같이 가요.”','📱 “Good choice. I’ll be watching.” — Jiho: “Who are you texting? You look serious… let’s just go.”','📱「いい選択だ。見守るよ。」— ジホ「誰とメッセージしてるんですか？真剣な顔ですね…とりあえず一緒に行きましょう。」'));
+   reactStep(c,react,()=>{
+    storyWithBars([male?secretTxt('심장이 쿵쾅거린다. 스무 살, 존잘남, 그리고 수상한 문자. 7년이 시작됐다.','Your heart pounds. Twenty, a heartthrob, and a suspicious text. The seven years have begun.','心臓がドキドキする。二十歳、イケメン、そして怪しいメッセージ。7年が始まった。'):secretTxt('심장이 쿵쾅거린다. 스무 살, 존예녀, 그리고 수상한 문자. 7년이 시작됐다.','Your heart pounds. Twenty, a stunning beauty, and a suspicious text. The seven years have begun.','心臓がドキドキする。二十歳、美人、そして怪しいメッセージ。7年が始まった。')],bars);
+    box.innerHTML='';
+    sceneBtn(box,secretTxt('다음 ▶','Next ▶','次へ ▶'),'',()=>{document.getElementById('s2').classList.remove('first-scene');show('s0');renderDream();},{main:true});
+   });
+  };
+  sceneBtn(box,secretTxt('문자를 지운다','Delete the text','メッセージを消す'),'',()=>pick('delete'));
+  sceneBtn(box,secretTxt('답장한다 — “누구세요?”','Reply — “Who is this?”','返信する —「誰ですか？」'),'',()=>pick('reply'));
+ };
+ if(!G.wakeShown&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){
+  G.wakeShown=true;wakeBlackout(reveal);}
+ else reveal();
+}
 function orientationScene(step=0){const key=step===0?(G.g==='M'?'jiyu':'jiho'):null;if(!key){G.otDone=true;yearScreen();return;}const c=[...CHARS.F,...CHARS.M].find(x=>x.k===key);
  const romance=datePool().includes(c);show('s2');showVN(c);eventBackdrop('campus',true);
  /* 눈떠보니 학교: 천사 질문 직후 갑자기 스무 살 학교에 떨어진 장면.
     천사의 마지막 말(마지막 밤 복선)이 멀어지며 지유/지호가 말을 건다. */
  document.getElementById('encBadge').textContent=__L('☀️ 눈떠보니 학교 · 스무 살 첫날');
  const story=document.getElementById('encStory');story.textContent='';
- const wake=document.createElement('p');wake.textContent=__L('…어? 여긴 어디지. 분명 어제까지는… 거울 속 얼굴이 스무 살이다. 학교? 진짜로 돌아온 거야?');story.appendChild(wake);
+ const wake=document.createElement('p');wake.textContent=G.firstSceneDone?secretTxt('천사 목소리가 멀어진다. 정신을 차리니, 아까 그 학교 앞이다.','The angel’s voice fades. You come to — back in front of that school.','天使の声が遠ざかる。気づくと、さっきの学校の前だ。'):__L('…어? 여긴 어디지. 분명 어제까지는… 거울 속 얼굴이 스무 살이다. 학교? 진짜로 돌아온 거야?');story.appendChild(wake);
  /* 복선 목소리는 암전 연출에서 이미 보여줬다 */
- const line=document.createElement('p');line.textContent=romance?BASIC_OT[key]:(__L('안녕, 나는 ')+c.n+__L('야. 같은 과 동기네! 수업 시간에 또 보자.'));story.appendChild(line);
+ const line=document.createElement('p');line.textContent=G.firstSceneDone?(G.g==='M'?secretTxt('지유: “아까 그 문자, 아직 신경 쓰여? 일단 OT 강의실부터 가자.”','Jiyu: “Still thinking about that text? Let’s head to the OT hall first.”','ジユ：「さっきのメッセージ、まだ気になる？まずOT講義室に行こう。」'):secretTxt('지호: “아까 그 문자, 아직 신경 쓰이세요? 일단 OT 강의실부터 가요.”','Jiho: “Still thinking about that text? Let’s head to the OT hall first.”','ジホ：「さっきのメッセージ、まだ気になりますか？まずOT講義室に行きましょう。」')):(romance?BASIC_OT[key]:(__L('안녕, 나는 ')+c.n+__L('야. 같은 과 동기네! 수업 시간에 또 보자.')));story.appendChild(line);
  const box=document.getElementById('encChoices');box.innerHTML='';const b=document.createElement('button');b.className='btn main';b.textContent=__L('따라가기 · 첫날 시작');
- b.onclick=()=>{if(b.disabled)return;b.disabled=true;if(romance)recordMeet(c);orientation(step+1);};box.appendChild(b);}
+ b.onclick=()=>{if(b.disabled)return;b.disabled=true;if(romance&&!G.firstSceneDone)recordMeet(c);orientation(step+1);};box.appendChild(b);}
 function pickHintChar(){const pool=datePool().filter(availableContact);const starter=pool.find(c=>OT_KEYS.includes(c.k));if(starter&&!isUnlocked('edu'))return starter;const fresh=pool.filter(c=>!(G.meets[c.k]||0));const list=fresh.length?fresh:pool;return list[Math.floor(Math.random()*list.length)];}
 function showYearFiveBriefing(){
  const run=G;if(run.briefingOpen)return;run.briefingOpen=true;show('s2');
@@ -705,9 +752,20 @@ function encounter(c,flavor,sceneKey){show('s2');eventBackdrop(sceneKey||LOCATIO
   const dpv=G.stats[need]||0;const dp=Math.min(90,50+(dpv>=needV?20:0)+(dpv>=8?20:0));
   const b3=document.createElement('button');b3.className='btn main';b3.textContent=secretTxt('💝 데이트 신청해보기','💝 Ask for a date','💝 デートに誘う');
   b3.onclick=()=>{if(b3.disabled)return;box.querySelectorAll('button').forEach(x=>x.disabled=true);G.hp=Math.max(0,G.hp-5);
+   if((G.gold||0)<DATE_COST){/* 돈이 없어서 저렴한 데이트로 갈리는 장면: 벌칙이 아니라 이야기로 */
+    const type=CHEAP_DATE_TYPE[c.k]||'cool';
+    const gain=type==='understand'?12:type==='cool'?8:-3;
+    const b0=G.bonds[c.k]||0;G.bonds[c.k]=Math.max(0,b0+gain);if(typeof showStamp==='function')showStamp(gain>=0?'up':'reject',bondDeltaTxt(c,b0,G.bonds[c.k]));
+    TT.send({event_type:'answer',question_id:'date'+G.enc,question_text:'date:'+c.k,choice_text:'cheap-'+type});
+    const mo=moneyOf(c);
+    encReact(mo?mo.cheap:secretTxt('“산책도 좋아. 같이 걷자.”','“A walk is fine. Let’s go.”','「散歩もいいよ。一緒に歩こう。」'),
+     [{label:c.n+' '+__L('호감도'),before:b0,after:G.bonds[c.k]||0,max:100,bond:true},
+      {label:secretTxt('잔액(만원)','Balance (10k won)','残高(万ウォン)'),before:G.gold||0,after:G.gold||0,max:Math.max(100,G.gold||0)}]);
+    return;}
+   const g0=G.gold;G.gold=g0-DATE_COST;renderRight();
    if(Math.random()*100<dp){const b0=G.bonds[c.k]||0;bondUp(c,20);
     TT.send({event_type:'answer',question_id:'date'+G.enc,question_text:'date:'+c.k,choice_text:'success@'+dp+'%'});
-    encReact(secretTxt('“좋아. 그럼 우리, 데이트하는 거다?”','“Okay. So we’re dating now?”','「いいよ。じゃあ私たち、デートだね？」'),[{label:c.n+' '+__L('호감도'),before:b0,after:G.bonds[c.k]||0,max:100,bond:true}]);return;}
+    encReact(secretTxt('“좋아. 그럼 우리, 데이트하는 거다?”','“Okay. So we’re dating now?”','「いいよ。じゃあ私たち、デートだね？」'),[{label:c.n+' '+__L('호감도'),before:b0,after:G.bonds[c.k]||0,max:100,bond:true},{label:secretTxt('잔액(만원)','Balance (10k won)','残高(万ウォン)'),before:g0,after:G.gold,max:Math.max(100,g0)}]);return;}
    TT.send({event_type:'answer',question_id:'date'+G.enc,question_text:'date:'+c.k,choice_text:'fail@'+dp+'%'});
    const proceed=()=>{if(G.afterEnc){const f=G.afterEnc;G.afterEnc=null;f();}else endYearCheck();};
    if(window.pogl&&pogl.inShell&&typeof poglDateFailed==='function'){poglDateFailed(c,dp,proceed);return;}
@@ -1542,6 +1600,423 @@ function reactStep(c,line,next){
  const box=document.getElementById('encChoices');box.innerHTML='';
  sceneBtn(box,T('다음 ▶','Next ▶','次へ ▶'),'',next,{main:true});}
 
+/* === 캐릭터 말투 차이 (2026-12-23) ===
+   상황 틀 12종 구조는 유지하고, 도입 대사·선택 반응·사건 대응 반응·마무리·코스튬 반응을
+   캐릭터 20명 각자의 말투(기존 프로필·노션 성격 설정 기준)로 갈랐다. KO/EN/JA 삼중 표기. */
+const CHAR_VOICE={
+soeun:{open:{
+ favor:[T("카페 대타를 부탁받았는데, 혼자 가기엔 마음이 자꾸 걸려.","I got asked to cover a cafe shift, but going alone keeps weighing on me.","カフェの代打を頼まれたけど、一人で行くのは心が引っかかって。"),T("같이 가줄래? 끝나고 밥은 내가 살게, 오늘의 후기처럼.","Will you come with me? Dinner's on me after, like an epilogue to today.","一緒に来てくれる？終わったらご飯おごるよ、今日のあとがきみたいに。")],
+ worry:[T("요즘 다들 다음 장으로 넘어가는데, 나만 같은 문장에 머무는 것 같아.","Everyone else turns the page, while I linger on the same sentence.","みんな次の章へ進むのに、私だけ同じ文に留まってる気がして。"),T("이 얘기, 너한테만 하는 거야. 다른 사람에겐 아직 못 적겠어.","I'm only telling you this. I can't write it down for anyone else yet.","この話、君にだけするの。他の人にはまだ書けなくて。")],
+ rival:[T("옆 팀이 먼저 무대에 선대. 분한데, 자꾸 그 장면만 떠올라.","The other team takes the stage first. It stings, and that scene keeps replaying.","隣のチームが先に舞台に立つって。悔しくて、その場面ばかり浮かぶ。"),T("우리, 괜찮을까? 결말을 알 수 없어서 더 떨려.","Will we be okay? Not knowing the ending makes me tremble more.","私たち、大丈夫かな？結末が分からないから余計に震える。")],
+ chance:[T("어, 너도 여기 있었네. 우연치고는 문장이 너무 예쁘게 겹쳤어.","Oh, you're here too. For a coincidence, our sentences overlap too beautifully.","あ、君もここにいたんだね。偶然にしては文がきれいに重なった。"),T("책 찾는 중인데, 잠깐 시간 있어? 네 눈으로 같이 골라줘.","I'm looking for a book. Do you have a moment? Help me choose with your eyes.","本を探してるんだけど、少し時間ある？君の目で一緒に選んで。")],
+ money:[T("카드값 보고 깜짝 놀랐어. 숫자들이 갑자기 소설처럼 불어나 있더라.","My card bill startled me. The numbers had swollen like a plot twist.","カードの請求を見て驚いた。数字が急に小説みたいに膨らんでて。"),T("돈 관리 어떻게 해? 너는 야무지게 모을 것 같은데, 비결 좀 적어줘.","How do you manage money? You seem so careful with it. Write me your secret.","お金の管理、どうしてる？君はきちんと貯めそう。秘訣を教えて。")],
+ study:[T("시험이 코앞인데 머리에 하나도 안 들어와. 활자가 자꾸 미끄러져.","The exam is right here, but nothing stays. The words keep slipping away.","試験が目の前なのに頭に入らない。文字がずっと滑っていく。"),T("같이 공부해줄래? 옆에 네가 있으면 문장들이 제자리를 찾을 것 같아.","Will you study with me? With you beside me, the sentences might settle.","一緒に勉強してくれる？君が隣にいれば文が落ち着きそう。")],
+ sport:[T("몸이 무거워서 책상 앞에 앉아도 마음까지 처지는 것 같아.","My body feels heavy, and even at my desk my heart sinks with it.","体が重くて、机の前でも心まで沈む気がする。"),T("같이 운동 시작하자. 러닝부터, 우리 이야기에 새 장면을 넣어보자.","Let's start exercising together. Running first, a new scene in our story.","一緒に運動始めよう。ランニングから、物語に新しい場面を。")],
+ festival:[T("축제 부스에 일손이 부족하대. 이 장면을 너랑 같이 넘기고 싶어.","The festival booth is short-handed. I want to get through this scene with you.","祭りのブース、人手が足りないって。この場面、君と越えたい。"),T("도와줄래? 축제 날엔 내가 제대로 놀아줄게, 약속할게.","Will you help? On festival day, I'll make sure you have a wonderful time.","手伝ってくれる？祭りの日はちゃんと楽しませるよ、約束。")],
+ hobby:[T("새 취미를 시작했어. 아직 첫 문장이라 손이 자꾸 떨려.","I started a new hobby. It's only the first sentence, so my hands tremble.","新しい趣味を始めたの。まだ最初の一文で、手が震える。"),T("같이 해보자. 처음엔 다 서툴잖아, 그 서툼까지 기록해두자.","Let's try it together. Everyone is clumsy at first. Let's keep even that.","一緒にやってみよう。最初はみんな下手だよ、その下手さも残そう。")],
+ gift:[T("친구 생일 선물을 고르는데, 마음에 맞는 문장을 못 찾겠어.","I'm choosing a birthday gift, but I can't find the sentence that fits her heart.","友達の誕生日プレゼント、心に合う一文が見つからなくて。"),T("네 안목을 믿어. 예산은 적지만, 마음은 길게 남았으면 해.","I trust your eye. The budget is small, but I want the feeling to linger.","君のセンスを信じてる。予算は少ないけど、気持ちは長く残したい。")],
+ misunderstand:[T("어제 답장이 없어서 조금 서운했어. 빈칸이 자꾸 눈에 밟혀서.","No reply yesterday left me a little hurt. That blank space kept catching my eye.","昨日返事がなくて少し寂しかった。空白がずっと気になって。"),T("자꾸 신경 쓰이는 걸 보니, 내 마음에 네 이름이 밑줄 쳐졌나 봐.","I keep thinking about it. Your name must be underlined in my heart.","ずっと気になるのは、心に君の名前が線を引かれたからかも。")],
+ cheer:[T("내일 중요한 날인데 긴장돼서 잠이 안 와. 마음이 자꾸 뒤척여.","Tomorrow matters so much I can't sleep. My heart keeps turning over.","明日大事な日で、緊張して眠れない。心がずっと寝返りを打つ。"),T("응원해줄래? 네 한마디면 내일의 첫 문장이 덜 무서울 것 같아.","Will you cheer for me? One word from you would make tomorrow less frightening.","応援してくれる？君の一言で明日の最初の一文が怖くなくなる。")],
+},
+ ans:[T("“정말? 그럼 이 장면, 혼자 넘기지 않아도 되겠다.”","“Really? Then I don't have to get through this scene alone.”","「本当に？じゃあこの場面、一人で越えなくて済むね。」"),T("“그렇게까지 해준다고? 네 마음이 문장보다 먼저 닿았어.”","“You'd go that far? Your kindness reached me before any words could.”","「そこまでしてくれるの？君の気持ちが言葉より先に届いた。」"),T("“역시 너야. 재치 있는 답은 오래 기억에 남는 법이거든.”","“That's so you. A clever answer is the kind that stays in memory.”","「さすが君だね。気の利いた答えは長く記憶に残るもの。」")],
+ resp:[T("“고마워. 네가 곁을 지켜준 덕분에 마음이 가라앉았어.”","“Thank you. Having you by my side settled my heart.”","「ありがとう。君がそばにいてくれて心が落ち着いた。」"),T("“같이 해줘서 고마워. 오늘 장면은 오래 밑줄 쳐둘게.”","“Thank you for doing this with me. I'll underline today's scene for a long time.”","「一緒にやってくれてありがとう。今日の場面、長く線を引いておく。」")],
+ res:[T("“오늘 네가 건넨 마음, 잊지 않고 적어둘게.”","“I'll write down the kindness you gave me today so I don't forget.”","「今日君がくれた気持ち、忘れないように書いておくね。」"),T("“이 이야기의 다음 장도, 너랑 같이 읽고 싶어.”","“I want to read the next chapter of this story with you, too.”","「この物語の次の章も、君と一緒に読みたい。」")],
+ costume:T("“그 옷, 너한테 참 잘 어울려. 오늘 문장이 더 선명해졌어.”","“That outfit suits you so well. Today's sentence just became clearer.”","「その服、君にとても似合う。今日の一文が鮮やかになった。」")},
+chloe:{open:{
+ favor:[T("야, 카페 대타 부탁받았어! 혼자 가면 텐션 떨어질 것 같아!","Hey, I got asked to cover a cafe shift! Going solo would kill my energy!","ねえ、カフェの代打頼まれた！一人だとテンション下がりそう！"),T("같이 가줘, 응? 끝나고 밥은 내가 쏠게, 제대로!","Come with me, okay? Dinner's on me after, big time!","一緒に来て、お願い！終わったらご飯おごるから、しっかり！")],
+ worry:[T("요즘 다들 앞으로 쭉쭉 가는데 나만 제자리인 기분이야.","Everyone's racing ahead lately, and I feel stuck in place.","最近みんな前に進んでるのに、私だけその場にいる気分。"),T("이건 너한테만 하는 얘기야. 무대 뒤에선 나도 좀 흔들려.","This is only for you. Backstage, even I wobble a little.","これは君にだけ話すの。舞台裏では私も少し揺れるんだ。")],
+ rival:[T("옆 팀이 먼저 무대에 선대! 아, 분해! 진짜 분해!","The other team goes on stage first! Ugh, that burns! It really burns!","隣のチームが先に舞台だって！ああ、悔しい！本当に悔しい！"),T("우리 괜찮을까? 합주가 어긋나면 안 되는데, 심장이 쿵쿵해!","Will we be okay? Our ensemble can't fall apart. My heart is pounding!","私たち大丈夫かな？合奏が崩れたらダメなのに、心臓ドキドキ！")],
+ chance:[T("어머, 너잖아! 우연히 마주치다니 오늘 운세 대박인가 봐!","Oh wow, it's you! Running into you like this, today must be lucky!","あら、君じゃん！偶然会うなんて、今日の運勢最高かも！"),T("책 찾는 중인데 잠깐 시간 있어? 네 감각 좀 빌려줘!","I'm hunting for a book. Got a minute? Lend me your taste!","本を探してるんだけど少し時間ある？君のセンス貸して！")],
+ money:[T("카드값 보고 소리 질렀어! 와, 이게 다 내 거라고?","I screamed at my card bill! Whoa, all of that is mine?","カードの請求見て叫んだ！わあ、これ全部私の？"),T("돈 관리 어떻게 해? 너는 야무지게 모을 것 같아, 비결 알려줘!","How do you manage money? You seem so good at saving. Tell me your trick!","お金の管理どうしてる？君はきちんと貯めそう、秘訣教えて！")],
+ study:[T("시험 코앞인데 머리에 안 들어와! 대본 외우는 것보다 어려워!","The exam is right here and nothing sticks! Harder than memorizing lines!","試験が目の前なのに頭に入らない！台詞覚えるより難しい！"),T("같이 공부해줘! 옆에서 박자 맞춰주면 나도 리듬 탈 것 같아!","Study with me! Keep the beat beside me and I'll find my rhythm!","一緒に勉強して！隣で拍子を取ってくれたらリズムに乗れそう！")],
+ sport:[T("몸이 무거워서 무대 위에서도 둔해질 것 같아, 큰일이야!","My body feels heavy. I'll be sluggish even on stage, this is bad!","体が重くて舞台でも鈍くなりそう、大変！"),T("같이 운동 시작하자! 러닝부터 가볍게, 우리 템포로 가자!","Let's start exercising together! Easy running first, at our tempo!","一緒に運動始めよう！ランニングから軽く、私たちのテンポで！")],
+ festival:[T("축제 부스 일손 부족하대! 이럴 때 우리가 나서야지!","The festival booth is short-handed! This is our moment to step in!","祭りのブース人手不足だって！こういう時こそ私たちの出番！"),T("도와줘! 축제 날엔 내가 제대로 놀아줄게, 기대해!","Help me out! On festival day, I'll show you a great time, just wait!","手伝って！祭りの日は私がしっかり楽しませるから、期待して！")],
+ hobby:[T("새 취미 시작했어! 아직 박자 못 맞추지만 너무 재밌어!","I started a new hobby! I can't keep the beat yet, but it's so fun!","新しい趣味始めた！まだ拍子合わないけどすごく楽しい！"),T("같이 해보자! 처음엔 다 서툴러, 웃으면서 하면 돼!","Let's try it together! Everyone's clumsy at first. We just laugh through it!","一緒にやってみよう！最初はみんな下手、笑いながらでいいよ！")],
+ gift:[T("친구 생일 선물 고민 중이야! 뭐가 딱 맞을지 모르겠어!","I'm stuck on a friend's birthday gift! I don't know what fits!","友達の誕生日プレゼント悩んでる！何がぴったりか分からない！"),T("네 안목 믿어! 예산은 적지만 반응은 크게 터졌으면 좋겠어!","I trust your eye! Budget's small, but I want a big reaction!","君のセンス信じてる！予算は少ないけど反応は大きく弾けたい！")],
+ misunderstand:[T("어제 답장 없어서 서운했어! 나 혼자 무대에 선 기분이었어!","No reply yesterday hurt! I felt alone on stage!","昨日返事がなくて寂しかった！一人で舞台に立った気分だった！"),T("자꾸 신경 쓰여서 말하는 거야. 우리 합주, 어긋나기 싫어!","I keep thinking about it, so I'm saying it. I don't want us out of sync!","ずっと気になるから言うの。私たちの合奏、ずれたくない！")],
+ cheer:[T("내일 중요한 날인데 긴장돼서 잠이 안 와! 심장이 북소리 같아!","Tomorrow's big and I'm too nervous to sleep! My heart sounds like a drum!","明日大事な日で緊張して眠れない！心臓が太鼓みたい！"),T("응원해줘! 네 목소리 들으면 무대 조명처럼 확 켜질 것 같아!","Cheer for me! Your voice would switch me on like stage lights!","応援して！君の声を聞けば舞台の照明みたいにパッとつきそう！")],
+},
+ ans:[T("“진짜? 역시 너야! 우리 합주, 이제 시작이야!”","“Really? That's my partner! Our ensemble starts now!”","「本当？さすが君！私たちの合奏、ここからだよ！」"),T("“와, 그렇게까지? 너 오늘 주인공 포스 제대로야!”","“Whoa, you'd do that? You're giving full leading-role energy today!”","「わあ、そこまで？君、今日主役オーラすごい！」"),T("“푸하하, 그 답 뭐야! 재치까지 챙기다니 반칙이야!”","“Pfft, what was that answer? Witty too? That's cheating!”","「ぷはは、その答え何！機転まで持ってるなんて反則！」")],
+ resp:[T("“고마워! 네가 챙겨줘서 텐션 다시 확 올랐어!”","“Thanks! You looking out for me shot my energy right back up!”","「ありがとう！君が気遣ってくれてテンション復活！」"),T("“같이 해줘서 최고야! 우리 호흡, 진짜 잘 맞는다!”","“Doing this together was the best! Our timing really clicks!”","「一緒にやってくれて最高！私たちの呼吸、本当に合う！」")],
+ res:[T("“오늘 고마웠어! 다음 무대도 너랑 서고 싶어!”","“Thanks for today! I want you beside me on the next stage too!”","「今日ありがとう！次の舞台も君と立ちたい！」"),T("“좋아, 이 기세로 가자! 우리 아직 앙코르 남았어!”","“Yes, let's ride this energy! We still have an encore left!”","「よし、この勢いで行こう！私たちまだアンコール残ってる！」")],
+ costume:T("“와, 그 옷 뭐야! 오늘 무대 주인공은 너로 확정!”","“Whoa, that outfit! You're officially today's star!”","「わあ、その服何！今日の舞台の主役は君で決定！」")},
+luna:{open:{
+ favor:[T("지구인, 카페 대타를 부탁받았어. 혼자 가면 별빛이 멀어질 것 같아.","Earthling, I was asked to cover a cafe shift. Alone, the starlight feels far.","地球人、カフェの代打を頼まれた。一人だと星明かりが遠く感じる。"),T("같이 가줄래? 끝나고 밥은 내가 살게, 달빛 아래서 천천히.","Will you come with me? Dinner is on me after, slowly under the moonlight.","一緒に来てくれる？終わったらご飯おごるよ、月明かりの下でゆっくり。")],
+ worry:[T("요즘 다들 앞서가는데 나만 멈춘 것 같아, 궤도를 잃은 별처럼.","Everyone moves ahead while I stay still, like a star that lost its orbit.","みんな進んでるのに私だけ止まってる、軌道を失った星みたい。"),T("너한테만 하는 얘기야, 지구인. 다른 귀에는 아직 닿지 않았으면 해.","I'm only telling you, Earthling. I hope it reaches no other ears yet.","君にだけ話すよ、地球人。他の耳にはまだ届かないでほしい。")],
+ rival:[T("옆 팀이 먼저 무대에 선대. 분해서 밤하늘이 조금 흐려졌어.","The other team takes the stage first. It stings, and my night sky clouded a little.","隣のチームが先に舞台だって。悔しくて夜空が少し曇った。"),T("우리 괜찮을까? 별들도 가끔은 길을 잃는데, 그래도 빛나잖아.","Will we be okay? Stars lose their way sometimes, yet they still shine.","私たち大丈夫かな？星も時々迷うけど、それでも光るよね。")],
+ chance:[T("어, 지구인. 우연히 마주치다니, 별자리가 겹친 것 같아.","Oh, Earthling. Meeting by chance feels like our constellations overlapped.","あ、地球人。偶然会うなんて、星座が重なったみたい。"),T("책 찾는 중인데 잠깐 시간 있어? 네 눈빛으로 같이 찾아줘.","I'm looking for a book. Do you have a moment? Search with your eyes beside mine.","本を探してるんだけど少し時間ある？君の眼差しで一緒に探して。")],
+ money:[T("카드값 보고 놀랐어. 지구의 숫자는 별보다 빨리 늘어나는구나.","My card bill surprised me. Earth numbers grow faster than stars.","カードの請求に驚いた。地球の数字は星より早く増えるんだね。"),T("돈 관리 어떻게 해? 너는 야무지게 모을 것 같아, 지구인.","How do you manage money? You seem careful with it, Earthling.","お金の管理どうしてる？君はきちんと貯めそうだね、地球人。")],
+ study:[T("시험이 코앞인데 머리에 안 들어와. 별 이름도 이렇게 어렵진 않았어.","The exam is near, but nothing stays. Even star names were easier than this.","試験が目の前なのに頭に入らない。星の名前もこんなに難しくなかった。"),T("같이 공부해줄래? 네 곁이면 밤하늘처럼 차분해질 것 같아.","Will you study with me? Beside you, I might calm like the night sky.","一緒に勉強してくれる？君のそばなら夜空みたいに落ち着きそう。")],
+ sport:[T("몸이 무거워. 중력이 오늘따라 나를 더 붙잡는 것 같아.","My body feels heavy. Gravity seems to hold me tighter today.","体が重い。重力が今日は私を強く掴んでるみたい。"),T("같이 운동 시작하자. 러닝부터, 별빛 아래를 천천히 달려보자.","Let's start exercising together. Running first, slowly beneath the starlight.","一緒に運動始めよう。ランニングから、星明かりの下をゆっくり。")],
+ festival:[T("축제 부스에 일손이 부족하대. 지구의 축제는 손이 많이 필요하구나.","The festival booth is short-handed. Earth festivals need so many hands.","祭りのブース、人手が足りないって。地球の祭りは手がたくさん要るね。"),T("도와줄래? 축제 날엔 내가 별처럼 반짝이게 놀아줄게.","Will you help? On festival day, I'll make it sparkle like stars for you.","手伝ってくれる？祭りの日は星みたいにきらめかせてあげる。")],
+ hobby:[T("새 취미를 시작했어. 아직 서툴러서 작은 별처럼 깜빡여.","I started a new hobby. I'm still clumsy, flickering like a small star.","新しい趣味を始めた。まだ下手で、小さな星みたいに瞬いてる。"),T("같이 해보자, 지구인. 처음엔 다 서툰 법이니까 천천히.","Let's try together, Earthling. Everyone is clumsy at first, so slowly.","一緒にやってみよう、地球人。最初はみんな下手だからゆっくり。")],
+ gift:[T("친구 생일 선물 고민 중이야. 어떤 빛을 건네야 할지 모르겠어.","I'm choosing a friend's birthday gift. I don't know what light to give her.","友達の誕生日プレゼント悩んでる。どんな光を渡せばいいか分からない。"),T("네 안목을 믿어, 지구인. 예산은 적지만 마음은 오래 빛났으면 해.","I trust your eye, Earthling. The budget is small, but I want it to shine long.","君のセンスを信じてる、地球人。予算は少ないけど長く光ってほしい。")],
+ misunderstand:[T("어제 답장이 없어서 서운했어. 신호가 닿지 않은 밤 같았어.","No reply yesterday hurt. It felt like a night when my signal never arrived.","昨日返事がなくて寂しかった。信号が届かない夜みたいだった。"),T("자꾸 신경 쓰여, 지구인. 네 궤도가 내 마음에 남아 있어.","I keep thinking about it, Earthling. Your orbit lingers in my heart.","ずっと気になるよ、地球人。君の軌道が心に残ってる。")],
+ cheer:[T("내일 중요한 날인데 긴장돼서 잠이 안 와. 별만 세고 있어.","Tomorrow is important and I can't sleep. I just keep counting stars.","明日大事な日で緊張して眠れない。星ばかり数えてる。"),T("응원해줄래, 지구인? 네 목소리면 밤이 조금 포근해질 것 같아.","Will you cheer for me, Earthling? Your voice would make the night warmer.","応援してくれる、地球人？君の声なら夜が少し温かくなりそう。")],
+},
+ ans:[T("“정말, 지구인? 그럼 내 궤도가 조금 안정될 것 같아.”","“Really, Earthling? Then my orbit might settle a little.”","「本当、地球人？じゃあ私の軌道、少し安定しそう。」"),T("“그렇게까지 해준다고? 지구인의 온기는 별빛보다 따뜻하구나.”","“You'd do that much? Earthling warmth is gentler than starlight.”","「そこまでしてくれるの？地球人の温もりは星明かりより温かいね。」"),T("“후후, 재치 있는 지구인. 그 답, 밤하늘에 수집해둘게.”","“Hehe, clever Earthling. I'll collect that answer in my night sky.”","「ふふ、機転の利く地球人。その答え、夜空に集めておくね。」")],
+ resp:[T("“고마워, 지구인. 네 배려가 포근한 달빛 같았어.”","“Thank you, Earthling. Your care felt like soft moonlight.”","「ありがとう、地球人。君の気遣い、柔らかい月明かりみたいだった。」"),T("“같이 해줘서 고마워. 오늘 별자리에 네 이름 새겨둘게.”","“Thank you for joining me. I'll carve your name into today's constellation.”","「一緒にやってくれてありがとう。今日の星座に君の名前刻んでおく。」")],
+ res:[T("“오늘의 밤하늘은 너 덕분에 더 반짝였어, 지구인.”","“Tonight's sky sparkled more because of you, Earthling.”","「今日の夜空は君のおかげでもっと輝いたよ、地球人。」"),T("“다음 밤에도 같은 별 아래서 만나자, 천천히.”","“Let's meet under the same stars next night, slowly.”","「次の夜も同じ星の下で会おう、ゆっくりね。」")],
+ costume:T("“지구인, 그 옷 입으니 새 별이 뜬 것 같아. 예뻐.”","“Earthling, in that outfit you look like a new star has risen. Lovely.”","「地球人、その服を着ると新しい星が昇ったみたい。きれい。」")},
+rachel:{open:{
+ favor:[T("카페 대타를 부탁받았다. 혼자 처리하면 오류 확률이 올라가.","I was asked to cover a cafe shift. Handling it alone raises the error rate.","カフェの代打を頼まれた。一人だとエラー率が上がる。"),T("같이 가줄래? 끝나고 밥은 내가 살게. 비용은 계산해뒀어.","Will you come? Dinner is on me after. I have already calculated the cost.","一緒に来てくれる？終わったらご飯おごる。費用は計算済み。")],
+ worry:[T("다들 앞서가는데 나만 멈춘 기분이야. 진행률이 정체됐어.","Everyone advances while I stall. My progress rate has flatlined.","みんな進むのに私だけ止まってる。進捗率が停滞してる。"),T("너한테만 하는 얘기야. 이 로그는 다른 곳에 남기지 마.","This is only for you. Do not leave this log anywhere else.","君にだけ話す。このログ、他に残さないで。")],
+ rival:[T("옆 팀이 먼저 무대에 선다. 분해. 변수 하나가 어긋났어.","The other team goes first. Irritating. One variable is out of place.","隣のチームが先に舞台に立つ。悔しい。変数が一つずれた。"),T("우리 괜찮을까? 승률 계산이 자꾸 흔들려서 묻는 거야.","Will we be okay? My win-rate calculation keeps fluctuating, so I ask.","私たち大丈夫かな？勝率の計算が揺れるから聞いてる。")],
+ chance:[T("우연히 마주쳤네. 확률로 보면 낮은데, 나쁘지 않아.","We met by chance. Statistically unlikely, but not unpleasant.","偶然会ったね。確率的には低いけど、悪くない。"),T("책 찾는 중이야. 잠깐 시간 있어? 검색 속도가 빨라질 거야.","I am looking for a book. Do you have a moment? Search speed will improve.","本を探してる。少し時間ある？検索速度が上がるはず。")],
+ money:[T("카드값을 보고 놀랐다. 지출 곡선이 예상 범위를 벗어났어.","My card bill surprised me. Spending exceeded the predicted range.","カードの請求に驚いた。支出が予測範囲を超えてた。"),T("돈 관리 어떻게 해? 너는 야무지게 모을 것 같아. 방식 알려줘.","How do you manage money? You seem disciplined at saving. Share your method.","お金の管理どうしてる？君はきちんと貯めそう。方法を教えて。")],
+ study:[T("시험이 코앞인데 입력이 안 돼. 저장 공간 문제는 아닌데.","The exam is near, but input fails. It is not a storage problem.","試験が目の前なのに入力できない。容量の問題じゃないのに。"),T("같이 공부해줄래? 네가 있으면 집중 효율이 오를 것 같아.","Will you study with me? Your presence should raise my focus efficiency.","一緒に勉強してくれる？君がいれば集中効率が上がりそう。")],
+ sport:[T("몸이 무겁다. 시스템 속도가 평소보다 떨어졌어.","My body feels heavy. System speed is below baseline.","体が重い。システム速度が普段より落ちてる。"),T("같이 운동 시작하자. 러닝부터, 단계별로 올려가면 돼.","Let us start exercising together. Running first, increasing in stages.","一緒に運動始めよう。ランニングから、段階的に上げればいい。")],
+ festival:[T("축제 부스에 일손이 부족해. 인원 배치가 비효율적이야.","The festival booth is short-handed. Staff allocation is inefficient.","祭りのブース、人手が足りない。人員配置が非効率。"),T("도와줄래? 축제 날 놀아주는 건 보상으로 계산해둘게.","Will you help? I will log festival-day fun as your compensation.","手伝ってくれる？祭りの日に楽しませるのは報酬として計算する。")],
+ hobby:[T("새 취미를 시작했어. 숙련도는 낮지만 데이터는 쌓이고 있어.","I started a new hobby. Proficiency is low, but data is accumulating.","新しい趣味を始めた。熟練度は低いけどデータは溜まってる。"),T("같이 해보자. 처음엔 다 서툴러. 오류도 기록하면 자산이야.","Let us try together. Everyone starts clumsy. Logged errors become assets.","一緒にやってみよう。最初はみんな下手。エラーも記録すれば資産。")],
+ gift:[T("친구 생일 선물을 고민 중이야. 취향 데이터가 부족해.","I am choosing a friend's birthday gift. Preference data is insufficient.","友達の誕生日プレゼントを悩んでる。好みのデータが不足してる。"),T("네 안목을 믿어. 예산은 적어. 최적해를 같이 찾아줘.","I trust your judgment. Budget is small. Help me find the optimal solution.","君のセンスを信じてる。予算は少ない。最適解を一緒に探して。")],
+ misunderstand:[T("어제 답장이 없어서 서운했어. 응답 지연으로 처리하기엔 길었어.","No reply yesterday hurt. It was too long to classify as mere delay.","昨日返事がなくて寂しかった。応答遅延とするには長すぎた。"),T("자꾸 신경 쓰여. 이 변수는 왜 삭제가 안 되는지 모르겠어.","It keeps bothering me. I do not know why this variable will not delete.","ずっと気になる。この変数、なぜ削除できないのか分からない。")],
+ cheer:[T("내일 중요한 날인데 잠이 안 와. 긴장 수치가 기준을 넘었어.","Tomorrow is important and I cannot sleep. Tension exceeds baseline.","明日大事な日なのに眠れない。緊張値が基準を超えてる。"),T("응원해줄래? 네 한마디면 오류 확률이 낮아질 것 같아.","Will you cheer for me? One word from you may lower my error rate.","応援してくれる？君の一言でエラー率が下がりそう。")],
+},
+ ans:[T("“확인했어. 같이 하면 성공 확률이 유의미하게 올라가.”","“Confirmed. Together, the success probability rises significantly.”","「確認した。一緒なら成功確率が有意に上がる。」"),T("“그 비용까지 감수한다고? …고마워. 계산에 없던 변수야.”","“You would absorb that cost? …Thank you. An uncalculated variable.”","「その費用まで引き受けるの？…ありがとう。計算外の変数だ。」"),T("“재치 있네. 그 답, 최적해에 가까워서 마음에 들어.”","“Clever. That answer is near-optimal. I like it.”","「機転が利くね。その答え、最適解に近くて気に入った。」")],
+ resp:[T("“배려 고마워. 덕분에 시스템이 안정됐어. …진심이야.”","“Thank you for your care. My system stabilized. …I mean that.”","「気遣いありがとう。おかげでシステムが安定した。…本気だよ。」"),T("“같이 해줘서 효율이 좋았어. 아니, 그냥 좋았어.”","“Working together was efficient. No, it was simply good.”","「一緒にやって効率が良かった。いや、ただ良かった。」")],
+ res:[T("“오늘 데이터는 저장했어. 삭제할 생각은 없어.”","“I saved today's data. I have no intention of deleting it.”","「今日のデータは保存した。削除するつもりはない。」"),T("“다음에도 같이 하자. 확률이 아니라, 내가 원하는 거야.”","“Let us do this again. Not probability. It is what I want.”","「次も一緒にしよう。確率じゃなく、私が望んでる。」")],
+ costume:T("“그 옷, 적합도가 높아. …시선이 자꾸 가는 건 오류겠지.”","“That outfit has high compatibility. …My gaze drifting must be an error.”","「その服、適合度が高い。…視線が向くのはエラーだろうね。」")},
+mia:{open:{
+ favor:[T("카페 대타를 부탁받았어요. 혼자 가면 손이 떨릴 것 같아요.","I was asked to cover a cafe shift. Going alone, my hands might shake.","カフェの代打を頼まれました。一人だと手が震えそうです。"),T("같이 가주실래요? 끝나고 밥은 제가 살게요, 따뜻하게요.","Would you come with me? Dinner is on me after, something warm.","一緒に来ていただけますか？終わったらご飯おごります、温かいのを。")],
+ worry:[T("요즘 다들 앞서가는데 저만 멈춘 기분이에요, 식은 커피처럼요.","Everyone moves ahead while I feel stalled, like coffee gone cold.","みんな進んでるのに私だけ止まってる気分です、冷めたコーヒーみたいに。"),T("너한테만 하는 얘기예요. 다른 손님에겐 아직 못 꺼내겠어요.","I'm only telling you. I can't bring this up to other customers yet.","君にだけ話します。他のお客さんにはまだ言えなくて。")],
+ rival:[T("옆 팀이 먼저 무대에 선대요. 분해서 우유가 자꾸 넘쳐요.","The other team goes on stage first. It stings so much the milk keeps spilling.","隣のチームが先に舞台だそうです。悔しくてミルクがこぼれます。"),T("우리 괜찮을까요? 거품이 꺼지기 전에 마음 다잡고 싶어요.","Will we be okay? I want to steady myself before the foam settles.","私たち大丈夫でしょうか？泡が消える前に心を整えたいです。")],
+ chance:[T("어, 너네요. 우연히 마주치니 오늘 커피 향이 더 좋아요.","Oh, it's you. Meeting by chance makes today's coffee smell sweeter.","あ、君ですね。偶然会うと今日のコーヒーの香りが良く感じます。"),T("책 찾는 중인데 잠깐 시간 있어요? 네 취향으로 같이 골라줘요.","I'm looking for a book. Do you have a moment? Choose with your taste, please.","本を探してるんですが少し時間ありますか？君の好みで一緒に選んでください。")],
+ money:[T("카드값 보고 놀랐어요. 원두값처럼 숫자가 확 뛰었어요.","My card bill surprised me. The numbers jumped like bean prices.","カードの請求に驚きました。豆の値段みたいに数字が跳ねました。"),T("돈 관리 어떻게 해요? 너는 야무지게 모을 것 같아요.","How do you manage money? You seem so careful at saving.","お金の管理、どうしてますか？君はきちんと貯めそうです。")],
+ study:[T("시험이 코앞인데 머리에 안 들어와요. 추출이 자꾸 어긋나요.","The exam is near, but nothing stays. My extraction keeps going off.","試験が目の前なのに頭に入りません。抽出がずっとずれて。"),T("같이 공부해줄래요? 네 옆이면 집중이 따뜻하게 우러날 것 같아요.","Would you study with me? Beside you, focus might steep warmly.","一緒に勉強してくれますか？君のそばなら集中が温かく抽出されそうです。")],
+ sport:[T("몸이 무거워요. 오래 서 있었더니 다리가 커피 찌꺼기 같아요.","My body feels heavy. Standing so long, my legs feel like coffee grounds.","体が重いです。長く立ってたら脚がコーヒーかすみたいです。"),T("같이 운동 시작해요. 러닝부터 천천히, 향이 퍼지듯이요.","Let's start exercising together. Running first, slowly, like aroma spreading.","一緒に運動始めましょう。ランニングからゆっくり、香りが広がるように。")],
+ festival:[T("축제 부스에 일손이 부족하대요. 주문이 밀리면 큰일이에요.","The festival booth is short-handed. If orders pile up, it'll be trouble.","祭りのブース、人手が足りないそうです。注文が溜まると大変です。"),T("도와줄래요? 축제 날엔 제가 제대로 놀아드릴게요.","Would you help? On festival day, I'll make sure you enjoy yourself.","手伝ってくれますか？祭りの日は私がしっかり楽しませますね。")],
+ hobby:[T("새 취미를 시작했어요. 라떼아트 처음 배울 때처럼 서툴러요.","I started a new hobby. I'm clumsy, like when I first learned latte art.","新しい趣味を始めました。ラテアートを習い始めた頃みたいに下手です。"),T("같이 해보자요. 처음엔 다 서툴러요, 거품처럼 천천히 익혀요.","Let's try together. Everyone is clumsy at first; we'll learn slowly like foam.","一緒にやってみましょう。最初はみんな下手です、泡みたいにゆっくり。")],
+ gift:[T("친구 생일 선물 고민이에요. 어떤 향이 그 애한테 맞을까요?","I'm choosing a friend's birthday gift. What scent would suit her?","友達の誕生日プレゼント悩んでます。どんな香りが合うでしょうか？"),T("네 안목을 믿어요. 예산은 적지만 마음은 진하게 담고 싶어요.","I trust your eye. The budget is small, but I want the feeling rich.","君のセンスを信じてます。予算は少ないけど気持ちは濃く込めたいです。")],
+ misunderstand:[T("어제 답장이 없어서 서운했어요. 식어가는 커피를 보는 기분이었어요.","No reply yesterday hurt. It felt like watching coffee go cold.","昨日返事がなくて寂しかったです。冷めていくコーヒーを見る気分でした。"),T("자꾸 신경 쓰여요. 손님 명단에서 네 이름만 따로 표시해뒀어요.","I keep thinking about you. On the customer list, I marked only your name.","ずっと気になります。お客さん名簿で君の名前だけ別に印をつけてます。")],
+ cheer:[T("내일 중요한 날인데 긴장돼서 잠이 안 와요. 카페인을 마신 것 같아요.","Tomorrow is important and I can't sleep. It feels like I drank caffeine.","明日大事な日で緊張して眠れません。カフェインを飲んだみたいです。"),T("응원해줄래요? 네 한마디면 마음이 따뜻하게 데워질 것 같아요.","Would you cheer for me? One word from you would warm my heart.","応援してくれますか？君の一言で心が温かく温まりそうです。")],
+},
+ ans:[T("“정말요? 그럼 오늘 커피는 제가 특별히 내려드릴게요.”","“Really? Then today's coffee will be a special brew from me.”","「本当ですか？じゃあ今日のコーヒーは特別に淹れますね。」"),T("“그렇게까지 해주신다고요? 마음이 라떼처럼 포근해져요.”","“You'd do that much for me? My heart feels warm like a latte.”","「そこまでしてくれるんですか？心がラテみたいに温かくなります。」"),T("“후후, 재치 있으시네요. 그 답에 하트 하나 그려드릴게요.”","“Hehe, you're clever. I'll draw a heart for that answer.”","「ふふ、機転が利きますね。その答えにハートを描きますね。」")],
+ resp:[T("“챙겨주셔서 고마워요. 덕분에 마음이 따뜻하게 데워졌어요.”","“Thank you for looking after me. My heart feels nicely warmed.”","「気遣ってくれてありがとうございます。心が温かくなりました。」"),T("“같이 해주셔서 고마워요. 오늘 향은 오래 남을 것 같아요.”","“Thank you for doing this with me. Today's aroma will linger long.”","「一緒にやってくれてありがとうございます。今日の香り、長く残りそうです。」")],
+ res:[T("“오늘 와주셔서 고마워요. 다음 잔도 네 자리로 준비할게요.”","“Thank you for today. I'll prepare your next cup at your seat.”","「今日来てくれてありがとうございます。次の杯も君の席に用意しますね。」"),T("“다음에도 같이해요. 네 이름은 따로 표시해둘게요.”","“Let's do this again. I'll keep your name marked separately.”","「次も一緒にしましょう。君の名前は別に印をつけておきますね。」")],
+ costume:T("“그 옷, 너무 잘 어울려요. 오늘 라떼아트에 하트 그릴래요.”","“That outfit suits you so well. I'll draw a heart in today's latte art.”","「その服、とても似合います。今日のラテアートにハート描きますね。」")},
+hayoon:{open:{
+ favor:[T("오늘 카페 대타를 부탁드려도 될까요? 끝나면 밥은 제가 살게요.","May I ask you to cover a cafe shift with me today? Dinner is on me afterward.","今日、カフェの代わりをお願いしてもいいですか？終わったらご飯は私がごちそうします。"),T("연대기에도 없는 급한 일정이 생겼어요. 함께 가주시겠어요?","An urgent plan appeared, one no chronicle predicted. Would you come with me?","年代記にもない急な予定が入りました。一緒に来ていただけますか？")],
+ worry:[T("다들 앞서가는 것 같은데 저만 멈춘 기분이네요. 당신께만 말씀드려요.","Everyone seems to be moving ahead while I stand still. I am telling only you.","みんな進んでいるのに、私だけ止まっている気がします。あなたにだけ話しますね。"),T("요즘 기록이 제자리예요. 이 얘기는 당신께만 하고 싶어요.","My records have not moved lately. This is something I wanted to tell only you.","最近、記録が同じ場所で止まっています。この話はあなたにだけしたいんです。")],
+ rival:[T("옆 팀이 먼저 무대에 선대요. 분하지만, 우리는 괜찮을까요?","The other team takes the stage first. It stings, but will we be all right?","隣のチームが先に舞台に立つそうです。悔しいですが、私たちは大丈夫でしょうか？"),T("순서가 밀렸다고 기록이 끝나는 건 아니죠. 그래도 분해요.","A later place in the order does not end the record. Still, it frustrates me.","順番が遅れたからといって記録が終わるわけではありません。でも悔しいです。")],
+ chance:[T("우연히 마주쳤네요. 책을 찾는 중인데, 잠깐 시간 있으세요?","What a coincidence. I am looking for a book; do you have a moment?","偶然会いましたね。本を探しているのですが、少し時間はありますか？"),T("이 시간에 여기서 뵙다니, 연대기에 적어둘 만해요.","Meeting you here at this hour is worth writing into a chronicle.","この時間にここで会えるなんて、年代記に書いておく価値があります。")],
+ money:[T("카드값을 보고 잠깐 멈췄어요. 돈 관리는 어떻게 하세요?","I paused when I saw my card bill. How do you manage your money?","カードの請求を見て少し止まってしまいました。お金の管理はどうしていますか？"),T("당신은 야무지게 모으실 것 같아요. 비결을 기록해둘게요.","You seem like someone who saves carefully. I shall record your secret.","あなたはしっかり貯められそうですね。その秘訣を記録しておきます。")],
+ study:[T("시험이 코앞인데 머리에 들어오질 않아요. 같이 공부해주실래요?","The exam is near, yet nothing stays in my head. Would you study with me?","試験が近いのになかなか頭に入りません。一緒に勉強していただけますか？"),T("연대기는 외워도 제 시험 범위는 안 외워지네요. 도와주세요.","I can memorize chronicles, but not my exam material. Please help me.","年代記は覚えられても試験範囲は覚えられません。助けてください。")],
+ sport:[T("몸이 무거워서 기록도 느려졌어요. 같이 운동 시작할까요?","My body feels heavy, and even my pace has slowed. Shall we start exercising?","体が重くて記録も遅くなりました。一緒に運動を始めませんか？"),T("러닝부터 천천히요. 시간은 쌓이면 힘이 되니까요.","Let us begin slowly with running. Time, once gathered, becomes strength.","まずはゆっくりランニングから。時間は積み重なれば力になりますから。")],
+ festival:[T("축제 부스에 일손이 부족해요. 도와주시면 축제 날 제가 안내할게요.","Our festival booth is short-handed. Help me, and I will guide you on the day.","祭りのブースは人手不足です。手伝ってくれたら当日案内しますね。"),T("부스 기록을 맡아주실래요? 끝나면 같이 둘러봐요.","Would you keep the booth records? Afterward, we can look around together.","ブースの記録をお願いできますか？終わったら一緒に回りましょう。")],
+ hobby:[T("새 취미를 시작했어요. 처음엔 다 서툴잖아요, 같이 해보실래요?","I have started a new hobby. Everyone is clumsy at first; shall we try together?","新しい趣味を始めました。最初はみんな不慣れですよね、一緒にやりませんか？"),T("새로운 페이지를 여는 기분이에요. 함께 시작해요.","It feels like opening a new page. Let us begin together.","新しいページを開く気分です。一緒に始めましょう。")],
+ gift:[T("친구 생일 선물을 고민 중이에요. 당신 안목을 믿어요, 예산은 적지만요.","I am choosing a birthday gift for a friend. I trust your taste, though my budget is small.","友達の誕生日プレゼントで悩んでいます。予算は少ないですが、あなたのセンスを信じています。"),T("오래 남을 선물을 고르고 싶어요. 같이 봐주실래요?","I want a gift that will last in memory. Would you look with me?","長く残るプレゼントを選びたいです。一緒に見ていただけますか？")],
+ misunderstand:[T("어제 답장이 없어서 조금 서운했어요. 자꾸 신경이 쓰이네요.","No reply yesterday left me a little hurt. It keeps lingering in my mind.","昨日返事がなくて少し寂しかったです。ずっと気になってしまいます。"),T("기록이 비어 있는 하루 같았어요. 무슨 일 있으셨어요?","It felt like a day with a blank page in the record. Was something wrong?","記録が空白の一日のようでした。何かありましたか？")],
+ cheer:[T("내일 중요한 날인데 긴장돼서 잠이 안 와요. 응원해주세요.","Tomorrow matters, and nerves are keeping me awake. Please cheer me on.","明日は大事な日で、緊張して眠れません。応援してください。"),T("연대기의 한 페이지 같은 날이에요. 잘할 수 있다고 해주세요.","Tomorrow feels like a page in a chronicle. Tell me I can do it.","年代記の一ページのような日です。大丈夫だと言ってください。")],
+},
+ ans:[T("“함께해 주신다니, 오늘 날짜에 별표를 쳐둘게요.”","“You will join me? Then I shall mark today with a star.”","“一緒に来てくれるんですね。今日の日付に星印をつけておきます。”"),T("“돈으로 해결하신다고요? 기록해둘 만큼 대담하시네요.”","“You would solve it with money? Bold enough to record.”","“お金で解決するんですか？記録しておくほど大胆ですね。”"),T("“그렇게 말씀하시니, 연대기에도 남을 재치예요.”","“What wit. That line belongs in a chronicle.”","“そんな言い方、年代記に残る機転ですね。”")],
+ resp:[T("“배려해 주셔서 고마워요. 마음이 단정해졌어요.”","“Thank you for your care. My heart feels properly settled.”","“気遣ってくれてありがとうございます。心が整いました。”"),T("“같이 해주시니 시간이 훨씬 가볍게 흘러요.”","“With you helping, time flows so much more lightly.”","“一緒にやってくれると、時間がずっと軽く流れます。”")],
+ res:[T("“오늘 일은 오래 기억할게요. 고마워요.”","“I will remember today for a long time. Thank you.”","“今日のことは長く覚えています。ありがとうございます。”"),T("“다음 페이지도 함께 넘겨주세요.”","“Please turn the next page with me, too.”","“次のページも一緒にめくってください。”")],
+ costume:T("“그 옷, 오늘 기록에 꼭 남겨야겠어요.”","“That outfit must be preserved in today's record.”","“その服、今日の記録に必ず残さなければ。”")},
+sera:{open:{
+ favor:[T("카페 대타, 같이 가자. 끝나면 밥은 내가 쏜다, 투자라고 생각해.","Cover the cafe shift with me. Dinner's on me after—call it an investment.","カフェの代わり、一緒に行こう。終わったらご飯は奢る、投資だと思って。"),T("급한 일정 떴어. 내 과외생, 오늘도 세 배속으로 가자.","Urgent plan just dropped. My student, we move at triple speed today.","急な予定が入った。私の教え子、今日も三倍速でいくよ。")],
+ worry:[T("다들 앞서가는데 나만 멈춘 기분이야. 이건 너한테만 하는 얘기야.","Everyone's racing ahead and I feel stuck. This stays between us.","みんな進んでるのに私だけ止まってる気がする。これは君にだけ話すこと。"),T("성장 그래프가 꺾였어. 솔직히, 너한테만 말하는 거야.","My growth chart just dipped. Honestly, you're the only one I'm telling.","成長グラフが折れた。正直、君にだけ言ってる。")],
+ rival:[T("옆 팀이 먼저 무대에 선대. 분해 죽겠어, 우리 괜찮을까?","The other team hits the stage first. I'm furious—are we gonna be okay?","隣のチームが先に舞台に立つって。悔しくてたまらない、私たち大丈夫かな？"),T("선점당했어. 그래도 역전은 우리 특기잖아, 안 그래?","They beat us to it. But comebacks are our specialty, right?","先を越された。でも逆転は私たちの得意技でしょ？")],
+ chance:[T("우연히 마주쳤네? 책 찾는 중인데, 잠깐 시간 있어?","Fancy running into you. I'm hunting a book—got a minute?","偶然会ったね？本を探してるんだけど、少し時間ある？"),T("타이밍 봐. 이건 시장이 우리를 붙여준 거야.","Look at this timing. The market clearly paired us up.","このタイミング見て。市場が私たちを引き合わせたんだよ。")],
+ money:[T("카드값 보고 놀랐어. 너 돈 관리 어떻게 해?","My card bill just shocked me. How do you manage money?","カード請求見て驚いた。君はお金の管理どうしてる？"),T("넌 야무지게 모을 것 같아. 포트폴리오 좀 공개해봐.","You look like a sharp saver. Reveal your portfolio.","君はしっかり貯めそう。ポートフォリオ公開してよ。")],
+ study:[T("시험 코앞인데 머리에 안 들어와. 같이 공부하자, 효율로 밀어.","Exam's right here and nothing's sticking. Study with me—efficiency mode.","試験が近いのに入ってこない。一緒に勉強しよう、効率で押すよ。"),T("암기는 시간 투자야. 오늘 세 배속으로 끝내자.","Memorizing is time investment. Triple speed, done today.","暗記は時間への投資。今日三倍速で終わらせよう。")],
+ sport:[T("몸이 무거워. 같이 운동 시작하자, 러닝부터 간다.","My body's sluggish. Let's start working out—running first.","体が重い。一緒に運動始めよう、まずはランニング。"),T("체력도 자산이야. 오늘부터 같이 불려보자.","Stamina's an asset too. Let's grow it together starting today.","体力も資産だよ。今日から一緒に増やそう。")],
+ festival:[T("축제 부스 일손 부족해. 도와줘, 축제 날 제대로 놀아줄게.","Festival booth's short-handed. Help me and I'll make the day worth it.","祭りのブース、人手不足。手伝って、当日はちゃんと遊ばせるから。"),T("부스 매출 올릴 기회야. 너랑 하면 두 배로 뛸 것 같아.","Chance to boost booth sales. With you, they'll double.","ブースの売上を上げるチャンス。君となら二倍になりそう。")],
+ hobby:[T("새 취미 시작했어. 같이 크자, 처음엔 다 서툴러.","I started a new hobby. Let's grow together, everyone starts clumsy.","新しい趣味始めた。一緒に成長しよう、最初はみんな下手。"),T("새 시장 개척하는 기분이야. 같이 크자, 어때?","Feels like opening a new market. Let's grow together, yeah?","新しい市場を開拓する気分。一緒に成長しよう、どう？")],
+ gift:[T("친구 생일 선물 고민이야. 네 안목 믿어, 예산은 적지만.","Stuck on a friend's birthday gift. I trust your taste, budget's tiny though.","友達の誕生日プレゼントで悩んでる。予算は少ないけど君のセンスを信じてる。"),T("적은 예산으로 최대 효과. 네 감각이면 가능하지?","Maximum impact, minimum budget. Your taste can pull it off, right?","少ない予算で最大効果。君の感覚ならできるでしょ？")],
+ misunderstand:[T("어제 답장 없어서 서운했어. 자꾸 신경 쓰이잖아.","No reply yesterday hurt, you know. It keeps bugging me.","昨日返事なくて寂しかった。ずっと気になるじゃん。"),T("읽씹은 손해야. 왜 자꾸 네 답장만 기다리게 돼?","Being left on read is a loss. Why do I keep waiting for your reply?","既読スルーは損失だよ。なんで君の返事ばっかり待っちゃうの？")],
+ cheer:[T("내일 큰 피칭인데 긴장돼서 잠이 안 와. 응원해줘, 세 배속으로.","Big pitch tomorrow, too nervous to sleep. Cheer me, triple speed.","明日大きなピッチで緊張して眠れない。応援して、三倍速で。"),T("큰 피칭 전날이야. 네 응원이면 수익률 오를 것 같아.","Night before a big pitch. Your cheering might raise my returns.","大きなプレゼンの前夜。君の応援で収益率上がりそう。")],
+},
+ ans:[T("“좋아, 같이 가자. 역시 내 과외생은 배신 안 해.”","“Good, let's go. My student never lets me down.”","“いいね、一緒に行こう。やっぱり私の教え子は裏切らない。”"),T("“돈으로 밀어붙인다고? 과감하네, 마음에 들어.”","“Throwing money at it? Bold. I like it.”","“お金で押し切るの？大胆だね、気に入った。”"),T("“재치 보소. 너, 생각보다 성장주였네?”","“Look at that wit. You're more of a growth stock than I thought.”","“その機転見てよ。君、思ったより成長株だったね？”")],
+ resp:[T("“배려까지 해? 이러면 내가 더 크게 갚아야겠네.”","“You're being considerate too? Now I owe you a bigger return.”","“気遣いまで？これじゃもっと大きく返さなきゃ。”"),T("“같이 뛰니까 속도가 붙네. 역시 같이 커야 해.”","“Running together picks up speed. Growing together really is the way.”","“一緒に走ると速度が上がる。やっぱり一緒に成長すべきだね。”")],
+ res:[T("“오늘 투자, 확실한 수익으로 돌아올 거야.”","“Today's investment will come back as solid profit.”","“今日の投資、確かな利益になって返ってくるよ。”"),T("“다음 판도 같이 가자. 세 배속으로.”","“Next round, together again. Triple speed.”","“次も一緒に行こう。三倍速で。”")],
+ costume:T("“오, 그 옷 입고 왔네? 오늘 주가 좀 오르겠어.”","“Oh, you wore that? My stock's rising today.”","“お、その服着てきたね？今日株価上がりそう。”")},
+nana:{open:{
+ favor:[T("카페 대타 같이 가줄래? 끝나고 밥 살게, 브이로그 각이야.","Come cover the cafe shift with me? Dinner after—total vlog material.","カフェの代わり一緒に来てくれる？終わったらご飯奢る、Vlog向きだよ。"),T("급하게 촬영이 잡혔어. 너랑 가면 그림이 살아.","A shoot got booked last minute. With you, the frame comes alive.","急に撮影が入った。君と行くと画が生きるんだよね。")],
+ worry:[T("조회수는 오르는데 나만 제자리인 것 같아. 이건 오프더레코드야.","Views go up but I feel stuck. This is off the record.","再生数は伸びるのに私だけ止まってる気がする。これはオフレコね。"),T("조회수는 오르는데 마음은 제자리야. 이건 비밀 촬영이야.","Views go up, but my heart stays put. This is off-camera talk.","再生数は上がるのに心はそのまま。これは秘密の撮影だよ。")],
+ rival:[T("옆 팀이 먼저 무대에 선대. 주인공 자리, 뺏긴 기분이야.","The other team performs first. Feels like my spotlight got stolen.","隣のチームが先に舞台に立つって。主役の座を取られた気分。"),T("먼저 올라간다고 주인공은 아니야. 그래도 분하긴 해.","Going first doesn't make them the star. Still, it stings.","先に上がったからって主役じゃない。でも悔しい。")],
+ chance:[T("우연히 마주쳤네? 책 찾는 중인데 잠깐 시간 있어?","Oh, fancy meeting you! I'm looking for a book—got a sec?","偶然会ったね？本を探してるんだけど、少し時間ある？"),T("카메라가 또 너를 찾네. 이건 운명이야, 진짜.","The camera found you again. This is fate, seriously.","カメラがまた君を見つけた。これは運命だよ、本当に。")],
+ money:[T("카드값 보고 촬영 중단할 뻔했어. 돈 관리, 어떻게 해?","My card bill nearly stopped the shoot. How do you manage money?","カード請求見て撮影止めそうだった。お金の管理、どうしてる？"),T("넌 야무지게 모을 것 같아. 꿀팁 하나만 풀어줘.","You seem great at saving. Drop me one good tip.","君はしっかり貯めそう。コツを一つ教えて。")],
+ study:[T("시험 코앞인데 대본이 안 외워져. 같이 공부해줄래?","The exam is near and nothing sticks. Study with me?","試験が近いのに台本が覚えられない。一緒に勉強してくれる？"),T("공부 브이로그 찍는 셈 치자. 옆에 있어줘.","Pretend it's a study vlog. Just stay beside me.","勉強Vlogを撮るつもりで。そばにいて。")],
+ sport:[T("몸이 무거워. 같이 운동 시작하자, 러닝부터!","I feel so heavy. Let's start exercising—running first!","体が重い。一緒に運動始めよう、まずはランニング！"),T("운동 챌린지 시작하자. 첫 영상 주인공은 너야.","Let's start a workout challenge. You're the star of video one.","運動チャレンジ始めよう。最初の動画の主役は君。")],
+ festival:[T("축제 부스 일손 부족해. 도와주면 축제 날 주인공으로 찍어줄게.","Festival booth is short-handed. Help me and I'll film you as the star.","祭りのブース、人手不足。手伝ってくれたら主役で撮ってあげる。"),T("부스 촬영까지 하면 대박 각이야. 같이 해줘.","Film the booth too and it'll blow up. Do it with me.","ブース撮影までしたらバズりそう。一緒にやって。")],
+ hobby:[T("새 취미 시작했어. 첫 영상부터 같이 찍자, 서툴러도 돼.","I started a new hobby. Let's film the first video together, clumsy is fine.","新しい趣味始めた。最初の動画から一緒に撮ろう、下手でもいいよ。"),T("새 콘텐츠 각이야. 서툰 모습도 귀엽게 찍힐 거야.","New content angle! Even clumsy moments will look cute on camera.","新しいコンテンツ向き。不慣れな姿も可愛く撮れるよ。")],
+ gift:[T("친구 생일 선물 고민이야. 반응이 터질 걸로 골라줘, 예산은 적어.","I need a birthday gift. Pick one with a great reaction, budget's tight.","友達の誕生日プレゼント悩んでる。反応が良いやつ選んで、予算は少ないけど。"),T("선물 언박싱 반응까지 생각해야 해. 골라줘.","We need that unboxing reaction too. Pick one for me.","プレゼント開封の反応まで考えなきゃ。選んで。")],
+ misunderstand:[T("어제 답장 없어서 서운했어. 댓글보다 네 답장이 먼저란 말이야.","No reply yesterday hurt. Your reply matters more than comments.","昨日返信なくて寂しかった。コメントより君の返信が先なんだから。"),T("댓글은 달면서 내 답장은 왜 없어? 서운해.","You comment everywhere, so why no reply to me? That hurts.","コメントはするのに私への返事はないの？寂しい。")],
+ cheer:[T("내일 중요한 날인데 긴장돼서 잠이 안 와. 응원 영상 찍어줘.","Tomorrow's big and I can't sleep. Record me a cheer video.","明日大事な日で緊張して眠れない。応援動画撮って。"),T("내일 라이브 같은 날이야. 네 응원이 필요해.","Tomorrow feels like going live. I need your support.","明日はライブみたいな日。君の応援が必要。")],
+},
+ ans:[T("“역시 너야. 카메라가 괜히 널 찾는 게 아니야.”","“That's so you. No wonder the camera keeps finding you.”","“やっぱり君だね。カメラが君を探すのも当然。”"),T("“돈으로 해결한다고? 그 장면, 썸네일 각인데?”","“Solve it with money? That scene is thumbnail material.”","“お金で解決？その場面、サムネ向きだよ？”"),T("“뭐야, 그 재치. 댓글창 터지겠어.”","“What was that wit? The comments would explode.”","“なにその機転。コメント欄が爆発しそう。”")],
+ resp:[T("“배려해줘서 고마워. 이런 컷은 오래 남더라.”","“Thanks for being so sweet. Shots like this stay with you.”","“気遣ってくれてありがとう。こういうカットは長く残るんだよね。”"),T("“같이 하니까 그림이 훨씬 살아나.”","“Doing it together makes the whole frame pop.”","“一緒にやると画がずっと生きる。”")],
+ res:[T("“오늘 장면은 저장해둘게. 고마워.”","“I'm saving today's scene. Thank you.”","“今日の場面は保存しておくね。ありがとう。”"),T("“다음 촬영도 주인공은 너로 정했어.”","“Next shoot, you're already cast as the star.”","“次の撮影も主役は君に決めた。”")],
+ costume:T("“그 옷 입고 왔네? 오늘 썸네일은 확정이다.”","“You wore that outfit? Today's thumbnail is locked in.”","“その服着てきたね？今日のサムネは確定。”")},
+hadi:{open:{
+ favor:[T("카페 대타, 같이 가줘. 끝나면 밥 살게.","Cafe shift. Come with me. I'll buy dinner after.","カフェの代わり、一緒に来て。終わったらご飯奢る。"),T("일손이 모자라. 손 좀 빌려줘.","Short on hands. Lend me yours.","人手が足りない。手を貸して。")],
+ worry:[T("다들 앞서가. 나만 멈춘 것 같아. 너한테만 말해.","Everyone moves ahead. I feel stalled. Only telling you.","みんな進んでる。私だけ止まってるみたい。君にだけ言う。"),T("요즘 삐걱거려. 고장 난 건지 모르겠어.","Been creaking lately. Don't know if something's broken.","最近ぎしぎしする。故障なのか分からない。")],
+ rival:[T("옆 팀이 먼저 선대. 분해. 우리 괜찮을까?","Other team goes first. Annoying. Will we be okay?","隣のチームが先に立つって。悔しい。私たち大丈夫かな？"),T("먼저 나간다고 이긴 건 아니야. 그래도 분해.","Going first isn't winning. Still annoys me.","先に出たからって勝ちじゃない。でも悔しい。")],
+ chance:[T("우연히 만났네. 책 찾는 중이야. 시간 있어?","Ran into you. Looking for a book. Got time?","偶然会ったね。本を探してる。時間ある？"),T("또 마주쳤네. 반갑네, 진심으로.","Met again. Glad. Really.","また会ったね。嬉しい、本当に。")],
+ money:[T("카드값 봤어. 놀랐어. 돈 관리, 어떻게 해?","Saw my card bill. Shocked. How do you manage money?","カード請求見た。驚いた。お金の管理、どうしてる？"),T("넌 야무지게 모을 것 같아. 방법 알려줘.","You seem good at saving. Tell me how.","君はしっかり貯めそう。やり方教えて。")],
+ study:[T("시험 코앞이야. 머리에 안 들어와. 같이 공부해줘.","Exam's close. Nothing sticks. Study with me.","試験が近い。頭に入らない。一緒に勉強して。"),T("혼자선 안 돌아가. 옆에서 봐줘.","Won't run on my own. Stay and watch over it.","一人じゃ回らない。そばで見てて。")],
+ sport:[T("몸이 무거워. 같이 운동하자. 러닝부터.","Body feels heavy. Exercise with me. Running first.","体が重い。一緒に運動しよう。まずはランニング。"),T("몸도 정비해야 해. 같이 뛰자.","Body needs maintenance too. Run with me.","体も整備が必要。一緒に走ろう。")],
+ festival:[T("축제 부스, 일손 부족해. 도와줘. 축제 날 놀아줄게.","Festival booth, short-handed. Help me. I'll make the day fun.","祭りのブース、人手不足。手伝って。当日は遊ばせる。"),T("부스 고장 날 것 같아. 손 좀 보태줘.","Booth might break down. Lend a hand.","ブース壊れそう。手を貸して。")],
+ hobby:[T("새 취미 시작했어. 같이 해보자. 처음엔 다 서툴러.","Started a new hobby. Try it with me. Everyone's clumsy first.","新しい趣味始めた。一緒にやろう。最初はみんな不慣れ。"),T("처음 조립하는 것 같아. 같이 만져보자.","Feels like first assembly. Let's tinker together.","初めて組み立てるみたい。一緒に触ってみよう。")],
+ gift:[T("친구 생일 선물, 고민이야. 네 안목 믿어. 예산은 적어.","Friend's birthday gift. Stuck. Trust your taste. Budget's small.","友達の誕生日プレゼント、悩んでる。君のセンス信じてる。予算は少ない。"),T("뭐가 좋을지 모르겠어. 골라줘, 부탁해.","Don't know what's good. Pick one. Please.","何がいいか分からない。選んで、お願い。")],
+ misunderstand:[T("어제 답장 없었어. 서운했어. 자꾸 신경 쓰여.","No reply yesterday. Hurt. Keeps bothering me.","昨日返事なかった。寂しかった。ずっと気になる。"),T("연락이 끊긴 줄 알았어. 걱정했어.","Thought contact cut out. I worried.","連絡が切れたかと思った。心配した。")],
+ cheer:[T("내일 중요한 날이야. 긴장돼서 잠이 안 와. 응원해줘.","Big day tomorrow. Too tense to sleep. Cheer me on.","明日大事な日。緊張して眠れない。応援して。"),T("내일, 제대로 돌아가야 해. 한마디 해줘.","Tomorrow has to run right. Say something.","明日、ちゃんと回らなきゃ。一言ちょうだい。")],
+},
+ ans:[T("“같이 해준다고? 고마워. 든든하네.”","“You'll join me? Thanks. Solid.”","“一緒にやってくれる？ありがとう。頼もしい。”"),T("“돈으로 고친다고? 뭐, 방법이지.”","“Fix it with money? Well. A method.”","“お金で直す？まあ、一つの方法。”"),T("“재치 있네. 공구보다 쓸모 있어.”","“Sharp. More useful than a tool.”","“機転あるね。工具より役立つ。”")],
+ resp:[T("“배려해줬네. 고마워, 정말.”","“You were considerate. Thanks. Really.”","“気遣ってくれたね。ありがとう、本当に。”"),T("“같이 하니까 금방 끝나네.”","“Together, it ends fast.”","“一緒にやるとすぐ終わるね。”")],
+ res:[T("“오늘은 기억할게. 고마워.”","“I'll remember today. Thanks.”","“今日は覚えておく。ありがとう。”"),T("“다음에도 손 빌려줘. 나도 빌려줄게.”","“Lend a hand again. I'll return it.”","“次も手を貸して。私も貸すから。”")],
+ costume:T("“그 옷 입었네. 내 거랑 똑같아. 잘 어울려.”","“You wore that. Same as mine. Suits you.”","“その服着たね。私のと同じ。似合ってる。”")},
+jiyu:{open:{
+ favor:[T("카페 대타 같이 가줄래? 끝나고 밥은 내가 살게.","Would you cover the cafe shift with me? I'll buy dinner after.","カフェの代わり一緒に来てくれる？終わったらご飯奢るね。"),T("급한 일이 생겼어. 네가 옆에 있으면 덜 떨릴 것 같아.","Something urgent came up. I'd feel less shaky with you beside me.","急なことが起きた。君がそばにいると震えが少し収まりそう。")],
+ worry:[T("다들 앞서가는데 나만 새벽에 멈춘 것 같아. 너한테만 하는 얘기야.","Everyone moves ahead, I'm stuck at dawn. I only tell you this.","みんな前に進むのに私だけ明け方に止まってる。君にだけ話すね。"),T("새벽에 혼자 생각하다가, 네가 떠올랐어.","Thinking alone at dawn, you came to mind.","夜明けに一人で考えてたら、君が浮かんだ。")],
+ rival:[T("옆 팀이 먼저 무대에 선대. 마음이 자꾸 뒤처지는 기분이야.","The other team performs first. My heart keeps feeling behind.","隣のチームが先に舞台に立つって。心が置いていかれる気分。"),T("먼저 선다고 마음까지 앞서는 건 아니겠지. 그래도 분해.","Standing first doesn't mean their hearts are ahead. Still, it hurts.","先に立つからって心まで先じゃないよね。でも悔しい。")],
+ chance:[T("우연히 마주쳤네. 책 찾는 중인데, 잠깐 시간 있어?","We ran into each other. I'm looking for a book—do you have a moment?","偶然会ったね。本を探してるんだけど、少し時間ある？"),T("이 시간에 너를 보니까 마음이 조금 놓여.","Seeing you at this hour settles my heart a little.","この時間に君を見ると、心が少し落ち着く。")],
+ money:[T("카드값 보고 한숨 쉬었어. 돈 관리, 어떻게 하면 좋을까?","I sighed at my card bill. How should I manage money?","カード請求見てため息ついた。お金の管理、どうすればいいかな？"),T("넌 야무지게 모을 것 같아. 편의점 우유값부터 아껴야겠지.","You seem careful with saving. I should start with convenience-store milk money.","君はしっかり貯めそう。コンビニの牛乳代から節約しなきゃ。")],
+ study:[T("시험 코앞인데 밤새워도 머리에 안 들어와. 같이 공부해줄래?","Exam's near, all-nighters don't help. Study with me?","試験が近いのに徹夜しても頭に入らない。一緒に勉強してくれる？"),T("혼자 밤새우면 생각이 엉켜. 옆에 있어줘.","Staying up alone tangles my thoughts. Stay beside me.","一人で夜更かしすると考えが絡まる。そばにいて。")],
+ sport:[T("몸이 무거워. 같이 운동 시작하자, 러닝부터.","My body feels heavy. Let's start exercising, running first.","体が重い。一緒に運動始めよう、まずはランニング。"),T("밤에만 깨어 있으니까 몸이 무거워. 같이 뛰자.","Being awake only at night makes me sluggish. Run with me.","夜だけ起きてるから体が重い。一緒に走ろう。")],
+ festival:[T("축제 부스 일손 부족해. 사람 많은 건 떨리지만 같이 가줄래?","Festival booth is short-handed. Crowds scare me, but come with me?","祭りのブース、人手不足。人混みは怖いけど一緒に来てくれる？"),T("사람 많은 곳은 떨리는데, 너랑이면 괜찮을 것 같아.","Crowds make me nervous, but with you I think I'll be okay.","人が多い場所は震えるけど、君となら大丈夫そう。")],
+ hobby:[T("새 취미 시작했어. 조용히 같이 해볼래? 서툴러도 괜찮아.","I started a new hobby. Try it quietly with me? Clumsy is okay.","新しい趣味始めた。静かに一緒にやってみない？下手でも大丈夫。"),T("서툰 채로 시작해도 괜찮아. 같이 해보자.","It's okay to start clumsy. Let's try together.","不慣れなまま始めても大丈夫。一緒にやろう。")],
+ gift:[T("친구 생일 선물 고민이야. 마음이 전해질 걸로 같이 골라줘.","I need a birthday gift. Help me pick one that carries my heart.","友達の誕生日プレゼント悩んでる。気持ちが伝わるやつ一緒に選んで。"),T("마음이 전해지는 선물이면 좋겠어. 같이 골라줘.","I hope it's a gift that carries my heart. Choose with me.","気持ちが伝わるプレゼントがいいな。一緒に選んで。")],
+ misunderstand:[T("어제 답장 없어서 새벽까지 기다렸어. 무슨 일 있었어?","No reply yesterday, I waited till dawn. Did something happen?","昨日返信なくて明け方まで待った。何かあったの？"),T("새벽까지 기다렸어. 무슨 일 있었어?","I waited until dawn. Was something wrong?","夜明けまで待ってた。何かあった？")],
+ cheer:[T("내일 중요한 날인데 잠이 안 와. 네 목소리로 응원해줄래?","Tomorrow's big and I can't sleep. Cheer me with your voice?","明日大事な日で眠れない。君の声で応援してくれる？"),T("잠이 안 오는 밤이야. 네 목소리면 조금 나을 것 같아.","It's a sleepless night. Your voice might make it a little better.","眠れない夜。君の声なら少し良くなりそう。")],
+},
+ ans:[T("“같이 해준다고 하니까, 마음이 먼저 놓여.”","“Hearing you'll join me settles my heart first.”","“一緒にやってくれるって聞いて、心がまず落ち着く。”"),T("“돈으로 해결해준다고? 그 마음만으로도 고마워.”","“You'd solve it with money? The thought alone means a lot.”","“お金で解決してくれるの？その気持ちだけでもありがとう。”"),T("“그런 말은 어떻게 생각해? 조금 웃었어.”","“How did you think of that? It made me smile a little.”","“そんな言葉どう思いつくの？少し笑った。”")],
+ resp:[T("“배려해줘서 고마워. 오늘 밤은 덜 외롭겠어.”","“Thank you for caring. Tonight will feel less lonely.”","“気遣ってくれてありがとう。今夜は少し寂しくなさそう。”"),T("“같이 있어주니까 시간이 따뜻하게 가.”","“With you here, time passes warmly.”","“一緒にいてくれると、時間が温かく過ぎる。”")],
+ res:[T("“오늘은 우유 내가 살게. 고마워서 그래.”","“Milk is on me today. Because I'm grateful.”","“今日は牛乳奢るね。ありがたくて。”"),T("“다음 새벽에도, 또 보자.”","“Next dawn, let's meet again.”","“次の夜明けにも、また会おう。”")],
+ costume:T("“그 옷 입고 왔네. 오늘은 내가 먼저 알아봤어.”","“You wore that outfit. Today, I noticed you first.”","“その服着てきたね。今日は私が先に気づいた。”")},
+jiho:{open:{
+ favor:[T("저, 카페 대타 부탁받았는데 같이 가주실래요?","Um, I got asked to cover a cafe shift. Would you come with me?","あの、カフェの代わりを頼まれて。一緒に行ってもらえますか？"),T("끝나면 따뜻한 밥은 제가 꼭 살게요.","When it's over, dinner's on me, I promise.","終わったら温かいご飯は必ず奢りますね。")],
+ worry:[T("요즘 다들 앞서가는데 저만 멈춘 기분이에요.","Everyone's moving ahead lately, and I feel stuck.","最近みんな進んでるのに、私だけ止まってる気がして。"),T("이 얘기는… 다른 사람한텐 못 하겠더라고요.","This is something I couldn't tell anyone else.","この話は…他の人にはできなくて。")],
+ rival:[T("옆 팀이 먼저 무대에 선대요. 좀 분하네요.","The other team performs first. It's a little frustrating.","隣のチームが先に舞台に立つそうです。少し悔しいですね。"),T("저희, 그래도 괜찮을까요? 솔직히 걱정돼요.","Do you think we'll be okay? Honestly, I'm worried.","私たち、大丈夫でしょうか。正直心配です。")],
+ chance:[T("어, 우연히 마주쳤네요. 책 찾고 있었어요.","Oh, fancy meeting you. I was looking for a book.","あ、偶然ですね。本を探していたんです。"),T("잠깐 시간 있으세요? 캔커피라도 사 드릴게요.","Do you have a moment? Let me buy you a canned coffee.","少し時間ありますか？缶コーヒーでも奢ります。")],
+ money:[T("카드값 보고 깜짝 놀랐어요. 이게 맞나요?","I saw my card bill and froze. Can this be right?","カードの請求を見て驚きました。これ、本当ですか？"),T("돈 관리는 어떻게 하세요? 야무지실 것 같아요.","How do you manage money? You seem so careful with it.","お金の管理、どうしてますか？しっかりしてそうです。")],
+ study:[T("시험이 코앞인데 머리에 하나도 안 들어와요.","The exam is right here and nothing sticks in my head.","試験が近いのに、全然頭に入らなくて。"),T("괜찮으시면 같이 공부해 주실 수 있을까요?","If it's okay, could we study together?","よければ、一緒に勉強してもらえますか？")],
+ sport:[T("몸이 무거워서요. 같이 운동 시작해 볼래요?","My body feels heavy. Shall we start exercising together?","体が重くて。一緒に運動を始めませんか？"),T("가볍게 러닝부터요. 끝나면 편의점 들러요.","Just a light run first. We can stop by the store after.","軽くランニングから。終わったらコンビニに寄りましょう。")],
+ festival:[T("축제 부스에 일손이 부족하대요. 도와주실래요?","The festival booth is short-handed. Could you help?","祭りの屋台が人手不足だそうです。手伝ってもらえますか？"),T("축제 날엔 제가 제대로 놀아 드릴게요.","On festival day, I'll make sure you have a great time.","祭りの日は、私がしっかり楽しませますね。")],
+ hobby:[T("새 취미를 시작했어요. 같이 해 보실래요?","I started a new hobby. Would you try it with me?","新しい趣味を始めました。一緒にやってみませんか？"),T("처음엔 다 서툰 거잖아요. 천천히 해요, 우리.","Everyone's clumsy at first. Let's take it slowly.","最初はみんな不器用ですよね。ゆっくりやりましょう。")],
+ gift:[T("친구 생일 선물이 고민이에요. 안목을 믿어요.","I'm stuck on a friend's birthday gift. I trust your taste.","友達の誕生日プレゼントで悩んでて。センスを信じてます。"),T("예산은 적지만, 마음은 제대로 전하고 싶어요.","My budget is small, but I want the feeling to land.","予算は少ないけど、気持ちはちゃんと伝えたくて。")],
+ misunderstand:[T("어제 답장이 없어서 조금 서운했어요.","No reply yesterday... I felt a little hurt, honestly.","昨日返事がなくて、少し寂しかったです。"),T("자꾸 신경 쓰여서요. 제가 뭔가 잘못했나요?","It kept bothering me. Did I do something wrong?","ずっと気になって。私、何か間違えましたか？")],
+ cheer:[T("내일 중요한 날인데 긴장돼서 잠이 안 와요.","Tomorrow's a big day and I'm too nervous to sleep.","明日大事な日で、緊張して眠れません。"),T("한마디만 응원해 주시면 힘이 날 것 같아요.","Just one word of encouragement would give me strength.","一言応援してもらえたら、力が出そうです。")],
+},
+ ans:[T("“정말요? 고마워요. 끝나면 밥 꼭 살게요.”","“Really? Thank you. Dinner's on me after, promise.”","「本当ですか？ありがとう。終わったらご飯奢りますね。」"),T("“돈까지 쓰게 해서 미안해요. 제가 갚을게요.”","“Sorry to make you spend money. I'll pay you back.”","「お金まで使わせてごめんなさい。必ず返します。」"),T("“역시 든든하네요. 캔커피는 제가 준비할게요.”","“You're so reliable. I'll have the canned coffee ready.”","「やっぱり頼りになります。缶コーヒーは用意しますね。」")],
+ resp:[T("“그렇게 챙겨 주시니 마음이 놓여요.”","“You looking out for me like this puts me at ease.”","「そうやって気遣ってくれると、安心します。」"),T("“같이 해 주셔서 고마워요. 혼자보단 낫네요.”","“Thank you for doing this with me. Better than alone.”","「一緒にやってくれてありがとう。一人よりずっといいです。」")],
+ res:[T("“오늘 덕분에 마음이 따뜻해졌어요.”","“Thanks to you, my heart feels warm today.”","「今日はおかげで心が温かくなりました。」"),T("“다음엔 제가 먼저 챙길게요. 약속이에요.”","“Next time I'll look after you first. That's a promise.”","「次は私が先に気遣いますね。約束です。」")],
+ costume:T("“어, 그 옷… 저 좋아하는 스타일인 거 아셨어요?”","“Oh, that outfit... did you know it's just my style?”","「あ、その服…私の好みだって知ってましたか？」")},
+derek:{open:{
+ favor:[T("야, 카페 대타 뛰어야 해! 같이 가줄래?","Hey, I gotta cover a cafe shift! Come with me?","おい、カフェの代わりに入るんだ！一緒に来てくれる？"),T("끝나면 고기 든든하게 쏜다, 약속!","Afterward, meat's on me, big time. Promise!","終わったら肉をがっつり奢る、約束だ！")],
+ worry:[T("다들 앞서가는데 나만 멈춘 기분이야. 땀 흘리면 좀 나을까?","Everyone's ahead, I feel stuck. Would sweating it out help?","みんな前に進むのに私だけ止まってる。汗かけば少しマシかな？"),T("이 얘기, 너한테만 하는 거다. 알지?","This stays between us, yeah? Only telling you.","この話、お前にだけだぞ。わかってるよな？")],
+ rival:[T("옆 팀이 먼저 무대에 선대. 아, 분하다!","The other team hits the stage first. Ugh, so frustrating!","隣のチームが先に舞台だって。あー、悔しい！"),T("그래도 우리 괜찮겠지? 드럼처럼 밀어붙이자!","But we'll be fine, right? Let's pound through like drums!","でも俺たちは大丈夫だよな？ドラムみたいに押し切ろう！")],
+ chance:[T("오, 마주쳤네! 책 찾다 땀날 뻔했어.","Oh, ran into you! Hunting this book nearly made me sweat.","お、会ったな！本探しで汗かくところだった。"),T("잠깐 시간 있어? 시원하게 한 바퀴 돌자!","Got a minute? Let's take a quick spin around!","少し時間ある？さっぱり一回りしようぜ！")],
+ money:[T("카드값 보고 눈 튀어나올 뻔했어!","Saw my card bill and my eyes nearly popped out!","カードの請求見て目が飛び出るかと思った！"),T("돈 관리 어떻게 해? 너 야무지게 모을 것 같아.","How do you manage money? Bet you save like a pro.","金の管理どうしてる？お前、しっかり貯めそうだ。")],
+ study:[T("시험 코앞인데 머리에 하나도 안 들어와!","Exam's right here and nothing's going in my head!","試験が近いのに頭に何も入らない！"),T("같이 공부하자! 땀 흘리듯 외워버리자고.","Study with me! Let's sweat it into memory.","一緒に勉強しよう！汗かくみたいに覚えちまおう。")],
+ sport:[T("몸이 무겁다, 무거워! 같이 운동 시작하자.","My body's heavy, heavy! Let's start training together.","体が重い、重い！一緒に運動を始めよう。"),T("러닝부터 시원하게! 땀 빼면 기분 최고야.","Start with a run, full blast! Sweating feels amazing.","ランニングから思い切り！汗かけば最高だ。")],
+ festival:[T("축제 부스 일손 부족하대! 도와줄 수 있어?","Festival booth's short-handed! Can you help out?","祭りの屋台、人手不足だって！手伝えるか？"),T("축제 날엔 내가 무대처럼 신나게 놀아줄게!","On festival day, I'll make it feel like a stage!","祭りの日は舞台みたいに盛り上げてやる！")],
+ hobby:[T("새 취미 시작했어! 같이 해보자, 어때?","Started a new hobby! Try it with me, how about it?","新しい趣味始めた！一緒にやろう、どうだ？"),T("처음엔 다 서툴러. 부딪히면서 느는 거야!","Everyone's clumsy at first. You learn by crashing in!","最初はみんな不器用だ。ぶつかりながら上達するんだ！")],
+ gift:[T("친구 생일 선물 고민이야. 네 안목 믿는다!","Stuck on a friend's birthday gift. I trust your taste!","友達の誕生日プレゼントで悩んでる。お前のセンス信じてる！"),T("예산은 적어. 그래도 빵 터지게 하고 싶어!","Budget's small, but I want it to land big!","予算は少ない。でもドカンと喜ばせたい！")],
+ misunderstand:[T("어제 답장 없어서 서운했다, 솔직히!","No reply yesterday hurt, honestly!","昨日返事なくて寂しかった、正直！"),T("자꾸 신경 쓰이잖아. 내가 뭐 잘못했어?","It keeps bugging me. Did I mess something up?","ずっと気になるだろ。俺、何かやらかしたか？")],
+ cheer:[T("내일 중요한 날인데 긴장돼서 잠이 안 와!","Tomorrow's huge and I'm too wired to sleep!","明日大事な日で、緊張して眠れない！"),T("응원 한 방만 해줘! 그럼 무대처럼 뛸게.","Give me one big cheer! Then I'll fly like it's a stage.","応援を一発くれ！そしたら舞台みたいに跳ぶから。")],
+},
+ ans:[T("“좋아, 가자! 같이 뛰면 뭐든 재밌어.”","“Yes, let's go! Anything's fun with you beside me.”","「よし、行こう！一緒なら何でも楽しい。」"),T("“돈 쓰는 답이네? 시원하다, 내가 갚을게!”","“Spending money, huh? Bold! I'll pay you back!”","「金を使う答えか？豪快だな、俺が返す！」"),T("“오, 재치 있는데? 역시 넌 내 페이스야.”","“Oh, sharp one! You're right on my tempo.”","「お、気が利いてるな？やっぱり俺のペースだ。」")],
+ resp:[T("“챙겨줘서 고맙다. 마음까지 땀 나네.”","“Thanks for looking out. Even my heart's sweating.”","「気遣ってくれてありがとう。心まで汗かくぜ。」"),T("“같이 해주니 리듬이 산다! 최고야.”","“With you in, the rhythm comes alive! The best.”","「一緒にやってくれるとリズムが生きる！最高だ。」")],
+ res:[T("“오늘 진짜 시원했다. 또 같이 뛰자!”","“Today felt amazing. Let's run it again!”","「今日は本当に爽快だった。また一緒に走ろう！」"),T("“졌어도 즐거웠어. 다음 무대에서 보자!”","“Even losing was fun. See you at the next stage!”","「負けても楽しかった。次の舞台で会おう！」")],
+ costume:T("“오, 그 옷! 내 취향 저격인 거 알았어?”","“Whoa, that outfit! Knew it was exactly my type?”","「お、その服！俺の好みど真ん中だって知ってた？」")},
+orion:{open:{
+ favor:[T("카페 대타라니, 지구의 부탁은 참 소박해.","A cafe shift cover. Earth's favors are so quaint.","カフェの代わりとは、地球の頼みは慎ましいね。"),T("같이 가줄래? 끝나면 밥은 내가 살게.","Come with me? Dinner's on me when it's done.","一緒に来てくれる？終わったらご飯は奢るよ。")],
+ worry:[T("다들 앞서가는데 나만 멈춘 기분이야. 지구인은 원래 이런가?","Everyone moves ahead, I feel stuck. Are Earthlings always like this?","みんな前に進むのに私だけ止まってる。地球人はいつもこうなのか？"),T("너한테만 하는 얘기야. 별에도 비밀이 있지.","Only telling you. Even stars keep secrets.","君にだけの話だ。星にも秘密はある。")],
+ rival:[T("옆 팀이 먼저 무대에 선대. 분하지 않아?","The other team takes the stage first. Annoying, isn't it?","隣のチームが先に舞台だって。悔しくない？"),T("우리 괜찮을까? 궤도가 어긋난 기분이야.","Will we be fine? Feels like our orbit slipped.","私たちは大丈夫かな？軌道がずれた気分だ。")],
+ chance:[T("궤도가 겹쳤네. 책 찾는 중이었어.","Our orbits overlapped. I was hunting a book.","軌道が重なったね。本を探していたんだ。"),T("잠깐 시간 있어? 지구의 우연, 나쁘지 않네.","Got a moment? Earth's coincidences aren't bad.","少し時間ある？地球の偶然も悪くないね。")],
+ money:[T("카드값 보고 놀랐어. 지구의 숫자는 잔인해.","My card bill startled me. Earth's numbers are cruel.","カードの請求に驚いた。地球の数字は残酷だね。"),T("돈 관리 어떻게 해? 넌 야무지게 모을 것 같아.","How do you manage money? You seem the saving type.","お金の管理はどうしてる？君はしっかり貯めそうだ。")],
+ study:[T("시험이 코앞인데 머리에 안 들어와.","The exam looms and nothing enters my head.","試験が近いのに頭に入ってこない。"),T("같이 공부해줄래? 정해진 틀은 싫지만.","Study with me? I hate fixed frames, but still.","一緒に勉強してくれる？決まった枠は嫌いだけど。")],
+ sport:[T("몸이 무거워. 중력이 오늘따라 성가셔.","My body feels heavy. Gravity's extra annoying today.","体が重い。今日は重力がやけに煩わしい。"),T("같이 운동 시작하자. 러닝부터, 가볍게.","Let's start exercising. A light run first.","一緒に運動を始めよう。軽くランニングから。")],
+ festival:[T("축제 부스 일손이 부족하대. 지구의 축제, 구경 삼아 도와줄래?","Festival booth is short-handed. Help out, Earth festival sightseeing included.","祭りのブース、人手不足だって。地球の祭り見物がてら手伝う？"),T("축제 날엔 내가 놀아줄게. 별빛 보증으로.","On festival day, I'll entertain you. Starlight guaranteed.","祭りの日は私が楽しませる。星明かり保証で。")],
+ hobby:[T("새 취미를 시작했어. 같이 해볼래?","I started a new hobby. Care to join me?","新しい趣味を始めた。一緒にやってみる？"),T("처음엔 다 서툴러. 별도 처음엔 먼지였지.","Everyone's clumsy at first. Stars began as dust.","最初はみんな不器用だ。星も最初は塵だった。")],
+ gift:[T("친구 생일 선물 고민이야. 네 안목 믿어.","A friend's birthday gift puzzles me. I trust your taste.","友達の誕生日プレゼントで悩んでる。君のセンスを信じる。"),T("예산은 적어. 지구의 지갑은 얇거든.","Budget's small. Earthly wallets run thin.","予算は少ない。地球の財布は薄いからね。")],
+ misunderstand:[T("어제 답장 없어서 서운했어, 의외로.","No reply yesterday stung, surprisingly.","昨日返事がなくて、意外と寂しかった。"),T("자꾸 신경 쓰여. 궤도에 네가 걸렸나 봐.","It keeps nagging me. You must be caught in my orbit.","ずっと気になる。君が私の軌道に引っかかったらしい。")],
+ cheer:[T("내일 중요한 날인데 긴장돼서 잠이 안 와. 별이라도 세어볼까?","Tomorrow's big, too nervous to sleep. Shall I count stars?","明日大事な日で緊張して眠れない。星でも数えようか？"),T("응원해줄래? 별자리보다 네 말이 듣고 싶어.","Cheer for me? I'd rather hear you than the constellations.","応援してくれる？星座より君の言葉が聞きたい。")],
+},
+ ans:[T("“같이 하겠다고? 지구인치고 용감하네.”","“You'll join me? Brave, for an Earthling.”","「一緒にやるって？地球人にしては勇敢だね。」"),T("“돈으로 해결? 실용적이야, 마음에 들어.”","“Solving it with money? Practical. I like it.”","「金で解決？実用的だね、気に入った。」"),T("“재치 있네. 별자리도 방금 흔들렸어.”","“Clever. Even the constellations just trembled.”","「気が利いてるね。星座も今揺れたよ。」")],
+ resp:[T("“배려라니, 지구의 온도는 따뜻하네.”","“Such care. Earth's temperature runs warm.”","「気遣いとは、地球の温度は温かいね。」"),T("“함께하니 궤도가 안정되는 기분이야.”","“With you here, my orbit feels stable.”","「一緒だと軌道が安定する気分だ。」")],
+ res:[T("“오늘의 별, 너랑 겹쳐서 나쁘지 않았어.”","“Tonight's stars overlapped with you. Not bad.”","「今日の星、君と重なって悪くなかった。」"),T("“다음 밤에도 심심하진 않겠어. 기대해.”","“Next night won't bore me either. Look forward to it.”","「次の夜も退屈しなさそうだ。楽しみにしてて。」")],
+ costume:T("“그 옷, 내 취향을 수집한 거야? 영리하네.”","“That outfit—did you collect my taste? Clever.”","「その服、私の好みを収集したの？賢いね。」")},
+adam:{open:{
+ favor:[T("카페 대타 요청이 들어왔다. 같이 가줄래?","A cafe cover request came in. Will you come with me?","カフェの代わりの依頼が来た。一緒に行ってくれる？"),T("종료 후 식사는 내가 책임진다. 계획대로.","Afterward, dinner is on me. As planned.","終了後の食事は私が責任を持つ。計画通りだ。")],
+ worry:[T("다들 앞서가는데 나만 멈춘 기분이다.","Everyone advances; I feel like the only one stopped.","みんな進むのに、私だけ止まっている気分だ。"),T("너에게만 말한다. 방향을 다시 잡고 싶다.","I'm telling only you. I want to reset my direction.","君にだけ言う。方向を立て直したい。")],
+ rival:[T("옆 팀이 먼저 무대에 선다. 분하다.","The other team takes the stage first. It stings.","隣のチームが先に舞台に立つ。悔しい。"),T("우리 괜찮을까? 변수부터 점검하자.","Will we be fine? Let's check the variables first.","私たちは大丈夫か？まず変数を点検しよう。")],
+ chance:[T("동선이 겹쳤군. 책을 찾는 중이었다.","Our routes crossed. I was looking for a book.","動線が重なったな。本を探していたところだ。"),T("잠깐 시간 있나? 일정에 여유가 있다.","Do you have a moment? My schedule has room.","少し時間はあるか？予定に余裕がある。")],
+ money:[T("카드값을 보고 놀랐다. 계획 밖의 수치다.","The card bill surprised me. An off-plan figure.","カードの請求に驚いた。計画外の数値だ。"),T("돈 관리는 어떻게 하나? 넌 야무질 것 같다.","How do you manage money? You seem meticulous.","お金の管理はどうしてる？君はしっかりしてそうだ。")],
+ study:[T("시험이 코앞인데 머리에 들어오지 않는다.","The exam is near, yet nothing is settling in.","試験が近いのに、頭に入ってこない。"),T("같이 공부해줄래? 계획표를 새로 짜자.","Study with me? Let's redraw the plan together.","一緒に勉強してくれる？計画表を組み直そう。")],
+ sport:[T("몸이 무겁다. 운동 계획을 시작하자.","My body feels heavy. Let's start a training plan.","体が重い。運動計画を始めよう。"),T("러닝부터다. 목표는 작게, 방향은 정확히.","Running first. Small goals, precise direction.","ランニングからだ。目標は小さく、方向は正確に。")],
+ festival:[T("축제 부스에 일손이 부족하다. 도와줄래?","The festival booth lacks hands. Will you help?","祭りの屋台が人手不足だ。手伝ってくれる？"),T("축제 날은 내가 책임지고 놀아주겠다.","On festival day, I'll see that you enjoy it.","祭りの日は私が責任を持って楽しませる。")],
+ hobby:[T("새 취미를 시작했다. 같이 해보겠나?","I've started a new hobby. Will you try it with me?","新しい趣味を始めた。一緒にやってみるか？"),T("처음엔 다 서툴다. 단계별로 가면 된다.","Everyone starts clumsy. Step by step is enough.","最初はみんな不器用だ。段階を踏めばいい。")],
+ gift:[T("친구 생일 선물이 고민이다. 네 안목을 믿는다.","A friend's birthday gift concerns me. I trust your taste.","友達の誕生日プレゼントで悩んでいる。君のセンスを信じる。"),T("예산은 적다. 범위 안에서 최적을 찾자.","The budget is small. Let's find the optimum within it.","予算は少ない。範囲内で最適を探そう。")],
+ misunderstand:[T("어제 답장이 없어서 서운했다. 솔직히 말하지.","No reply yesterday left me hurt. I'll be honest.","昨日返事がなくて寂しかった。正直に言おう。"),T("자꾸 신경 쓰인다. 원인을 확인하고 싶다.","It keeps occupying my mind. I want to confirm why.","ずっと気になる。原因を確認したい。")],
+ cheer:[T("내일 중요한 날인데 긴장돼서 잠이 안 온다.","Tomorrow is important, and tension keeps me awake.","明日大事な日で、緊張して眠れない。"),T("응원해줄래? 네 한마디면 방향이 잡힌다.","Will you cheer for me? One word sets my direction.","応援してくれる？君の一言で方向が定まる。")],
+},
+ ans:[T("“같이 하겠다니, 계획이 완성됐다.”","“You'll join me. Then the plan is complete.”","「一緒にやるとは、計画が完成した。」"),T("“비용을 쓰겠다는 판단, 합리적이다.”","“Choosing to spend— a rational decision.”","「費用を使う判断、合理的だ。」"),T("“재치 있는 답이다. 목표에 정확히 닿았다.”","“A sharp answer. It hit the target precisely.”","「気が利いた答えだ。目標に正確に届いた。」")],
+ resp:[T("“배려 고맙다. 일정이 안정됐다.”","“Thank you for the care. My schedule feels stable.”","「気遣いありがとう。予定が安定した。」"),T("“함께하니 목표까지의 거리가 줄었다.”","“With you, the distance to the goal shrank.”","「一緒だと目標までの距離が縮んだ。」")],
+ res:[T("“오늘의 방향은 옳았다. 너 덕분이다.”","“Today's direction was right. Thanks to you.”","「今日の方向は正しかった。君のおかげだ。」"),T("“계획표 다음 칸에도 네 이름을 두겠다.”","“I'll keep your name in the next slot of my plan.”","「計画表の次の欄にも君の名前を置こう。」")],
+ costume:T("“그 옷, 내 취향을 정확히 겨냥했군.”","“That outfit aimed precisely at my taste.”","「その服、私の好みを正確に狙ったな。」")},
+gangsan:{open:{
+ favor:[T("왜 카페 대타는 늘 갑자기 올까? 같이 가줄래?","Why do cafe cover requests always come suddenly? Come with me?","なぜカフェの代わりはいつも突然来るんだろう？一緒に来てくれる？"),T("끝나고 밥 살게. 그건 확실한 법칙이야.","Dinner's on me after. That's a fixed law.","終わったらご飯奢る。それは確かな法則だ。")],
+ worry:[T("왜 다들 앞서가는데 나만 멈춘 기분일까?","Why does everyone move ahead while I feel stopped?","なぜみんな進むのに私だけ止まった気分なんだろう？"),T("너한테만 하는 얘기야. 같이 생각해줄래?","Only telling you. Will you think it through with me?","君にだけの話だ。一緒に考えてくれる？")],
+ rival:[T("왜 옆 팀이 먼저 무대에 설까? 분해.","Why does the other team take the stage first? It stings.","なぜ隣のチームが先に舞台なんだろう？悔しい。"),T("우리 괜찮을까? 확률로 따지면 어때?","Will we be okay? What do the odds say?","私たちは大丈夫かな？確率で言うとどう？")],
+ chance:[T("왜 하필 여기서 마주칠까? 책 찾는 중이었어.","Why meet right here of all places? I was book-hunting.","なぜよりによってここで会うんだろう？本を探していたんだ。"),T("잠깐 시간 있어? 우연도 계산될까 궁금해.","Got a moment? I wonder if chance can be calculated.","少し時間ある？偶然も計算できるか気になる。")],
+ money:[T("카드값 보고 놀랐어. 왜 숫자는 늘 클까?","My card bill shocked me. Why are numbers always big?","カードの請求に驚いた。なぜ数字はいつも大きいんだろう？"),T("돈 관리 어떻게 해? 넌 야무지게 모을 것 같아.","How do you manage money? You seem like a careful saver.","お金の管理はどうしてる？君はしっかり貯めそうだ。")],
+ study:[T("시험 코앞인데 왜 머리에 안 들어올까?","The exam is near—why won't anything stick?","試験が近いのに、なぜ頭に入らないんだろう？"),T("같이 공부해줄래? 답은 같이 찾자.","Study with me? Let's find the answers together.","一緒に勉強してくれる？答えは一緒に探そう。")],
+ sport:[T("몸이 왜 이렇게 무거울까? 같이 운동하자.","Why does my body feel so heavy? Let's exercise together.","体がなぜこんなに重いんだろう？一緒に運動しよう。"),T("러닝부터 시작할까? 중력과 협상해 보자.","Start with running? Let's negotiate with gravity.","ランニングから始める？重力と交渉してみよう。")],
+ festival:[T("축제 부스 일손이 부족하대. 왜 하필 우리한테 왔을까?","Festival booth is short-handed. Why did it land on us, I wonder?","祭りのブース、人手不足だって。なぜ私たちのところに来たんだろう？"),T("축제 날엔 내가 놀아줄게. 궤도를 벗어나 보자.","On festival day, I'll entertain you. Let's leave our orbit.","祭りの日は私が楽しませる。軌道を外れてみよう。")],
+ hobby:[T("새 취미 시작했어. 같이 해볼래?","I started a new hobby. Want to try it together?","新しい趣味を始めた。一緒にやってみる？"),T("처음엔 다 서툴지 않아? 우주도 그랬을 거야.","Isn't everyone clumsy at first? The universe was too.","最初はみんな不器用じゃない？宇宙もそうだったはず。")],
+ gift:[T("친구 생일 선물, 뭐가 좋을까? 네 안목 믿어.","What gift suits my friend? I trust your taste.","友達の誕生日プレゼント、何がいいかな？君のセンスを信じる。"),T("예산은 적어. 작은 질량으로 큰 감동 가능할까?","Budget's small. Can small mass move a heart greatly?","予算は少ない。小さな質量で大きく感動させられるかな？")],
+ misunderstand:[T("어제 답장 없어서 서운했어. 왜 그랬을까?","No reply yesterday hurt. Why was that?","昨日返事がなくて寂しかった。なぜだろう？"),T("자꾸 신경 쓰여. 이 감정, 뭐라고 불러야 할까?","It keeps nagging me. What should I call this feeling?","ずっと気になる。この気持ち、何と呼べばいいかな？")],
+ cheer:[T("내일 중요한 날인데 왜 잠이 안 올까?","Tomorrow matters—why can't I sleep?","明日大事な日なのに、なぜ眠れないんだろう？"),T("응원해줄래? 네 말이면 궤도가 잡힐 것 같아.","Cheer for me? Your words might steady my orbit.","応援してくれる？君の言葉なら軌道が定まりそうだ。")],
+},
+ ans:[T("“같이 하겠다고? 왜 그렇게 생각했어?”","“You'll join me? Why did you decide that?”","「一緒にやるって？なぜそう思ったの？」"),T("“돈을 쓰겠다는 거야? 그 해법, 흥미롭네.”","“Spending money? That solution is interesting.”","「お金を使うってこと？その解法、面白いね。」"),T("“재치 있네. 그 답, 어떤 원리에서 나왔어?”","“Clever. What principle did that answer come from?”","「気が利いてるね。その答え、どんな原理から出たの？」")],
+ resp:[T("“배려해줘서 고마워. 마음의 엔트로피가 줄었어.”","“Thanks for the care. My mind's entropy decreased.”","「気遣ってくれてありがとう。心のエントロピーが減った。」"),T("“함께하니 답이 가까워지는 느낌이야.”","“With you, the answer feels closer.”","「一緒だと答えが近づく感じがする。」")],
+ res:[T("“오늘 질문 하나는 풀린 것 같아. 고마워.”","“One question feels solved today. Thank you.”","「今日は質問が一つ解けた気がする。ありがとう。」"),T("“다음 질문도 같이 찾을래? 우주만큼 남았어.”","“Find the next question with me? A universe remains.”","「次の質問も一緒に探す？宇宙ほど残ってる。」")],
+ costume:T("“그 옷, 왜 내 취향인 줄 알았어? 궁금해.”","“That outfit—how did you know it's my taste? Curious.”","「その服、なぜ私の好みだとわかったの？気になる。」")},
+luca:{open:{
+ favor:[T("카페 대타 부탁받았는데, 혼자선 주문에 파묻힐 것 같아.","I got asked to cover a café shift, and orders will bury me alone.","カフェの代打頼まれて、一人じゃ注文に埋もれそう。"),T("같이 가줄래? 끝나면 브런치 한 접시 제대로 쏠게.","Come with me? Afterward, I'll plate you a proper brunch.","一緒に来て？終わったらブランチ一皿ごちそうする。")],
+ worry:[T("요즘 다들 앞서가는데 나만 식은 팬 위에 있는 기분이야.","Everyone's moving ahead, and I feel stuck on a cold pan.","みんな進んでるのに、僕だけ冷めたフライパンの上みたい。"),T("이 얘기 너한테만 하는 거야. 소스처럼 새면 안 돼.","I'm only telling you this. Don't let it leak like sauce.","君にだけ話すんだ。ソースみたいに漏らさないで。")],
+ rival:[T("옆 팀이 먼저 무대에 선대. 김이 확 오르네, 분해서.","The other team performs first. I'm steaming, honestly.","隣のチームが先に立つって。悔しくて湯気が立つよ。"),T("우리 차례, 맛있게 해낼 수 있을까? 솔직히 말해줘.","Can we serve our turn up right? Tell me honestly.","僕たちの番、美味しく決められるかな？正直に言って。")],
+ chance:[T("어, 여기서 마주치네? 책 찾는 중인데 메뉴판보다 어렵다.","Oh, fancy meeting you here. Finding this book is harder than a menu.","あ、ここで会うなんて。本探し、メニューより難しい。"),T("잠깐 시간 있어? 찾으면 커피 한 잔은 내가 살게.","Got a minute? If we find it, coffee's on me.","少し時間ある？見つけたらコーヒーおごるよ。")],
+ money:[T("카드값 보고 깜짝 놀랐어. 재료비보다 더 나왔더라.","My card bill shocked me. Worse than ingredient costs.","カード代見て驚いた。材料費より高かった。"),T("돈 관리 어떻게 해? 넌 야무지게 모을 것 같아.","How do you manage money? You seem like a tidy saver.","お金の管理どうしてる？君はきっちり貯めそう。")],
+ study:[T("시험 코앞인데 머리에 안 들어와. 반죽이 안 부푸는 느낌이야.","The exam's close and nothing sticks, like dough that won't rise.","試験が近いのに頭に入らない。膨らまない生地みたい。"),T("같이 공부해줄래? 끝나면 야식으로 파스타 해줄게.","Study with me? I'll make pasta for a late-night snack after.","一緒に勉強して？終わったら夜食にパスタ作るよ。")],
+ sport:[T("몸이 무거워. 어제 브런치를 너무 맛있게 먹었나 봐.","My body feels heavy. Yesterday's brunch was too good, maybe.","体が重い。昨日のブランチが美味しすぎたかな。"),T("같이 운동 시작하자. 러닝부터 가볍게, 어때?","Let's start exercising together. A light run first, okay?","一緒に運動始めよう。まずは軽くランニング、どう？")],
+ festival:[T("축제 부스 일손이 부족해. 주문 줄이 벌써 보이는 것 같아.","Our festival booth is short-handed. I can already see the line.","祭りの屋台、人手が足りない。行列が見える気がする。"),T("도와줄래? 축제 날엔 내가 제대로 놀아줄게.","Help me out? On festival day, I'll make it fun for you.","手伝って？祭りの日はちゃんと楽しませるよ。")],
+ hobby:[T("새 취미 시작했어. 아직 간이 안 맞아서 서툴러.","I started a new hobby. Still under-seasoned and clumsy.","新しい趣味始めた。まだ味付けが合わなくて下手。"),T("같이 해보자. 처음엔 다 서툰 거, 요리도 그렇잖아.","Try it with me. Everyone's clumsy at first, like cooking.","一緒にやろう。最初はみんな下手、料理もそうだよ。")],
+ gift:[T("친구 생일 선물 고민 중이야. 메뉴 고르는 것보다 어렵네.","I'm stuck on a friend's birthday gift. Harder than picking a menu.","友達の誕生日プレゼント悩んでる。メニュー選びより難しい。"),T("네 안목 믿어. 예산은 적지만 맛있어 보이는 걸로.","I trust your taste. Budget's small, but make it look delicious.","君の目利きを信じる。予算は少ないけど美味しそうなのを。")],
+ misunderstand:[T("어제 답장 없어서 서운했어. 식은 음식처럼 마음이 가라앉더라.","No reply yesterday hurt. My mood sank like cold food.","昨日返事がなくて寂しかった。冷めた料理みたいに沈んだ。"),T("자꾸 신경 쓰여. 내가 뭐 잘못 간을 했나 싶어서.","It keeps bothering me. Did I season something wrong?","ずっと気になる。何か味付け間違えたかなって。")],
+ cheer:[T("내일 중요한 날인데 긴장돼서 잠이 안 와. 야식이라도 같이 먹을래?","Tomorrow's big, too nervous to sleep. Midnight snack together?","明日大事な日で緊張して眠れない。夜食でも一緒にどう？"),T("응원해줄래? 네 한마디면 속이 좀 풀릴 것 같아.","Cheer me on? One word from you might settle my stomach.","応援して？君の一言で少し落ち着きそう。")],
+},
+ ans:[T("“좋아, 그럼 같이 먹으면서 얘기하자. 배부르면 답이 나와.”","“Okay, let's eat while we talk. Answers come when you're full.”","“いいよ、食べながら話そう。お腹いっぱいだと答えが出る。”"),T("“돈 쓰는 쪽으로 가자. 가끔은 재료에 투자해야 맛이 나.”","“Let's spend a little. Sometimes good ingredients make the dish.”","“お金使う方でいこう。たまには材料への投資が味になる。”"),T("“역시 넌 달라. 그 재치, 신메뉴 이름으로 써도 되겠다.”","“You really are different. That wit could name a new menu item.”","“やっぱり君は違う。その機転、新メニューの名前に使える。”")],
+ resp:[T("“배려해줘서 고마워. 따뜻한 수프 한 그릇 같은 마음이야.”","“Thanks for being considerate. It feels like a warm bowl of soup.”","“気遣ってくれてありがとう。温かいスープみたいな気持ち。”"),T("“같이 해주니까 든든해. 역시 밥은 같이 먹어야 맛있어.”","“Doing this together feels solid. Food really is better shared.”","“一緒にやってくれると心強い。ご飯は一緒が美味しい。”")],
+ res:[T("“오늘은 이걸로 충분해. 다음엔 내가 한 접시 대접할게.”","“That's enough for today. Next time, I'll serve you a plate.”","“今日はこれで十分。次は僕が一皿ごちそうする。”"),T("“좋았어, 우리 호흡 최고야. 끝나고 같이 먹자.”","“Great, our timing's perfect. Let's eat together after.”","“よし、息ぴったり。終わったら一緒に食べよう。”")],
+ costume:T("“어, 그 옷 입고 왔네! 오늘 메뉴랑 찰떡이라 눈이 가.”","“Oh, you wore that! It pairs with today's menu, I can't look away.”","“あ、その服で来たね！今日のメニューとぴったりで目が行く。”")},
+teo:{open:{
+ favor:[T("카페 대타 요청이 들어왔어. 혼자 처리하면 병목이 생겨.","A café cover request came in. Solo, I'll hit a bottleneck.","カフェの代打依頼が来た。一人だとボトルネックになる。"),T("같이 가줄래? 끝나고 밥은 내가 계산할게. 효율적인 교환이야.","Come with me? I'll pay for food after. An efficient exchange.","一緒に来て？終わったら食事は僕が出す。効率的な交換だ。")],
+ worry:[T("요즘 다들 앞서가는데 나만 멈춘 것 같아. 데이터가 그렇게 말해.","Everyone's advancing; I'm stalled. The data says so.","みんな進んでるのに僕だけ止まってる。データがそう言う。"),T("너한테만 하는 얘기야. 로그에 남기지 마.","I'm only telling you. Don't leave it in the logs.","君にだけ話す。ログに残さないで。")],
+ rival:[T("옆 팀이 먼저 무대에 선대. 순서가 불리해. 분하네.","The other team goes first. The order disadvantages us. Annoying.","隣のチームが先に立つ。順番が不利だ。悔しい。"),T("우리 괜찮을까? 확률 말고, 네 판단을 듣고 싶어.","Will we be okay? Not odds— I want your judgment.","僕たちは大丈夫かな？確率じゃなく君の判断が聞きたい。")],
+ chance:[T("우연히 마주쳤네. 책 찾는 중인데 검색이 안 먹혀.","A chance encounter. I'm looking for a book; search isn't working.","偶然会ったね。本を探してるけど検索が効かない。"),T("잠깐 시간 있어? 네가 찾으면 오류율이 낮아질 것 같아.","Got a minute? With you, the error rate should drop.","少し時間ある？君がいればエラー率が下がりそう。")],
+ money:[T("카드값 보고 놀랐어. 예상 범위 밖의 지출이야.","My card bill surprised me. Spending outside the expected range.","カード代に驚いた。想定範囲外の支出だ。"),T("돈 관리 어떻게 해? 넌 야무지게 모을 것 같아.","How do you manage money? You seem like a disciplined saver.","お金の管理どうしてる？君はきっちり貯めそうだ。")],
+ study:[T("시험이 코앞인데 입력이 안 돼. 머리가 캐시를 거부해.","The exam's near and input fails. My head rejects the cache.","試験が近いのにインプットできない。頭がキャッシュを拒む。"),T("같이 공부해줄래? 네 설명은 압축률이 좋아.","Study with me? Your explanations compress well.","一緒に勉強して？君の説明は圧縮率がいい。")],
+ sport:[T("몸이 무거워. 시스템 부하가 평소보다 높아.","My body feels heavy. System load is above normal.","体が重い。システム負荷が普段より高い。"),T("같이 운동 시작하자. 러닝부터, 무리 없는 페이스로.","Let's start exercising together. Running first, at a safe pace.","一緒に運動始めよう。ランニングから、無理のないペースで。")],
+ festival:[T("축제 부스 인력이 부족해. 처리 속도가 안 나와.","The festival booth is understaffed. Throughput won't hold.","祭りの屋台、人手不足だ。処理速度が出ない。"),T("도와줄래? 축제 날엔 내가 동선을 짜서 놀아줄게.","Help me? On festival day, I'll plan a route and show you around.","手伝って？祭りの日は動線を組んで案内する。")],
+ hobby:[T("새 취미를 시작했어. 아직 숙련도가 낮아 비효율적이야.","I started a new hobby. Low proficiency, so it's inefficient.","新しい趣味を始めた。まだ習熟度が低く非効率だ。"),T("같이 해보자. 처음엔 다 서툴러. 그게 정상 범위야.","Try it with me. Everyone's clumsy at first. That's normal range.","一緒にやろう。最初はみんな下手。それが正常範囲だ。")],
+ gift:[T("친구 생일 선물을 고르는 중이야. 변수가 너무 많아.","I'm choosing a friend's birthday gift. Too many variables.","友達の誕生日プレゼントを選んでる。変数が多すぎる。"),T("네 안목을 믿어. 예산은 적어. 최적해를 찾아줘.","I trust your taste. Budget's small. Find the optimal solution.","君の目利きを信じる。予算は少ない。最適解を探して。")],
+ misunderstand:[T("어제 답장이 없었어. 서운하다는 감정이 기록됐어.","No reply yesterday. A feeling of hurt got logged.","昨日返事がなかった。寂しいという感情が記録された。"),T("자꾸 신경 쓰여. 논리로는 설명이 안 돼.","It keeps bothering me. Logic doesn't explain it.","ずっと気になる。論理では説明できない。")],
+ cheer:[T("내일 중요한 일정이 있어. 긴장으로 수면 모드가 안 돼.","Tomorrow matters. Tension is blocking sleep mode.","明日大事な予定がある。緊張でスリープモードに入れない。"),T("응원해줄래? 네 말은 이상하게 안정화 효과가 있어.","Cheer me on? Your words oddly stabilize me.","応援して？君の言葉は不思議と安定化効果がある。")],
+},
+ ans:[T("“승인. 같이 처리하면 실패 확률이 유의미하게 낮아져.”","“Approved. Doing it together lowers failure probability significantly.”","“承認。一緒に処理すれば失敗確率が有意に下がる。”"),T("“비용을 쓰는 안도 타당해. 시간 절약분을 계산하면 이득이야.”","“Spending is valid too. Factor in time saved, and it's a gain.”","“費用を使う案も妥当だ。時間の節約を計算すれば得だ。”"),T("“그 답, 코드 리뷰에서도 통과할 수준이야. 재치가 정확해.”","“That answer would pass code review. Precise wit.”","“その答え、コードレビューでも通る。機転が正確だ。”")],
+ resp:[T("“배려 고마워. 내 처리 순서가 안정됐어.”","“Thanks for the consideration. My processing order stabilized.”","“気遣いありがとう。処理順序が安定した。”"),T("“함께해줘서 고마워. 병렬 처리가 이렇게 든든할 줄은 몰랐어.”","“Thanks for joining. I didn't know parallel processing felt this reassuring.”","“一緒にいてくれてありがとう。並列処理がこんなに心強いとは。”")],
+ res:[T("“종료 조건 충족. 오늘은 여기까지로 하자.”","“Termination condition met. Let's stop here for today.”","“終了条件を満たした。今日はここまでにしよう。”"),T("“결과 양호. 다음 실행도 너와 함께면 좋겠어.”","“Result: good. Next run, I'd like you with me again.”","“結果良好。次の実行も君と一緒がいい。”")],
+ costume:T("“그 옷, 인식했어. 평소와 다른데 시선이 고정돼. 오류인가.”","“I registered that outfit. It's different, and my gaze locks. A bug?”","“その服、認識した。いつもと違って視線が固定される。バグか。”")},
+maru:{open:{
+ favor:[T("카페 대타 부탁받았어! 혼자선 팔이 두 개로도 모자라.","I got asked to cover a café shift! Two arms won't cut it alone.","カフェの代打頼まれた！一人じゃ腕二本でも足りない。"),T("같이 가줄래? 끝나고 밥은 내가 든든하게 살게.","Come with me? After, I'll buy you a filling meal.","一緒に来て？終わったらがっつりご飯おごる。")],
+ worry:[T("요즘 다들 앞서가는데 나만 제자리 뛰기 하는 기분이야.","Everyone's ahead; I feel like I'm running in place.","みんな進んでるのに、僕だけその場で走ってる気分。"),T("너한테만 하는 얘기야. 지구에선 이런 말, 원래 숨기는 거지?","Only telling you. On Earth, people hide this stuff, right?","君にだけ話す。地球ではこういう話、隠すものだよね？")],
+ rival:[T("옆 팀이 먼저 무대에 선대. 몸이 근질거려, 분해서.","The other team performs first. I'm itching with frustration.","隣のチームが先に立つって。悔しくて体がうずく。"),T("우리 괜찮을까? 호흡만 맞추면 될 것 같은데.","Will we be okay? If we match breathing, we should be fine.","僕たち大丈夫かな？呼吸さえ合えばいけそう。")],
+ chance:[T("오, 여기서 마주치네! 책 찾는 중인데 서가가 운동장 같아.","Oh, meeting you here! Book hunting, and these shelves are a stadium.","お、ここで会うなんて！本探し中だけど棚が競技場みたい。"),T("잠깐 시간 있어? 같이 찾으면 금방 끝날 거야.","Got a minute? Together, we'll find it in no time.","少し時間ある？一緒に探せばすぐ終わる。")],
+ money:[T("카드값 보고 놀랐어. 지구 돈은 체력보다 빨리 닳네.","My card bill shocked me. Earth money drains faster than stamina.","カード代に驚いた。地球のお金は体力より早く減る。"),T("돈 관리 어떻게 해? 넌 야무지게 모을 것 같아.","How do you manage money? You seem like a steady saver.","お金の管理どうしてる？君はしっかり貯めそう。")],
+ study:[T("시험 코앞인데 머리에 안 들어와. 몸은 준비됐는데 머리가 쉬는 중.","Exam's close, nothing sticks. Body's ready, brain's resting.","試験が近いのに頭に入らない。体は準備OK、頭が休憩中。"),T("같이 공부해줄래? 중간중간 스트레칭은 내가 맡을게.","Study with me? I'll handle the stretch breaks.","一緒に勉強して？合間のストレッチは僕が担当する。")],
+ sport:[T("몸이 무거워. 오늘은 강도 낮춰서 풀어야 할 것 같아.","My body feels heavy. Today calls for low intensity.","体が重い。今日は強度を下げてほぐすべきだ。"),T("같이 운동 시작하자. 러닝부터, 네 페이스에 맞출게.","Let's start exercising together. Running first, at your pace.","一緒に運動始めよう。ランニングから、君のペースに合わせる。")],
+ festival:[T("축제 부스 일손이 부족해. 이건 체력전이야.","Our festival booth is short-handed. This is an endurance match.","祭りの屋台、人手不足だ。これは体力勝負だ。"),T("도와줄래? 축제 날엔 내가 신나게 놀아줄게.","Help me out? On festival day, I'll make it a blast.","手伝って？祭りの日は思いきり楽しませる。")],
+ hobby:[T("새 취미 시작했어. 몸 쓰는 거랑 달라서 자꾸 서툴러.","I started a new hobby. Unlike physical stuff, I'm clumsy at it.","新しい趣味始めた。体を使うのと違って下手なんだ。"),T("같이 해보자. 처음엔 다 서툴러, 근육도 그렇게 크잖아.","Try it with me. Everyone starts clumsy; muscles grow that way too.","一緒にやろう。最初はみんな下手、筋肉もそう育つ。")],
+ gift:[T("친구 생일 선물 고민 중이야. 지구 선물 문화, 어렵네.","Stuck on a friend's birthday gift. Earth gift culture is hard.","友達の誕生日プレゼント悩んでる。地球の贈り物文化、難しい。"),T("네 안목 믿어. 예산은 적지만 마음은 무겁게.","I trust your taste. Small budget, but make the heart heavy.","君の目利きを信じる。予算は少ないけど気持ちは重く。")],
+ misunderstand:[T("어제 답장 없어서 서운했어. 준비운동 없이 뛰는 기분이었어.","No reply yesterday hurt. Like running without warming up.","昨日返事がなくて寂しかった。準備運動なしで走る気分。"),T("자꾸 신경 쓰여. 심박수가 평소랑 달라.","It keeps bothering me. My heart rate's off from usual.","ずっと気になる。心拍数がいつもと違う。")],
+ cheer:[T("내일 중요한 날인데 긴장돼서 잠이 안 와. 몸이 먼저 알아.","Tomorrow's big, and nerves keep me up. My body knows first.","明日大事な日で緊張して眠れない。体が先に気づく。"),T("응원해줄래? 네 목소리면 호흡이 가라앉을 것 같아.","Cheer me on? Your voice should steady my breathing.","応援して？君の声なら呼吸が落ち着きそう。")],
+},
+ ans:[T("“좋아, 같이 가자! 몸 풀면서 하면 뭐든 가벼워져.”","“Yes, let's go together! Warm up, and everything feels lighter.”","“いいね、一緒に行こう！体をほぐせば何でも軽くなる。”"),T("“돈 쓰는 것도 전략이지. 체력 아끼는 데 쓰면 남는 장사야.”","“Spending is strategy too. Saving stamina is a winning trade.”","“お金を使うのも戦略だ。体力を温存すれば得だよ。”"),T("“오, 그 재치 순발력 만점이야. 반사신경이 좋네.”","“Oh, that wit has perfect reflexes. Quick on your feet.”","“お、その機転、反射神経満点だね。”")],
+ resp:[T("“배려해줘서 고마워. 쉬어가는 것도 재능이라더니, 네가 그걸 아네.”","“Thanks for easing up. Resting is a talent too, and you get that.”","“気遣ってくれてありがとう。休むのも才能、君は分かってる。”"),T("“같이 해주니까 힘이 나. 역시 운동도, 일도 같이 해야지.”","“With you here, I get energy. Exercise and work are better together.”","“一緒にいてくれると力が出る。運動も仕事も一緒がいい。”")],
+ res:[T("“오늘은 여기까지. 잘 쉬는 것도 훈련이야.”","“That's it for today. Resting well is training too.”","“今日はここまで。よく休むのもトレーニングだ。”"),T("“좋았어! 이 호흡이면 다음도 문제없어.”","“Great! With this rhythm, next time's no problem.”","“よし！この呼吸なら次も問題ない。”")],
+ costume:T("“오, 그 옷 입고 왔네! 움직임이 달라 보여서 자꾸 눈이 가.”","“Oh, you wore that! You move differently in it; my eyes keep going there.”","“お、その服で来たね！動きが違って見えて目が行く。”")},
+sion:{open:{
+ favor:[T("카페 대타 부탁받았어. 혼자선 소리가 자꾸 엇박으로 나가.","I was asked to cover a café shift. Alone, everything goes offbeat.","カフェの代打頼まれた。一人だと音がずれてしまう。"),T("같이 가줄래? 끝나고 밥 살게. 조용한 데로 가자.","Come with me? I'll buy dinner after. Somewhere quiet.","一緒に来て？終わったらご飯おごる。静かなところへ。")],
+ worry:[T("요즘 다들 앞서가는데 나만 멈춘 것 같아. 후렴이 안 와.","Everyone moves ahead; I'm stalled. The chorus won't come.","みんな進んでるのに僕だけ止まってる。サビが来ない。"),T("너한테만 하는 얘기야. 아직 노래로도 못 만든 말이라.","Only telling you. I haven't even made it into a song yet.","君にだけ話す。まだ歌にもできてない言葉だから。")],
+ rival:[T("옆 팀이 먼저 무대에 선대. 마음이 조금 흔들려.","The other team performs first. My heart wavers a little.","隣のチームが先に立つって。心が少し揺れる。"),T("우리 괜찮을까? 네가 괜찮다고 하면 믿을 것 같아.","Will we be okay? If you say so, I think I'll believe it.","僕たち大丈夫かな？君が大丈夫と言えば信じそう。")],
+ chance:[T("여기서 마주치네. 책 찾는 중인데 제목이 자꾸 흐려져.","Meeting you here. I'm hunting a book, but the title keeps blurring.","ここで会うなんて。本を探してるけど題名がぼやける。"),T("잠깐 시간 있어? 같이 찾으면 금방 찾을 것 같아.","Got a minute? With you, I feel we'll find it soon.","少し時間ある？一緒ならすぐ見つかりそう。")],
+ money:[T("카드값 보고 놀랐어. 숫자만 봐도 음이 낮아지는 기분이야.","My card bill shocked me. Just seeing numbers lowers my pitch.","カード代に驚いた。数字を見るだけで音が下がる気分。"),T("돈 관리 어떻게 해? 넌 야무지게 모을 것 같아.","How do you manage money? You seem like a careful saver.","お金の管理どうしてる？君はしっかり貯めそう。")],
+ study:[T("시험 코앞인데 머리에 안 들어와. 가사가 안 외워지는 날 같아.","The exam's close and nothing sticks, like lyrics that won't memorize.","試験が近いのに頭に入らない。歌詞が覚えられない日みたい。"),T("같이 공부해줄래? 네 목소리면 리듬이 생길 것 같아.","Study with me? Your voice might give it rhythm.","一緒に勉強して？君の声ならリズムが生まれそう。")],
+ sport:[T("몸이 무거워. 템포가 느려진 곡 같아.","My body feels heavy, like a song slowed down.","体が重い。テンポが落ちた曲みたい。"),T("같이 운동 시작하자. 러닝부터, 천천히 맞춰서.","Let's start exercising together. Running first, slowly in time.","一緒に運動始めよう。ランニングから、ゆっくり合わせて。")],
+ festival:[T("축제 부스 일손이 부족해. 혼자선 화음이 안 맞아.","Our festival booth is short-handed. Alone, the harmony's off.","祭りの屋台、人手が足りない。一人じゃハーモニーが合わない。"),T("도와줄래? 축제 날엔 내 노래 제일 먼저 들려줄게.","Help me? On festival day, you'll hear my song first.","手伝って？祭りの日は僕の歌を一番に聞かせる。")],
+ hobby:[T("새 취미 시작했어. 아직 음정이 자꾸 흔들려.","I started a new hobby. My pitch still wavers.","新しい趣味始めた。まだ音程が揺れてしまう。"),T("같이 해보자. 처음엔 다 서툴러, 첫 소절이 그렇잖아.","Try it with me. Everyone's clumsy at first, like a first verse.","一緒にやろう。最初はみんな下手、最初の小節みたいに。")],
+ gift:[T("친구 생일 선물 고민 중이야. 마음에 맞는 음을 못 찾겠어.","I'm stuck on a friend's gift. Can't find the right note.","友達の誕生日プレゼント悩んでる。合う音が見つからない。"),T("네 안목 믿어. 예산은 적지만 마음이 전해지는 걸로.","I trust your taste. Small budget, but something that carries feeling.","君の目利きを信じる。予算は少ないけど気持ちが伝わるものを。")],
+ misunderstand:[T("어제 답장 없어서 서운했어. 빈 마디가 길게 느껴졌어.","No reply yesterday hurt. The empty measure felt long.","昨日返事がなくて寂しかった。空の小節が長く感じた。"),T("자꾸 신경 쓰여. 그 침묵이 후렴처럼 돌아와.","It keeps bothering me. That silence returns like a chorus.","ずっと気になる。その沈黙がサビみたいに戻ってくる。")],
+ cheer:[T("내일 중요한 날인데 긴장돼서 잠이 안 와. 노래 한 곡 들려줄까?","Tomorrow's big, too nervous to sleep. Shall I play you a song?","明日大事な日で緊張して眠れない。一曲聴かせようか？"),T("응원해줄래? 네 한마디면 음정이 잡힐 것 같아.","Cheer me on? One word from you might steady my pitch.","応援して？君の一言で音程が安定しそう。")],
+},
+ ans:[T("“같이 해준다면, 조용히 시작해볼게. 고마워.”","“If you'll join me, I'll start quietly. Thank you.”","“一緒にしてくれるなら、静かに始めてみる。ありがとう。”"),T("“돈 쓰는 쪽도 괜찮아. 가끔은 악보를 사는 마음으로.”","“Spending is fine too. Sometimes it's like buying sheet music.”","“お金を使う方もいい。たまには楽譜を買う気持ちで。”"),T("“그 말, 가사에 넣고 싶어. 재치가 멜로디 같아.”","“I want that line in my lyrics. Your wit feels like melody.”","“その言葉、歌詞に入れたい。機転がメロディみたい。”")],
+ resp:[T("“배려해줘서 고마워. 쉼표가 있어야 곡이 숨을 쉬어.”","“Thanks for the care. A song needs rests to breathe.”","“気遣ってくれてありがとう。休符があって曲は息をする。”"),T("“같이 해주니까 화음이 맞아. 혼자보다 훨씬 따뜻해.”","“With you, the harmony fits. Much warmer than alone.”","“一緒にしてくれるとハーモニーが合う。一人よりずっと温かい。”")],
+ res:[T("“오늘은 여기까지. 이 여운, 오래 남을 것 같아.”","“That's it for today. This afterglow will linger.”","“今日はここまで。この余韻、長く残りそう。”"),T("“좋았어. 다음 곡 후렴은 오늘로 지을게.”","“That was good. I'll name the next chorus after today.”","“よかった。次の曲のサビは今日の名前で作る。”")],
+ costume:T("“그 옷 입고 왔네. 오늘 멜로디랑 색이 맞아서 눈이 가.”","“You wore that. Its color matches today's melody; my eyes keep going there.”","“その服で来たね。今日のメロディと色が合って目が行く。”")},
+kai:{open:{
+ favor:[T("카페 대타 부탁받았어. 일정표에 빈칸이 하나도 없어.","I was asked to cover a café shift. My schedule has no gaps.","カフェの代打頼まれた。予定表に空きが一つもない。"),T("같이 가줄래? 끝나고 밥은 내가 살게. 시간은 내가 맞출게.","Come with me? I'll buy food after and handle the timing.","一緒に来て？終わったらご飯おごる。時間は僕が合わせる。")],
+ worry:[T("요즘 다들 앞서가는데 나만 멈춘 기분이야. 계획표가 비어 보여.","Everyone's ahead; I feel stalled. My planner looks empty.","みんな進んでるのに僕だけ止まった気分。計画表が空いて見える。"),T("너한테만 하는 얘기야. 새벽 메일에도 안 쓴 말이야.","Only telling you. I didn't even put this in my dawn mail.","君にだけ話す。明け方のメールにも書いてない言葉だ。")],
+ rival:[T("옆 팀이 먼저 무대에 선대. 순서표 보고 분했어.","The other team performs first. The lineup annoyed me.","隣のチームが先に立つって。順番表見て悔しかった。"),T("우리 괜찮을까? 준비는 했는데 네 확인이 필요해.","Will we be okay? We're prepared, but I need your check.","僕たち大丈夫かな？準備はしたけど君の確認が要る。")],
+ chance:[T("여기서 마주치네. 책 찾는 중인데 위치 기록이 틀렸어.","Meeting you here. I'm hunting a book; my location note was wrong.","ここで会うなんて。本を探してるけど場所の記録が違った。"),T("잠깐 시간 있어? 10분만 빌려줘. 일정은 안 밀릴게.","Got a minute? Lend me ten. I won't push your schedule.","少し時間ある？10分だけ貸して。予定は押さない。")],
+ money:[T("카드값 보고 놀랐어. 가계부랑 숫자가 안 맞아.","My card bill shocked me. It doesn't match my ledger.","カード代に驚いた。家計簿と数字が合わない。"),T("돈 관리 어떻게 해? 넌 야무지게 모을 것 같아.","How do you manage money? You seem like a disciplined saver.","お金の管理どうしてる？君はきっちり貯めそうだ。")],
+ study:[T("시험 코앞인데 머리에 안 들어와. 계획대로 했는데도 그래.","Exam's close, nothing sticks, even though I followed the plan.","試験が近いのに頭に入らない。計画通りやったのに。"),T("같이 공부해줄래? 시간표 짜서 효율적으로 하자.","Study with me? Let's make a timetable and be efficient.","一緒に勉強して？時間割作って効率よくやろう。")],
+ sport:[T("몸이 무거워. 일정에 운동 칸을 비워둔 탓이야.","My body feels heavy. I left exercise out of the schedule.","体が重い。予定に運動の欄を空けたせいだ。"),T("같이 운동 시작하자. 러닝부터, 주 3회로 잡을까.","Let's start exercising together. Running first, three times a week?","一緒に運動始めよう。ランニングから、週3回にしようか。")],
+ festival:[T("축제 부스 일손이 부족해. 인력표가 벌써 빨개졌어.","Our festival booth is short-handed. The staffing sheet's already red.","祭りの屋台、人手不足だ。人員表がもう赤くなってる。"),T("도와줄래? 축제 날엔 내가 동선 짜서 놀아줄게.","Help me? On festival day, I'll plan the route and show you around.","手伝って？祭りの日は動線を組んで案内する。")],
+ hobby:[T("새 취미 시작했어. 계획은 세웠는데 손이 안 따라와.","I started a new hobby. Plan's set, but my hands won't follow.","新しい趣味始めた。計画は立てたけど手がついてこない。"),T("같이 해보자. 처음엔 다 서툴러. 일정에 넣으면 늘 거야.","Try it with me. Everyone starts clumsy. Schedule it, and you'll improve.","一緒にやろう。最初はみんな下手。予定に入れれば上達する。")],
+ gift:[T("친구 생일 선물 고민 중이야. 예산표는 만들었는데 답이 없어.","Stuck on a friend's gift. I made a budget sheet, still no answer.","友達の誕生日プレゼント悩んでる。予算表は作ったのに答えがない。"),T("네 안목 믿어. 예산은 적어. 그 안에서 골라줘.","I trust your taste. Budget's small. Pick within it.","君の目利きを信じる。予算は少ない。その中で選んで。")],
+ misunderstand:[T("어제 답장 없어서 서운했어. 새벽 메일을 두 번 확인했어.","No reply yesterday hurt. I checked my dawn mail twice.","昨日返事がなくて寂しかった。明け方のメールを二度確認した。"),T("자꾸 신경 쓰여. 일정에 없던 감정이라 더 그래.","It keeps bothering me. It wasn't in the schedule, so more so.","ずっと気になる。予定になかった感情だから余計に。")],
+ cheer:[T("내일 중요한 날인데 긴장돼서 잠이 안 와. 준비는 끝났는데.","Tomorrow matters, nerves keep me up, even though prep is done.","明日大事な日で緊張して眠れない。準備は終わったのに。"),T("응원해줄래? 네 한마디를 내일 일정 맨 앞에 넣을게.","Cheer me on? I'll put your words first in tomorrow's schedule.","応援して？君の一言を明日の予定の最初に入れる。")],
+},
+ ans:[T("“좋아, 같이 하자. 시간은 내가 정리해서 알려줄게.”","“Okay, let's do it together. I'll organize the time and tell you.”","“いいよ、一緒にやろう。時間は僕が整理して知らせる。”"),T("“돈 쓰는 안도 넣어두자. 예산 안에서면 계획이 흔들리지 않아.”","“Let's include spending too. Within budget, the plan holds.”","“お金を使う案も入れよう。予算内なら計画は揺れない。”"),T("“그 재치, 새벽 메일 제목으로 써도 되겠다. 정확해.”","“That wit could headline my dawn mail. Precise.”","“その機転、明け方のメールの題名に使える。正確だ。”")],
+ resp:[T("“배려해줘서 고마워. 계획에 여유가 생겼어.”","“Thanks for the care. My plan has breathing room now.”","“気遣ってくれてありがとう。計画に余裕ができた。”"),T("“같이 해주니까 일정이 아니라 하루가 됐어. 고마워.”","“With you, it became a day, not just a schedule. Thanks.”","“一緒にしてくれると予定じゃなく一日になった。ありがとう。”")],
+ res:[T("“오늘 일정은 여기까지. 내일 새벽 메일로 정리해 보낼게.”","“That's today's schedule. I'll summarize it in tomorrow's dawn mail.”","“今日の予定はここまで。明日の明け方メールで整理して送る。”"),T("“좋았어. 다음 계획 맨 앞줄에 네 이름 넣어둘게.”","“Great. I'll put your name at the top of the next plan.”","“よかった。次の計画の一番上に君の名前を入れておく。”")],
+ costume:T("“그 옷 입고 왔네. 오늘 일정표보다 먼저 눈에 들어왔어.”","“You wore that. It caught my eye before today's schedule did.”","“その服で来たね。今日の予定表より先に目に入った。”")},
+};
+function voiceOf(c){return (c&&CHAR_VOICE[c.k])||null;}
+/* === 돈 버는 장면·데이트 비용·위기 반응 (2026-12-23) ===
+   돈 없는 데이트 반응 유형: 이해해주는 애 / 쿨한 애 / 싫어하는 애(살짝 식음, 만회 가능).
+   위기 반응 유형: 침착 / 당황 / 먼저 나섬 / 뒤에 숨음 / 농담·건조. 전부 캐릭터 설정 기준. */
+const CHEAP_DATE_TYPE={soeun:'understand',jiyu:'understand',hayoon:'understand',sion:'understand',gangsan:'understand',hadi:'understand',
+ chloe:'cool',luna:'cool',rachel:'cool',derek:'cool',orion:'cool',adam:'cool',teo:'cool',maru:'cool',
+ mia:'dislike',jiho:'dislike',luca:'dislike',kai:'dislike',sera:'dislike',nana:'dislike'};
+const CRISIS_TYPE={rachel:'calm',adam:'calm',teo:'calm',hayoon:'calm',kai:'calm',
+ jiyu:'panic',sion:'panic',luna:'panic',soeun:'panic',
+ chloe:'charge',derek:'charge',maru:'charge',sera:'charge',luca:'charge',
+ mia:'hide',jiho:'hide',nana:'hide',orion:'joke',gangsan:'joke',hadi:'joke'};
+const DATE_COST=30;
+const CHAR_MONEY={
+soeun:{workOpen:[T("서점 사장님이 원고 교정 알바를 구하신대. 같이 해볼래?","The bookstore owner needs help proofreading a manuscript. Want to do it with me?","本屋の店主さんが原稿の校正バイトを探してるって。一緒にやってみない？"),T("너랑 나란히 앉아 읽으면 덜 지칠 것 같아. 끝나면 수당도 있대.","Reading side by side with you would feel less tiring. And there's pay when we finish.","あなたと並んで読めば、疲れも半分になりそう。終わればお礼も出るって。")],earn:T("“수고했어. 이 돈, 오늘 우리가 읽은 문장만큼 따뜻하네.”","“Good work. This money feels as warm as the sentences we read today.”","“お疲れさま。このお金、今日読んだ文章みたいに温かいね。”"),cheap:T("“산책이면 어때. 네 손 잡고 걷는 게 제일 좋은 장면인걸.”","“A walk is fine. Holding your hand is my favorite scene anyway.”","“散歩でいいよ。あなたの手を握って歩くのが一番好きな場面だもん。”"),crisis:T("“어, 어떡해... 아니, 괜찮아. 숨 고르고 같이 보자.”","“Oh, what do we— no, it's okay. Let's breathe and look together.”","“え、どうしよう…いや、大丈夫。深呼吸して、一緒に見よう。”")},
+chloe:{workOpen:[T("공연 스태프 자리 비었대! 무대 뒤에서 같이 뛰자, 어때?","A spot opened on the show crew! Want to run backstage with me?","公演スタッフに空きが出たって！舞台裏で一緒に走ろう、どう？"),T("조명 나르면 끝나고 수당 바로 준대. 끝나면 분식 먹자!","We haul lights, get paid right after. Then let's grab snacks!","照明を運べば終わってすぐお礼が出るって。終わったら軽食行こう！")],earn:T("“봤지? 우리 호흡, 이 수당이 증명하네. 자, 떡볶이 가자!”","“See? This pay proves our teamwork. Come on, tteokbokki time!”","“ほらね？このお礼が私たちの息の合い方を証明してる。トッポッキ行こう！”"),cheap:T("“학식? 좋아! 대신 후식 아이스크림은 네가 골라줘.”","“Cafeteria food? Love it! But you pick the ice cream for dessert.”","“学食？いいじゃん！その代わり、デザートのアイスは選んでね。”"),crisis:T("“다들 뒤로! 내가 먼저 확인할게, 넌 사람들 챙겨줘!”","“Everyone back! I'll check first—you look after the others!”","“みんな下がって！私が先に確認するから、みんなを頼んだよ！”")},
+luna:{workOpen:[T("지구인, 천문대 안내 알바가 떴어. 밤하늘 설명은 내가 맡을게.","Earthling, the observatory needs guides. I'll explain the night sky.","地球人、天文台の案内バイトが出たよ。夜空の説明は私に任せて。"),T("별자리 이름만 외우면 돼. 끝나면 지구 화폐도 준대, 신기하지?","Just memorize the constellation names. They even pay Earth money—fascinating, right?","星座の名前を覚えるだけでいいよ。終われば地球のお金もくれるって、不思議でしょ？")],earn:T("“지구 화폐를 받았어. 이 작은 종이가 별보다 무겁다니.”","“I received Earth money. To think this little paper outweighs a star.”","“地球のお金をもらったよ。この小さな紙が星より重いなんて。”"),cheap:T("“돈이 없어도 돼. 산책하며 별 세는 건 공짜잖아, 지구인.”","“No money is fine. Counting stars on a walk is free, Earthling.”","“お金がなくてもいいよ。散歩しながら星を数えるのは無料でしょ、地球人。”"),crisis:T("“지구인, 이럴 땐 어떻게 해? 내 행성엔 이런 경보가 없었어!”","“Earthling, what do we do now? My planet never had alarms like this!”","“地球人、こういう時どうするの？私の星にはこんな警報なかったよ！”")},
+rachel:{workOpen:[T("코딩 외주 건이 있어. 네 속도로는 3시간, 같이 하면 1.7시간이야.","There's a coding gig. Alone you'd take 3 hours; together, 1.7.","コーディングの外注があるよ。君一人で3時間、二人なら1.7時間だね。"),T("버그 수정만 맡아줘. 완료 시 수당 지급 확률 98%야.","Just handle the bug fixes. Payment probability on completion: 98%.","バグ修正だけ頼むよ。完了時の支払い確率は98%だね。")],earn:T("“입금 확인. 예상보다 12분 빨랐어. 효율이 좋았네.”","“Payment confirmed. Twelve minutes faster than projected. Efficient.”","“入金確認。想定より12分早かったね。効率が良かったよ。”"),cheap:T("“학식이 합리적이야. 영양 대비 비용이 산책보다 낫거든.”","“The cafeteria is rational. Better nutrition per cost than a walk.”","“学食が合理的だね。栄養対コストが散歩より優れてるから。”"),crisis:T("“침착해. 위험 확률은 낮아. 출구는 왼쪽, 내 뒤로 와.”","“Stay calm. The risk probability is low. Exit's left—get behind me.”","“落ち着いて。危険の確率は低いよ。出口は左、私の後ろに来て。”")},
+mia:{workOpen:[T("카페에 대타 자리가 났어요. 라테아트는 제가 가르쳐드릴게요.","A shift opened at the café. I'll teach you latte art myself.","カフェに代わりのシフトが出たんです。ラテアートは私が教えますね。"),T("끝나면 수당도 나와요. 저랑 같이 일하면, 든든하시죠?","There's pay when we finish, too. Working with me feels reassuring, right?","終わればお礼も出ますよ。私と一緒に働くと、心強いでしょう？")],earn:T("“수고 많으셨어요. 역시 돈 버는 모습이 제일 멋지세요.”","“You worked so hard. Honestly, you look best when you're earning.”","“お疲れさまでした。やっぱりお金を稼ぐ姿が一番素敵です。”"),cheap:T("“학식이요...? 오늘은 괜찮지만, 다음엔 제대로 된 곳 가요.”","“The cafeteria...? It's fine today, but next time, somewhere proper, okay?”","“学食ですか…？今日はいいですけど、次はちゃんとしたお店に行きましょう。”"),crisis:T("“무서워요... 저, 뒤에 있어도 될까요? 꼭 지켜주세요.”","“I'm scared... May I stay behind you? Please protect me.”","“怖いです…後ろにいてもいいですか？必ず守ってくださいね。”")},
+hayoon:{workOpen:[T("도서관 고서 정리 아르바이트가 비었다고 하네요. 함께 가실래요?","I hear the library needs help sorting old books. Shall we go together?","図書館で古書整理のバイトが空いたそうです。一緒に行きませんか？"),T("박물관 안내 대타도 구한대요. 끝나면 수당도 챙겨주신대요.","The museum needs a substitute guide, too. They will pay us when we finish.","博物館の案内代行も募集中だそうです。終われば手当も出るそうです。")],earn:T("“오늘 기록도, 수당도 제법 두툼하게 남았네요.”","“Today left a rather thick entry, and a good payment too.”","“今日の記録も手当も、なかなか分厚く残りましたね。”"),cheap:T("“산책도 좋아요. 오늘은 천천히 걷는 날로 적어둘게요.”","“A walk is lovely. I shall record today as a day for walking slowly.”","“散歩もいいですね。今日はゆっくり歩く日と書き留めておきます。”"),crisis:T("“괜찮아요. 순서대로 적어보면 길이 보일 거예요.”","“It is all right. If we write it in order, a path will appear.”","“大丈夫です。順番に書き出せば、道が見えてくるはずです。”")},
+sera:{workOpen:[T("마케팅 외주 급구 떴어. 네 감각이면 바로 투입 가능해.","An urgent marketing gig just dropped. With your instincts, you can start now.","マーケティングの外注が急募だって。あなたの感覚なら即戦力よ。"),T("과외 자리도 있어. 끝나면 수당, 생각보다 쏠쏠할걸?","There is a tutoring slot too. The pay might be better than you expect.","家庭教師の枠もあるよ。終われば手当、思ったよりいいはず。")],earn:T("“봤지? 이게 성장 곡선이야. 지갑도 같이 올랐네.”","“See? That is a growth curve. Your wallet rose with it.”","“見た？これが成長曲線よ。財布も一緒に上がったわね。”"),cheap:T("“오늘은 산책? 좋아, 대신 다음 데이트는 제대로 투자해.”","“A walk today? Fine, but invest properly in our next date.”","“今日は散歩？いいけど、次はちゃんと投資してね。”"),crisis:T("“비켜봐. 내가 먼저 가서 상황부터 뒤집어볼게.”","“Move. I will go first and flip this situation around.”","“どいて。私が先に行って、状況をひっくり返してくる。”")},
+nana:{workOpen:[T("촬영 스태프 한 명 펑크 났대! 같이 가면 카메라 옆자리 줄게.","A shoot staffer just bailed! Come with me and I will save you the spot by the camera.","撮影スタッフが一人来られないんだって！一緒ならカメラの隣を空けるよ。"),T("모델 대타도 구한대. 끝나면 수당 받고 맛있는 거 사자.","They need a substitute model too. We will get paid and buy something tasty after.","モデルの代役も募集中だって。終わったら手当で美味しいもの買おう。")],earn:T("“컷! 오늘 촬영도 수당도 완벽하게 찍혔어.”","“Cut! Today's shoot and paycheck both came out perfect.”","“カット！今日の撮影も手当も完璧に撮れたよ。”"),cheap:T("“산책도 찍으면 예쁘긴 한데… 다음엔 제대로 된 데이트, 약속.”","“A walk can look pretty on camera, but next time, a real date. Promise.”","“散歩も撮れば綺麗だけど…次はちゃんとしたデート、約束だよ。”"),crisis:T("“어… 나 일단 네 뒤에 있을게. 혼자 두지 마.”","“Um... I will stay behind you for now. Do not leave me alone.”","“あの…とりあえずあなたの後ろにいるね。一人にしないで。”")},
+hadi:{workOpen:[T("축제 장비, 고장. 같이 고치자.","Festival equipment. Broken. Fix it with me.","祭りの機材、故障。一緒に直そう。"),T("끝나면 수당 준대. 부품값은 아낄 수 있어.","They pay after. We can save on parts.","終われば手当が出る。部品代は節約できる。")],earn:T("“수리 완료. 수당도 입금. 문제 없음.”","“Repair complete. Payment received. No problem.”","“修理完了。手当も入金。問題なし。”"),cheap:T("“산책, 좋다. 연료 소모 적다.”","“Walk. Good. Low fuel consumption.”","“散歩、いい。燃料消費が少ない。”"),crisis:T("“고장 부위 확인. 바로 분리한다.”","“Fault located. Detaching it now.”","“故障箇所を確認。すぐ分離する。”")},
+jiyu:{workOpen:[T("새벽 편의점 대타가 비었대. 같이 있으면 덜 졸릴 것 같아.","The dawn convenience store shift is open. I would feel less sleepy with you there.","深夜のコンビニ代行が空いたんだって。一緒なら眠くなりにくいかも。"),T("밤새 상담 들어주는 대신, 끝나면 수당도 챙겨준대.","We listen to people all night, and they pay us when the shift ends.","夜通し相談を聞く代わりに、終われば手当も出るんだって。")],earn:T("“새벽 공기 맡으며 번 돈이라 그런가, 마음이 가벼워.”","“Maybe because I earned it in the dawn air, my heart feels lighter.”","“夜明けの空気の中で稼いだからかな、心が軽いよ。”"),cheap:T("“학식도 괜찮아. 네 표정 보니 오늘은 그게 맞아.”","“The cafeteria is fine. From your face, that is what today needs.”","“学食でも大丈夫。あなたの顔を見ると、今日はそれが合ってる。”"),crisis:T("“어, 어쩌지… 나 잠깐만, 생각이 안 정리돼.”","“Oh, what do we do... Wait, my thoughts will not settle.”","“え、どうしよう…ちょっと待って、考えがまとまらない。”")},
+jiho:{workOpen:[T("편의점 사장님이 급히 대타를 찾으시는데요, 같이 서 주실래요?","The convenience store owner urgently needs a stand-in. Would you work the shift with me?","コンビニの店長さんが急に代わりを探していて、一緒に立ってもらえますか？"),T("두 시간만 봐주면 수당도 챙겨주신대요. 제가 옆에서 다 알려드릴게요.","It's only two hours, and they'll pay us. I'll stay beside you and walk you through everything.","2時間だけで手当も出るそうです。隣で全部教えますね。")],earn:T("“수고하셨어요. 오늘 번 돈, 계획대로 잘 쓰셔야 해요.”","“Good work. Please spend what you earned today wisely, as planned.”","“お疲れさまでした。今日稼いだお金、計画どおり大切に使ってくださいね。”"),cheap:T("“학식도 괜찮아요… 그래도 다음엔 제가 예약한 곳으로 가요.”","“The cafeteria is fine… but next time, let's go somewhere I reserved.”","“学食でも大丈夫です…でも次は、僕が予約したお店に行きましょう。”"),crisis:T("“저, 저 뒤에 좀 서도 될까요? 손이 떨려서요…”","“Um, may I stand behind you for a bit? My hands are shaking…”","“あの、後ろに立ってもいいですか？手が震えてしまって…”")},
+derek:{workOpen:[T("체육관 행사 스태프가 모자라대! 우리 둘이 가면 땀 좀 흘리고 끝이지!","The gym event is short on staff! You and me, a little sweat, and we're done!","体育館のイベントスタッフが足りないって！俺たち二人なら汗かいてすぐ終わるぜ！"),T("끝나면 수당으로 고기 사 먹자. 드럼 치듯 신나게 해치우는 거야!","When it's over, we'll buy meat with the pay. Let's smash it out like a drum solo!","終わったら手当で肉を食おう。ドラムみたいにノリノリで片付けようぜ！")],earn:T("“봤지? 땀 흘린 만큼 지갑도 두둑해졌어!”","“See? The more we sweat, the fatter the wallet gets!”","“見たか？汗をかいた分、財布も厚くなったぜ！”"),cheap:T("“산책이면 어때! 걷는 게 최고의 운동이지, 가자!”","“A walk? Perfect! Walking's the best workout there is. Let's go!”","“散歩で何が悪い！歩くのが最高の運動だ、行こうぜ！”"),crisis:T("“내가 먼저 나갈게! 뒤에서 딱 지켜봐!”","“I'll go first! Just watch my back!”","“俺が先に行く！後ろでしっかり見ててくれ！”")},
+orion:{workOpen:[T("모델 촬영 보조가 필요하다는데, 지구인 얼굴값이 그렇게 비싸?","They need help at a model shoot. Are Earthling faces really that expensive?","モデル撮影の補助が要るらしいけど、地球人の顔ってそんなに高いの？"),T("별자리도 공짜로 빛나는데, 너희는 수당까지 챙기네. 같이 가줄게.","Constellations shine for free, yet you lot collect a fee. Fine, I'll come along.","星座はタダで光るのに、君たちは手当まで取るんだね。付き合ってあげるよ。")],earn:T("“흥, 종이 쪼가리 몇 장에 그렇게 웃는 거야?”","“Hmph. A few scraps of paper make you grin like that?”","“ふん、紙切れ数枚でそんなに笑うの？”"),cheap:T("“돈이 없다고? 애초에 그딴 개념이 우스운 거야.”","“No money? That whole concept was laughable to begin with.”","“お金がない？そもそもその概念自体が笑えるんだよ。”"),crisis:T("“위기? 오리온자리가 깜빡이는 수준이네, 별것도 아니야.”","“A crisis? That's just Orion flickering. Nothing to fuss over.”","“危機？オリオン座が瞬く程度だね、大したことないよ。”")},
+adam:{workOpen:[T("과외 보조 목표를 추가했습니다. 오늘 일정에 넣어도 됩니까?","I have added a tutoring-assistant objective. May I insert it into today's schedule?","家庭教師の補助という目標を追加しました。今日の予定に入れてもいいですか？"),T("두 시간 진행 시 수당이 지급됩니다. 계획표대로 움직이면 됩니다.","Two hours of work will result in payment. We simply follow the plan.","2時間行えば手当が支給されます。計画表どおりに動けば大丈夫です。")],earn:T("“수당 수령 완료. 다음 목표를 설정하겠습니다.”","“Payment received. I will set the next objective.”","“手当の受領完了。次の目標を設定します。”"),cheap:T("“계획을 수정하겠습니다. 산책 일정으로 대체 가능합니다.”","“I will revise the plan. A walk can replace the original schedule.”","“計画を修正します。散歩の予定で代替可能です。”"),crisis:T("“침착하십시오. 상황 분석 후 최적 경로를 안내하겠습니다.”","“Please remain calm. After analyzing the situation, I will guide you along the optimal route.”","“落ち着いてください。状況を分析し、最適な経路を案内します。”")},
+gangsan:{workOpen:[T("실험 보조 해볼래? 도서관에서 우주 먼지 같은 책 정리하는 거야.","Want to try lab assisting? It's sorting books at the library, like cosmic dust.","実験補助、やってみる？図書館で宇宙の塵みたいな本を整理する仕事だよ。"),T("끝나면 수당도 나온대. 작은 위성 하나 띄우는 기분이겠지?","They pay you when it's done. Feels like launching a small satellite, doesn't it?","終われば手当も出るって。小さな衛星を打ち上げる気分だね？")],earn:T("“돈이 생겼네? 질량이 늘어난 기분은 어때?”","“Money appeared, huh? How does it feel to gain a little mass?”","“お金が増えたね？質量が増えた気分はどう？”"),cheap:T("“학식이면 어때? 같은 궤도에서 먹는 게 중요하지.”","“Cafeteria food, so what? Eating in the same orbit is what matters.”","“学食で何が悪いの？同じ軌道で食べることが大事だよ。”"),crisis:T("“왜 터졌지? 원인부터 건조하게 파고들어 보자.”","“Why did it blow up? Let's dig into the cause, dryly and precisely.”","“なぜ爆発したんだ？原因から淡々と掘り下げてみよう。”")},
+luca:{workOpen:[T("주말 브런치 카페에서 대타 구한대. 나랑 같이 반죽부터 맡아볼래?","The weekend brunch café needs a fill-in. Want to start with the dough, together?","週末のブランチカフェで代わりを探してるって。一緒に生地から任されてみる？"),T("끝나면 수당으로 갓 구운 빵이랑 돈도 챙겨준대. 맛보기로 딱이지?","They'll pay us and throw in fresh-baked bread. Perfect little taste, right?","終われば手当と焼きたてのパンもくれるって。味見にはちょうどいいよね？")],earn:T("“수당 들어왔네. 오늘 재료값은 걱정 없이 장 볼 수 있겠다.”","“Pay's in. Now I can shop for ingredients without worrying about the bill.”","“手当が入ったね。今日は材料費を気にせず買い物できそう。”"),cheap:T("“산책이랑 학식… 솔직히 좀 아쉽네. 다음엔 제대로 된 한 끼 먹자.”","“A walk and cafeteria food… honestly, a bit underwhelming. Next time, a proper meal.”","“散歩と学食…正直ちょっと物足りないな。次はちゃんとした一食にしよう。”"),crisis:T("“다들 뒤로 물러나. 내가 앞치마 두르고 먼저 막아볼게.”","“Everyone, step back. I'll put my apron on and hold the line first.”","“みんな下がって。僕がエプロンをつけて先に食い止めるよ。”")},
+teo:{workOpen:[T("코딩 외주가 들어왔어. 데이터 정리만 맡으면 돼, 효율은 내가 계산했어.","A coding gig came in. Just data cleanup — I already calculated the efficiency.","コーディングの外注が入った。データ整理だけでいい、効率は計算済みだ。"),T("두 시간이면 끝나고 수당도 바로 입금된대. 같이 하면 오차도 줄겠지.","Two hours, paid immediately. Working together should reduce the margin of error.","二時間で終わって手当もすぐ振り込まれる。一緒なら誤差も減るだろう。")],earn:T("“입금 확인. 예상 금액과 일치해. 오늘은 꽤 효율적인 하루네.”","“Payment confirmed. Matches the estimate exactly. A fairly efficient day.”","“入金確認。予想額と一致している。今日はかなり効率的な一日だね。”"),cheap:T("“산책에 학식이라. 비용 대비 만족도는 오히려 높을지도 몰라.”","“A walk and cafeteria food. The satisfaction per cost might actually be higher.”","“散歩に学食か。費用対満足度はむしろ高いかもしれない。”"),crisis:T("“당황할 필요 없어. 변수부터 하나씩 분리해서 보자.”","“No need to panic. Let's isolate the variables one by one.”","“慌てる必要はない。変数を一つずつ切り分けて見よう。”")},
+maru:{workOpen:[T("체육관 트레이닝 보조 자리 났어! 지구인들 자세 잡아주는 거, 같이 할래?","A gym training assistant spot opened up! Want to help fix Earthlings' form with me?","体育館のトレーニング補助の席が空いた！地球人のフォームを直すの、一緒にやる？"),T("끝나면 수당 준대. 땀 흘린 만큼 단백질도 챙겨 먹을 수 있겠어!","They pay when we're done. Sweat hard, then we can load up on protein!","終われば手当が出るって。汗をかいた分、タンパク質もたっぷり摂れるね！")],earn:T("“수당 받았다! 이 돈이면 닭가슴살이랑 새 운동화도 노려보겠어.”","“Got paid! This could cover chicken breast and maybe new training shoes.”","“手当もらった！これなら鶏むね肉と新しいトレーニングシューズも狙える。”"),cheap:T("“산책도 운동이지! 학식 먹고 한 바퀴 더 돌면 강도 딱 좋아.”","“A walk counts as training! Cafeteria food plus one more lap — perfect intensity.”","“散歩も運動だよ！学食を食べてもう一周すれば強度もちょうどいい。”"),crisis:T("“내가 먼저 나갈게! 다들 내 뒤에서 호흡만 맞춰!”","“I'll go first! Everyone, stay behind me and match my breathing!”","“僕が先に行くよ！みんな後ろで呼吸だけ合わせて！”")},
+sion:{workOpen:[T("축제 버스킹 스태프 구한대. 악기 옮기고 관객 자리 정리하는 일이야.","They need staff for festival busking. Moving instruments and sorting audience spots.","お祭りのバスキングスタッフを探してるって。楽器を運んで観客席を整える仕事だよ。"),T("끝나면 수당도 준대. 후렴처럼 짧게 일하고 같이 노래 들을래?","There's pay at the end too. Work a short chorus, then listen to songs together?","終われば手当も出るって。サビみたいに短く働いて、一緒に歌を聴かない？")],earn:T("“수당 받았어… 오늘 멜로디가 조금 가볍게 들리네.”","“I got paid… today's melody sounds a little lighter somehow.”","“手当をもらった…今日のメロディが少し軽く聞こえるね。”"),cheap:T("“돈 없어도 괜찮아. 산책하면서 학식 먹는 것도 우리 후렴이 될 수 있어.”","“It's okay if we're broke. A walk and cafeteria food can be our chorus too.”","“お金がなくても大丈夫。散歩して学食を食べるのも、僕らのサビになれるよ。”"),crisis:T("“어, 어떡해… 갑자기 음이 다 어긋난 것 같아. 손이 떨려.”","“Uh, what do we do… everything suddenly sounds off-key. My hands are shaking.”","“え、どうしよう…急に全部の音がずれたみたい。手が震える。”")},
+kai:{workOpen:[T("독서모임 운영 단기 일 들어왔어. 일정표 짜서 같이 맡으면 수월할 거야.","A short-term book club gig came in. With a schedule, we can run it smoothly together.","読書会運営の短期の仕事が入った。予定表を組んで一緒にやればスムーズだよ。"),T("끝나면 수당 바로 정산된대. 새벽 메일 전에 끝내는 계획으로 가자.","Pay settles right after. Let's plan to finish before the dawn emails hit.","終われば手当はすぐ精算されるって。明け方のメール前に終える計画で行こう。")],earn:T("“정산 완료. 계획표에 있던 금액 그대로야, 다음 일정도 잡을 수 있겠어.”","“Settlement done. Exactly as planned — now I can lock in the next schedule too.”","“精算完了。計画表通りの金額だ、次の予定も組めそうだね。”"),cheap:T("“산책에 학식… 계획이랑은 다르네. 다음 데이트는 일정 잡고 제대로 하자.”","“A walk and cafeteria food… not quite the plan. Next date, let's schedule it properly.”","“散歩に学食…計画とは違うね。次のデートは予定を組んでちゃんとしよう。”"),crisis:T("“침착하자. 일정표 다시 짜듯 우선순위부터 정리하면 돼.”","“Stay calm. Like rebuilding a schedule, we just sort the priorities first.”","“落ち着こう。予定表を組み直すみたいに、優先順位から整理すればいい。”")},
+};
+
+/* === 호감도 하락·질투 (2026-12-23) ===
+   하락은 작게, 만회 가능하게. 질투심 많은 애: 나나(외로움)·세라(경쟁심)·루카(집착)·시온(예민)·오리온(소유욕).
+   다른 인연과 이야기한 뒤 만나면 삐져서 -4, 연속으로 집중하면 +3. */
+const JEALOUS={nana:1,sera:1,luca:1,sion:1,orion:1};
+const JEALOUS_LINE={
+ nana:T('“어제 누구랑 있었어? …아니, 그냥. 내 카메라엔 네가 없었거든.”','“Who were you with yesterday? …Never mind. You just weren’t in my frame.”','「昨日誰といたの？…ううん、いい。私のカメラに君がいなかったから。」'),
+ sera:T('“다른 애랑 재밌었나 봐? 내 성장 곡선이 흔들리잖아.”','“Had fun with someone else? You’re shaking my growth curve.”','「他の子と楽しかった？私の成長曲線が揺れるじゃん。」'),
+ luca:T('“다른 사람 밥 먹었어? 내 브런치보다 맛있었어? 솔직히 말해.”','“You ate someone else’s cooking? Better than my brunch? Be honest.”','「他の人のご飯食べた？私のブランチより美味しかった？正直に言って。」'),
+ sion:T('“어제, 다른 사람 노래 들었지. …내 후렴이 밀린 기분이야.”','“You listened to someone else’s song yesterday. …My chorus feels pushed aside.”','「昨日、他の人の歌聞いたでしょ。…私のサビが押しのけられた気分。」'),
+ orion:T('“다른 별이랑 얘기했더군. 내 궤도에서 벗어나면 곤란해, 지구인.”','“You talked with another star. Leaving my orbit is a problem, Earthling.”','「他の星と話してたね。私の軌道から外れると困るよ、地球人。」')};
+const FOCUS_LINE={
+ nana:T('“또 나한테 왔네. 오늘 컷은 전부 네 거야.”','“You came to me again. Today’s shots are all yours.”','「また私のところに来たね。今日のカットは全部君のもの。」'),
+ sera:T('“계속 나랑 붙어 있네. 좋아, 같이 크자.”','“You keep sticking with me. Good, let’s grow together.”','「ずっと私と一緒にいるね。いいよ、一緒に成長しよう。」'),
+ luca:T('“또 왔네! 오늘 브런치는 특별히 네 취향으로 간다.”','“Back again! Today’s brunch is made to your taste.”','「また来たね！今日のブランチは特別に君の好みでいくよ。」'),
+ sion:T('“또 와줬네. 오늘 후렴은 너한테만 들려줄게.”','“You came again. Today’s chorus is only for you.”','「また来てくれたね。今日のサビは君だけに聞かせる。」'),
+ orion:T('“내 궤도에 머무는군. 현명한 선택이야, 지구인.”','“Staying in my orbit. A wise choice, Earthling.”','「私の軌道に留まるね。賢い選択だよ、地球人。」')};
+function moneyOf(c){return (c&&CHAR_MONEY[c.k])||null;}
 const SCENE_REACT={
 favor:{ans:[T('“역시 너밖에 없어. 고마워!”','“I knew I could count on you. Thanks!”','「やっぱり君しかいない。ありがとう！」'),T('“진짜? 그럼 같이 가자!”','“Really? Then let’s go together!”','「本当？じゃあ一緒に行こう！」'),T('“오, 든든한데? 조건까지 챙기다니.”','“Oh, reliable. Even checking the terms.”','「お、頼もしい。条件まで確認するなんて。」')],resp:[T('“괜찮아, 네 덕에 살았어.”','“I’m fine, you saved me.”','「大丈夫、君のおかげで助かった。」'),T('“끝까지 있어줘서 고마워.”','“Thanks for staying till the end.”','「最後までいてくれてありがとう。」')]},
 worry:{ans:[T('“…응, 천천히 말할게. 들어줘.”','“…Okay, I’ll go slow. Listen.”','「…うん、ゆっくり話す。聞いて。」'),T('“같이 있어주면 좀 나아질 것 같아.”','“Having you here might help.”','「一緒にいてくれたら少し楽かも。」'),T('“그 말, 위로가 되네.”','“That actually comforts me.”','「その言葉、慰めになるね。」')],resp:[T('“고마워. 마음이 좀 가벼워졌어.”','“Thanks. I feel lighter.”','「ありがとう。少し軽くなった。」'),T('“네 얘기도 들려줘서 고마워.”','“Thanks for sharing yours too.”','「君の話も聞かせてくれてありがとう。」')]},
@@ -1714,6 +2189,22 @@ const SCENE_FRAMES=[
  res:[T('{name}: “네 응원 덕에 용기가 나. 고마워.”','{name}: “Your cheer gives me courage. Thanks.”','{name}「君の応援で勇気が出る。ありがとう。」'),
       T('{name}: “내일 좋은 소식으로 전화할게.”','{name}: “I’ll call tomorrow with good news.”','{name}「明日良い知らせで電話するね。」')]}
 ];
+
+/* 돈 버는 장면: 캐릭터·장소와 연결된 일거리. 1년차 두 번째 이야기에 보장 등장해
+   초반부터 선물(30만원) 살 만큼 벌 수 있다. 수당은 여유 있게, 고생이 아니라 사건으로. */
+SCENE_FRAMES.push({id:'work',place:'work',
+ intro:[T('오늘 일손이 모자라대. 같이 하면 수당도 챙겨준대. 어때?','They are short-handed today. Help out and there is pay. How about it?','今日人手が足りないって。一緒にやれば手当も出るって。どう？'),
+        T('끝나면 내가 밥 살게. 진짜로.','I will buy dinner after. For real.','終わったらご飯おごる。本当に。')],
+ ans:[{t:T('“같이 하자. 나도 일손 보탤게.”','“Let’s do it together. I will help.”','「一緒にやろう。私も手伝う。」'),fx:{f:1},gold:50,bond:3},
+      {t:T('“내가 맡을게. 대신 끝나고 밥 사줘.”','“I will take it on. Dinner after, though.”','「私が引き受ける。代わりに終わったらご飯おごって。」'),fx:{c:1},gold:70,bond:2},
+      {t:T('“단가부터 협상하자. 우리 몸값은 우리가 정해.”','“Negotiate the rate first. We set our own worth.”','「単価から交渉しよう。私たちの値段は私たちが決める。」'),cond:['s',5],fx:{s:2},gold:100,bond:5}],
+ ev:[T('일하는 중에 갑자기 손님이 몰려든다. {name}이(가) 당황한 얼굴로 나를 본다.','Customers suddenly flood in mid-shift. {name} looks at me, panicking.','仕事中に急にお客さんが押し寄せる。{name}が困った顔でこっちを見る。'),
+     T('갑자기 일이 두 배로 몰렸다. {name}이(가) 어쩔 줄 몰라 한다.','Work suddenly doubles. {name} does not know what to do.','急に仕事が二倍に増えた。{name}が困っている。'),
+     T('마감 직전, 마지막 손님이 어려운 부탁을 한다. {name}의 표정이 굳는다.','Right before closing, the last customer makes a hard request. {name} freezes.','閉店直前、最後のお客さんが難しいお願いをする。{name}の表情が固まる。')],
+ resp:[{t:T('차분히 응대해서 마무리한다','Handle it calmly and wrap up','落ち着いて対応して締める'),fx:{i:1},gold:30,bond:4},
+       {t:T('끝까지 같이 뛰어다닌다','Run around together till the end','最後まで一緒に走り回る'),fx:{f:1},gold:40,bond:3}],
+ res:[T('{name}: “오늘 수당, 생각보다 쏠쏠하네.”','{name}: “Today’s pay is better than expected.”','{name}「今日の手当、思ったより良いね。」'),
+      T('{name}: “같이 일하니까 시간 가는 줄 몰랐어.”','{name}: “Working together, time flew.”','{name}「一緒に働くと時間があっという間だった。」')]});
 const FORESHADOW=[
  T('학교 이름이 기억과 조금 다르다. 낯선 번호로 문자가 왔다. “잘 도착했어?”','The school name is slightly different from memory. A text from an unknown number: “Did you arrive well?”','学校の名前が記憶と少し違う。知らない番号からメッセージ。「無事に着いた？」'),
  T('미아가 이유 없이 눈물을 흘렸다. 익숙한 멜로디가 어디선가 들린다.','Mia teared up for no reason. A familiar melody drifts from somewhere.','ミアが理由もなく涙を流した。懐かしいメロディがどこかから聞こえる。'),
@@ -1749,6 +2240,7 @@ function pickSceneChar(){
  return scored[scored.length-1].c;}
 function pickFrame(c){
  G.frameSeen=G.frameSeen||{};
+ if((G.sceneN||0)===1&&(G.year===0||Math.random()<0.6))return SCENE_FRAMES.find(f=>f.id==='work');
  const fresh=SCENE_FRAMES.filter(f=>G.frameSeen[f.id]!==G.year);
  const src=fresh.length?fresh:SCENE_FRAMES;
  const place=src.filter(f=>f.place===c.place);
@@ -1761,7 +2253,8 @@ function fxHint(o,c){const p=[];
  return p.join(' · ');}
 function applySceneFx(o,c){const bars=[];
  if(o.fx)for(const k in o.fx){const v0=G.stats[k]||0;G.stats[k]=Math.max(0,v0+o.fx[k]);bars.push({label:STATN[k],before:v0,after:G.stats[k],max:10});}
- if(o.gold){const g0=G.gold||0;G.gold=Math.max(0,g0+o.gold);}
+ if(o.gold){const g0=G.gold||0;G.gold=Math.max(0,g0+o.gold);
+  bars.push({label:T('잔액(만원)','Balance (10k won)','残高(万ウォン)'),before:g0,after:G.gold,max:Math.max(100,G.gold),bond:o.gold>0});}
  if(o.bond){const b0=G.bonds[c.k]||0;bondUp(c,o.bond);bars.push({label:c.n+' '+T('호감도','affection','好感度'),before:b0,after:G.bonds[c.k]||0,max:100,bond:true});}
  renderGauges();renderRight();return bars;}
 function sceneSay(c,lines){const story=document.getElementById('encStory');story.textContent='';
@@ -1797,8 +2290,23 @@ function renderScene(c,frame){
  document.getElementById('encBadge').textContent=(G.year+1)+T('년차 · 이야기 ',' · Story ','年目 · 物語 ')+((G.sceneN||0)+1)+'/'+sceneMax()+' · '+c.n+(n===1?T(' 첫 만남',' first meeting',' 初対面'):T(' 재회 ',' reunion ',' 再会 ')+n+T('번째','','回目'));
  const box=document.getElementById('encChoices');box.innerHTML='';
  const costumeLine=(()=>{const m=String(G.roomWear||'').match(/costume_(?:basic|premium|santa)_(\w+)$/);
-  return (m&&m[1]===c.k)?c.n+': '+T('“그 옷… 나랑 어울리려고 입은 거야?”','“That outfit… did you wear it for me?”','「その服…私に合わせて着たの？」'):null;})();
- sceneSay(c,[c.n+': '+frame.intro[0],frame.intro[1]].concat(costumeLine?[costumeLine]:[]));
+  if(!(m&&m[1]===c.k))return null;
+  const vc=voiceOf(c);
+  return c.n+': '+(vc?vc.costume:T('“그 옷… 나랑 어울리려고 입은 거야?”','“That outfit… did you wear it for me?”','「その服…私に合わせて着たの？」'));})();
+ const vc0=voiceOf(c);const mo0=moneyOf(c);
+ const openLines=(frame.id==='work'&&mo0)?mo0.workOpen:((vc0&&vc0.open[frame.id])||frame.intro);
+ const jealousLine=(()=>{if(!JEALOUS[c.k]||(G.bonds[c.k]||0)<15)return null;
+  if(G.lastSceneChar&&G.lastSceneChar!==c.k&&Math.random()<0.6){
+   const jb0=G.bonds[c.k]||0;G.bonds[c.k]=Math.max(0,jb0-4);
+   if(typeof showStamp==='function')showStamp('reject',bondDeltaTxt(c,jb0,G.bonds[c.k]));
+   return c.n+': '+JEALOUS_LINE[c.k];}
+  if(G.lastSceneChar===c.k){
+   const fb0=G.bonds[c.k]||0;G.bonds[c.k]=fb0+3;
+   if(typeof showStamp==='function')showStamp('up',bondDeltaTxt(c,fb0,G.bonds[c.k]));
+   return c.n+': '+FOCUS_LINE[c.k];}
+  return null;})();
+ G.lastSceneChar=c.k;
+ sceneSay(c,(jealousLine?[jealousLine]:[]).concat([c.n+': '+openLines[0],openLines[1]]).concat(costumeLine?[costumeLine]:[]));
  const head=document.createElement('p');head.className='scene-q';
  head.textContent=T('어떻게 답할까?','How do you reply?','どう答える？');box.appendChild(head);
  /* 선택지는 두 개만: 스탯 조건 답은 조건을 채웠을 때 한 자리로 교체 */
@@ -1811,8 +2319,8 @@ function renderScene(c,frame){
   const a=frame.ans[ai];
   sceneBtn(box,evFill(a.t,c),'',()=>{
    const bars1=applySceneFx(a,c);
-   reactStep(c,react.ans[ai]||T('“고마워.”','“Thanks.”','「ありがとう。」'),()=>{
-    storyWithBars([evFill(frame.ev[ai],c)],bars1);
+   reactStep(c,(vc0&&vc0.ans[ai])||react.ans[ai]||T('“고마워.”','“Thanks.”','「ありがとう。」'),()=>{
+    storyWithBars([evFill(frame.ev[ai],c)].concat(mo0?[c.n+': '+mo0.crisis]:[]),bars1);
     box.innerHTML='';
     const head2=document.createElement('p');head2.className='scene-q';
     head2.textContent=T('어떻게 할까?','What will you do?','どうする？');box.appendChild(head2);
@@ -1820,8 +2328,8 @@ function renderScene(c,frame){
      sceneBtn(box,evFill(r.t,c),'',()=>{
       const bars2=applySceneFx(r,c);
       recordMeet(c);
-      reactStep(c,react.resp[ri]||T('“오늘 고마웠어.”','“Thanks for today.”','「今日ありがとう。」'),()=>{
-       storyWithBars([evFill(frame.res[ri],c)],bars2);
+      reactStep(c,(vc0&&vc0.resp[ri])||react.resp[ri]||T('“오늘 고마웠어.”','“Thanks for today.”','「今日ありがとう。」'),()=>{
+       storyWithBars([frame.id==='work'&&mo0?c.n+': '+mo0.earn:(vc0&&vc0.res[ri]?c.n+': '+vc0.res[ri]:evFill(frame.res[ri],c))],bars2);
        box.innerHTML='';
        G.sceneN=(G.sceneN||0)+1;G.lastChoice=frame.id;saveProgress(true);
        const last=G.sceneN>=sceneMax();
