@@ -900,8 +900,17 @@ const HOBBY={soeun:['✍️',__L('글쓰기')],chloe:['🥁',__L('합주·연극
   d.innerHTML=STUDENT[k]?'<img src="'+STUDENT[k]+'" alt="">':'<div class="ph"><i>'+HOBBY[k][0]+'</i></div>';hero.appendChild(d);});})();
 const SCENES=[['🌸','#3B3A78,#B85C6E'],['🎓','#1E2748,#5E4FA0'],['☀️','#2E3A6B,#C59B67'],['📚','#2D2A55,#8F7EC8'],['🌙','#1E2748,#6B5AA6'],['🍂','#4A2F3E,#C59B67'],['✨','#1E2748,#B85C6E'],['💼','#2E3A6B,#7A5C9E'],['🌠','#14183A,#5E4FA0'],['🎉','#3B3A78,#C9A25E']];
 function setScene(y){const sc=document.getElementById('scene'),e=document.getElementById('sceneEmoji');if(!sc||!e)return;const t=SCENES[y%SCENES.length];e.textContent=t[0];sc.style.background='linear-gradient(135deg,'+t[1]+')';}
+/* 이벤트 컷 얼굴 위치 (2026-12-23): 컷마다 얼굴 중심 높이가 달라
+   object-position을 컷별로 잡는다. 얼굴이 대화창에 가리지 않는 것이 최우선. */
+const EVENT_POS={adam_1:18,adam_2:14,chloe_1:13,chloe_2:2,derek_1:13,derek_2:13,
+ gangsan_1:34,gangsan_2:34,hadi_1:18,hadi_2:16,hayoon_1:23,hayoon_2:11,
+ jiho_1:13,jiho_2:13,jiyu_1:23,jiyu_2:18,kai_1:18,kai_2:21,luca_1:21,luca_2:19,
+ luna_1:23,luna_2:40,maru_1:13,maru_2:13,mia_1:4,mia_2:11,nana_1:18,nana_2:16,
+ orion_1:16,orion_2:21,rachel_1:30,rachel_2:23,sera_1:16,sera_2:18,
+ sion_1:18,sion_2:16,soeun_1:29,soeun_2:29,teo_1:21,teo_2:19};
 function showVN(c,useEvent){const v=document.getElementById('vn');if(!v)return;
- v.style.display='block';const evCut=useEvent&&(window.__EVENT_CUTS||{})[c.k+'_'+(((G.year||0)+(G.sceneN||0))%2+1)];const u=evCut||STUDENT[c.k];v.classList.toggle('vn-event',!!evCut);const im=document.getElementById('vnImg');let n=v.querySelector('.noimg');
+ v.style.display='block';const evCut=useEvent&&(window.__EVENT_CUTS||{})[c.k+'_'+(((G.year||0)+(G.sceneN||0))%2+1)];const u=evCut||STUDENT[c.k];v.classList.toggle('vn-event',!!evCut);
+ if(evCut)v.style.setProperty('--vn-event-pos',(EVENT_POS[c.k+'_'+(((G.year||0)+(G.sceneN||0))%2+1)]??15)+'%');const im=document.getElementById('vnImg');let n=v.querySelector('.noimg');
  v.classList.toggle('ph',!u);document.getElementById('vnTemp').style.display=(u&&STUDENT_TEMP.includes(c.k))?'block':'none';
  im.onerror=()=>{if(!evCut)delete STUDENT[c.k];showVN(c,false);};/* v6.3: 파일 누락 시 취미 카드로 폴백 */
  if(u){im.style.display='block';im.style.opacity='0';

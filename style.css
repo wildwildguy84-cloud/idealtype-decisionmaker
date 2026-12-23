@@ -861,9 +861,22 @@ button{touch-action:pan-y}
  box-shadow:0 12px 32px rgba(60,30,50,.35)}
 @media (max-height:680px){#s2 .secret-cut{height:min(52svh,560px)}}
 
-/* 기존 서비스컷 재활용: 대화 장면 이벤트 이미지 (명찰 없음, 위로 밀지 않음) */
-#s2 .vn.vn-event img{transform:translate(-50%,0)!important;object-position:center 18%!important}
+/* 기존 서비스컷 재활용: 대화 장면 이벤트 이미지 (2026-12-23 얼굴 가림 수정)
+   세로 긴 컷(410:800)을 학생 일러스트용 확대 규칙으로 표시하면 얼굴이
+   대화창 아래로 밀렸다. 프레임을 꽉 채우는 cover로 바꾸고 컷별 얼굴
+   위치(--vn-event-pos, game.js EVENT_POS)에 맞춰 얼굴을 대화창 위에 둔다. */
+#s2 .vn.vn-event img{left:0!important;width:100%!important;height:100%!important;
+ min-height:0!important;transform:none!important;object-fit:cover!important;
+ object-position:center var(--vn-event-pos,15%)!important}
 
 /* 아픔 이벤트 침대 컷 */
 #s2 .care-cut{height:min(38svh,380px);width:auto;max-width:92vw;aspect-ratio:410/800;margin:8px auto;border-radius:18px;background-size:cover;background-position:center;box-shadow:0 12px 32px rgba(60,30,50,.35)}
 @media (max-height:680px){#s2 .care-cut{height:min(32svh,380px)}}
+
+/* === 대화 장면 아래 빈 공간 축소 (2026-12-23) ===
+   검은망고 배지 제거와 함께 이미지 높이를 키워 이미지·대사·선택지가
+   화면을 채우게 한다. 선택지 2개가 짧은 화면(620px)에서도 다 보인다. */
+#s2 .vn{height:calc(100svh - 336px)!important;max-height:560px!important}
+@media (max-height:760px){
+ #s2 .vn{height:calc(100svh - 350px)!important;min-height:252px!important}
+}
