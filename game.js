@@ -462,7 +462,7 @@ function availableContact(c){return !SPECIAL.has(c.k)||SPECIAL_OK();}
 const VENUE_BACKUP={gym:{M:{key:'chloe',line:__L('운동을 끝내고 나오는데, 체육관 로비에서 클로이가 다음 공연 안무를 맞추고 있었다.')},F:{key:'derek',line:__L('체육관에서 데릭이 운동 기구를 정리하다가 먼저 인사를 건넸다.')}},festival:{M:{key:'chloe',line:__L('축제 무대 뒤에서 공연 소품을 정리하던 클로이와 마주쳤다.')}}};
 function venueBackup(place){const b=VENUE_BACKUP[place]?.[G.g];const c=b&&datePool().find(x=>x.k===b.key&&availableContact(x));return c?{c,line:b.line}:null;}
 function scheduleContact(place){const c=datePool().find(c=>c.place===place&&availableContact(c)&&(c.cond(G.stats)||place==='store'&&OT_KEYS.includes(c.k)));return c?{c}:venueBackup(place);}
-function writeHints(c){const story=document.getElementById('encStory');const hint=document.createElement('small');hint.style.display='block';hint.style.marginTop='8px';hint.textContent=__L('💡 장소 힌트: ')+(BASIC_OT[c.k]?secretTxt('이야기를 이어가다 보면 다시 만날 수 있어.','Keep the story going and you will meet again.','物語を続けていればまた会える。'):HINTS[c.k]?.hint||PLACEN[c.place]||secretTxt('다음 이야기에서 만날 수도 있어.','You may meet in the next story.','次の物語で会えるかもしれない。'));story.appendChild(hint);
+function writeHints(c){const story=document.getElementById('encStory');const hint=document.createElement('small');hint.style.display='block';hint.style.marginTop='4px';hint.textContent=__L('💡 장소 힌트: ')+(BASIC_OT[c.k]?secretTxt('이야기를 이어가다 보면 다시 만날 수 있어.','Keep the story going and you will meet again.','物語を続けていればまた会える。'):HINTS[c.k]?.hint||PLACEN[c.place]||secretTxt('다음 이야기에서 만날 수도 있어.','You may meet in the next story.','次の物語で会えるかもしれない。'));story.appendChild(hint);
  const clue=document.createElement('small');clue.style.display='block';clue.style.marginTop='6px';clue.textContent='“'+IDEAL_LINE[c.pref[0]]+'”'+(FIRST_IMPRESSION[c.k]!==c.pref[0]?__L(' “그리고 ')+IDEAL_LINE[FIRST_IMPRESSION[c.k]].replace(/^나는 /,'').replace(/좋아\.$/,__L('마음이 가.'))+'”':'');story.appendChild(clue);}
 /* 암전 연출: 천사 질문이 끝나면 화면이 검게 닫히고, 복선 목소리가 멀어진 뒤
    눈꺼풀이 깜빡이며 열리면서 학교의 지유/지호가 드러난다. 탭하면 건너뛴다. */
@@ -710,7 +710,7 @@ function addGiftOptions(c,box){
  for(const [key] of GIFTS){const b=document.createElement('button');b.className='btn';b.textContent=giftName(key)+' · '+giftCost(key)+__L('만원');choices.push(b);options.appendChild(b);
   b.onclick=()=>{if(G!==run||G.enc!==enc||!ready()||options.hidden)return;if(G.gold<giftCost(key)){result.textContent=__L('잔액이 부족해요. (')+giftCost(key)+__L('만원 필요)');return;}
    attempted=true;const value=giftValue(c,key);
-   if(value){const g0=G.gold,b0=G.bonds[c.k]||0;G.gold-=giftCost(key);bondUp(c,value);result.innerHTML='';const _p=document.createElement('p');_p.textContent=c.n+__josa(c.n,'이가')+__L(' ')+(value>=10?__L('정말 좋아해요!'):__L('기뻐하며 받았어요.'));result.appendChild(_p);const _bh=deltaBarsHTML([{label:c.n+' '+__L('호감도'),before:b0,after:G.bonds[c.k]||0,max:100,bond:true}]);if(_bh){const _d=document.createElement('div');_d.innerHTML=_bh;result.appendChild(_d.firstChild);animateBars(result);}}
+   if(value){const g0=G.gold,b0=G.bonds[c.k]||0;G.gold-=giftCost(key);bondUp(c,value);result.innerHTML='';const _p=document.createElement('p');_p.textContent=c.n+__josa(c.n,'이가')+__L(' ')+(value>=10?__L('정말 좋아해요!'):__L('기뻐하며 받았어요.'));result.appendChild(_p);showDeltaOverlay([{label:c.n+' '+__L('호감도'),before:b0,after:G.bonds[c.k]||0,max:100,bond:true}]);}
    else result.textContent=c.n+__josa(c.n,'이가')+__L(' 정중히 거절했어요. · 호감도 변화 없음 · 금액 차감 없음');
    options.hidden=true;for(const opt of choices)opt.disabled=true;update();
    TT.send({event_type:'answer',question_id:'gift'+G.enc,question_text:'gift:'+c.k,choice_text:key+':'+value});};}
@@ -744,7 +744,7 @@ function encounter(c,flavor,sceneKey){show('s2');eventBackdrop(sceneKey||LOCATIO
  nana:__L('촬영장에서 링라이트를 들고 영상을 찍던 사람. "네 쪽이 더 잘 나와"라며 카메라를 돌려줬다.'),
  hadi:__L('축제 무대 뒤에서 만났다. 부서진 스피커를 십 초 만에 고쳐 보여줬다.'),
  jiyu:__L('새벽 편의점에서 만났다. 아무 말 없이 내 카트에서 우유를 빼줬다.')}[c.k];
- document.getElementById('encStory').textContent=(flavor||reunionLine(c,n)||met)+(n>=3?' — 「'+c.n+__josa(c.n,'과와')+__L('의 인연이 운명으로 이어질 준비가 됐다」'):__L(' (세 번째 만남부터 데이트 신청 · 현재 ')+n+__L('번째)'));writeHints(c);
+ document.getElementById('encStory').textContent=(flavor||reunionLine(c,n)||met)+(n>=3?' — 「'+c.n+__josa(c.n,'과와')+__L('의 인연, 운명이 가까워졌다」'):__L(' (세 번째 만남부터 데이트 신청 · 현재 ')+n+__L('번째)'));writeHints(c);
  const box=document.getElementById('encChoices');box.innerHTML='';
  const mk=(t,fx,bondFn)=>{const b=document.createElement('button');b.className='btn';b.innerHTML=t;
   b.onclick=()=>{if(b.disabled)return;for(const action of box.querySelectorAll("button"))action.disabled=true;b.disabled=true;const bond=(typeof bondFn==='function')?bondFn():bond;
@@ -759,8 +759,7 @@ function encounter(c,flavor,sceneKey){show('s2');eventBackdrop(sceneKey||LOCATIO
  const encReact=(line,bars)=>{
   document.getElementById('encStory').textContent=c.n+': '+line;
   const box2=document.getElementById('encChoices');box2.innerHTML='';
-  const bh=deltaBarsHTML(bars);
-  if(bh){const d=document.createElement('div');d.innerHTML=bh;document.getElementById('encStory').appendChild(d.firstChild);animateBars(document.getElementById('encStory'));}
+  showDeltaOverlay(bars);
   const go=document.createElement('button');go.className='btn main';go.textContent=secretTxt('다음 ▶','Next ▶','次へ ▶');
   go.onclick=()=>{if(go.disabled)return;go.disabled=true;if(G.afterEnc){const f=G.afterEnc;G.afterEnc=null;f();}else endYearCheck();};
   box2.appendChild(go);};
@@ -1617,7 +1616,7 @@ function showSecretPopup(id,title){
 /* 긴 대사: 이미지 영역을 줄이는 대신 대사창 안에서 스크롤하고,
    더 있다는 표시로 아래쪽을 옅게 페이드한다. */
 (function(){const st=document.getElementById('encStory');if(!st||!window.MutationObserver)return;
- const upd=()=>{st.classList.toggle('story-scroll',st.scrollHeight>st.clientHeight+2);};
+ const upd=()=>{st.scrollTop=0;st.classList.toggle('story-scroll',st.scrollHeight>st.clientHeight+2);};
  new MutationObserver(()=>requestAnimationFrame(upd)).observe(st,{childList:true,characterData:true,subtree:true});
  window.addEventListener('resize',upd);})();
 function maybeSecretEvent(done){
@@ -1706,6 +1705,17 @@ function deltaBarsHTML(bars){
    +'<span class="db-track"><i class="db-fill" data-from="'+p0+'" data-to="'+p1+'"></i></span>'
    +'<span class="db-val">'+b.before+' → '+b.after+' ('+(d>0?'+':'')+d+')</span></div>';}).join('');
  return rows?'<div class="delta-bars">'+rows+'</div>':'';}
+/* 상태 변화: 레이아웃을 밀지 않게 이미지 하단(대사창 바로 위) 오버레이로
+   잠깐 떴다 사라진다. 얼굴은 이미지 상단이라 가리지 않는다. */
+function showDeltaOverlay(bars){
+ const html=deltaBarsHTML(bars);if(!html)return;
+ document.querySelectorAll('.delta-overlay').forEach(e=>e.remove());
+ const d=document.createElement('div');d.innerHTML=html;
+ const ov=d.firstChild;ov.classList.add('delta-overlay');
+ const vn=document.getElementById('vn');
+ const host=(vn&&vn.style.display!=='none'&&vn.offsetParent)?vn:document.getElementById('s2');
+ host.appendChild(ov);animateBars(ov);
+ setTimeout(()=>{ov.classList.add('delta-out');setTimeout(()=>ov.remove(),450);},1900);}
 function animateBars(root){
  if(!root)return;
  const fills=root.querySelectorAll('.db-fill');
@@ -1714,10 +1724,9 @@ function animateBars(root){
   if(reduced){f.style.width=f.dataset.to+'%';return;}
   requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.width=f.dataset.to+'%';}));});}
 function storyWithBars(lines,bars){
- const story=document.getElementById('encStory');story.textContent='';
+ const story=document.getElementById('encStory');story.textContent='';story.scrollTop=0;
  (lines||[]).forEach(l=>{const p=document.createElement('p');p.textContent=l;story.appendChild(p);});
- const html=deltaBarsHTML(bars);
- if(html){const d=document.createElement('div');d.innerHTML=html;story.appendChild(d.firstChild);animateBars(story);}}
+ showDeltaOverlay(bars);}
 function reactStep(c,line,next){
  /* 선택 직후: 캐릭터 반응 대사를 대화창에 먼저, 탭(다음)으로 넘김 */
  sceneSay(c,[c.n+': '+line]);
@@ -2384,7 +2393,7 @@ function applySceneFx(o,c){const bars=[];
   bars.push({label:T('잔액(만원)','Balance (10k won)','残高(万ウォン)'),before:g0,after:G.gold,max:Math.max(100,G.gold),bond:o.gold>0});}
  if(o.bond){const b0=G.bonds[c.k]||0;bondUp(c,o.bond);bars.push({label:c.n+' '+T('호감도','affection','好感度'),before:b0,after:G.bonds[c.k]||0,max:100,bond:true});}
  renderGauges();renderRight();return bars;}
-function sceneSay(c,lines){const story=document.getElementById('encStory');story.textContent='';
+function sceneSay(c,lines){const story=document.getElementById('encStory');story.textContent='';story.scrollTop=0;
  lines.forEach(l=>{const p=document.createElement('p');p.textContent=evFill(l,c);story.appendChild(p);});}
 function sceneBtn(box,label,hint,fn,opts){const b=document.createElement('button');b.className='btn'+((opts&&opts.main)?' main':'');
  b.innerHTML='';const s=document.createElement('span');s.textContent=label;b.appendChild(s);

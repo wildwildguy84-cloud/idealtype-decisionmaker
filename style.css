@@ -1064,3 +1064,63 @@ button{touch-action:pan-y}
 .mystery-art{height:34svh;border-radius:18px;margin:10px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(160deg,#2A3560,#5A4A7A);color:#EBD49C;border:1px solid #C9A25E}
 .mystery-art .ma-emoji{font-size:84px;line-height:1;filter:drop-shadow(0 8px 18px rgba(0,0,0,.4))}
 .mystery-art .ma-q{font-size:34px;font-weight:900;letter-spacing:6px}
+
+/* === 구조적 레이아웃: 대사·버튼 먼저, 이미지는 남은 공간만 (2026-12-23 밤) ===
+   반복 문제 원인: 이미지 최소 높이(46svh)를 먼저 고정하고 대사창을
+   max-height+스크롤로 눌러, 결과 장면(대사+바 3줄)에서 첫 줄이 잘렸다.
+   해결: 장면별 개별 높이 조정 폐기. 모든 s2 장면에서
+   배지·명찰(고정) → 이미지(flex:1, min-height:0, 남은 공간만) →
+   대사(내용 높이, 최대 30svh) → 버튼(내용 높이) 순서로 공간을 나눈다.
+   대사가 길면 대사창 안에서 스크롤하되 항상 맨 위에서 시작(JS scrollTop=0). */
+@media (max-width:700px){
+ #s2.on{display:flex!important;flex-direction:column;
+  height:calc(100svh - 60px - var(--safe-b,0px));box-sizing:border-box}
+ #s2 #encBadge,#s2 .vn-tag{flex:0 0 auto}
+ #s2 .vn,#s2.first-scene .vn,#s2 .scene-art{
+  flex:1 1 0!important;min-height:0!important;height:auto!important;max-height:none!important}
+ #s2 #encStory{flex:0 0 auto!important;max-height:30svh!important;overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+ #s2.first-scene #encStory{max-height:30svh!important}
+ #s2 #encChoices{flex:0 1 auto!important;min-height:0!important;max-height:36svh!important;
+  overflow-y:auto!important;margin-top:0!important}
+ /* 이미지 없는 장면(탈선 공개·보관함·미스테리): 아트/목록이 남은 공간 */
+ #s2 .secret-cut,#s2 .care-cut,#s2 .mystery-art{
+  flex:1 1 0!important;min-height:0!important;height:auto!important;max-height:none!important}
+ #s2:has(#vn[style*="display: none"]) #encChoices{flex:1 1 0!important;max-height:none!important}
+ #s2:has(#vn[style*="display: none"]) #encStory{max-height:30svh!important}
+}
+@media (max-width:700px){
+ /* 아트(서비스컷·침대컷·미스테리)는 버튼 영역 안 flex 자식으로 남은 공간만 */
+ #s2:has(#vn[style*="display: none"]) #encChoices{display:flex!important;flex-direction:column}
+ #s2 #encChoices .secret-cut,#s2 #encChoices .care-cut,#s2 #encChoices .mystery-art{
+  flex:1 1 0!important;min-height:140px!important;height:auto!important;width:100%}
+ #s2 #encChoices .btn{flex:0 0 auto}
+}
+@media (max-width:700px){
+ /* 대사 스크롤 금지: 대사·버튼은 내용 높이 전부, 이미지가 남은 공간만 */
+ #s2 #encStory{flex:0 0 auto!important;max-height:none!important;overflow:visible!important;
+  font-size:13px!important;line-height:1.42!important;padding:8px 12px!important}
+ #s2.first-scene #encStory{max-height:none!important;font-size:12.5px!important}
+ #s2:has(#vn[style*="display: none"]) #encStory{max-height:none!important}
+ #s2 #encStory.story-scroll{-webkit-mask-image:none!important;mask-image:none!important}
+ #s2 .delta-bars{gap:5px;margin-top:7px}
+ #s2 .delta-bar{font-size:12px}
+}
+@media (max-width:700px){
+ /* 버튼 아래 빈 공간 0: s2가 화면 하단까지, 마지막 버튼 여백 제거 */
+ #s2.on{height:calc(100svh - 43px - var(--safe-b,0px))!important}
+ #s2 #encChoices{padding-bottom:0!important}
+ #s2 #encChoices .btn:last-child{margin-bottom:0!important}
+}
+/* 상태창 오버레이: 이미지 하단, 대사창 바로 위, 잠깐 떴다 사라짐 */
+#s2 .vn{position:relative}
+.delta-overlay{position:absolute;left:14px;right:14px;bottom:12px;z-index:6;
+ background:rgba(255,253,248,.94);border:1.5px solid #C9A25E;border-radius:14px;
+ padding:9px 12px;box-shadow:0 8px 22px rgba(30,39,72,.28);margin:0!important;
+ animation:deltaIn .3s ease both;transition:opacity .45s ease;pointer-events:none}
+.delta-overlay.delta-out{opacity:0}
+@keyframes deltaIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* 이미지 없는 장면: s2 기준 대사창 위쪽에 */
+#s2>.delta-overlay{bottom:auto;top:120px}
+@media (prefers-reduced-motion:reduce){.delta-overlay{animation:none;transition:none}}
+.delta-overlay .delta-bar{grid-template-columns:58px 1fr auto;font-size:11.5px;gap:7px}
