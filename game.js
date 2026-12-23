@@ -2730,6 +2730,13 @@ function maybeRumorEvent(done){
 
 /* 라이벌: 주인공과 같은 성별 캐릭터는 인연이 아니라 라이벌로만 등장 (2026-12-23)
    호감도 가장 높은 인연을 노리는 라이벌이 신경전을 건다. */
+/* 라이벌 스탯: 캐릭터·스탯별 고정값(4~7) + 후반 연차 보정. 끼어들기 성공 확률은 스탯 차이 기반. */
+function rivalStatVal(rival,k){let h=0;const str=rival.k+k;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))%997;
+ return Math.min(8,4+(h%4)+(G.year>=4?1:0));}
+function rivalInterveneChance(target,rival,k){
+ const mine=G.stats[k]||0,rv=rivalStatVal(rival,k);
+ const bondGap=Math.max(-10,Math.min(10,Math.round(((G.bonds[target.k]||0)-rivalBond(target))/4)));
+ return Math.max(15,Math.min(90,50+(mine-rv)*12+bondGap));}
 function maybeRivalEvent(done){
  if(G.year<1||G.rivalY===G.year||Math.random()>=0.65){done();return;}
  const _rp=datePool().filter(c=>(G.meets[c.k]||0)>=1&&(G.bonds[c.k]||0)>=15);
@@ -2771,18 +2778,35 @@ function maybeRivalEvent(done){
    goReact:Tg+': '+T('“둘 다 왜 그래, 나 힘세거든?” 웃으면서도 가방을 내 쪽으로 건넸다.','“Why are you both like this? I’m strong, you know?” Laughing, they hand the bag to me.','「二人とも何なの、私力強いんだから？」笑いながらバッグを私に渡した。'),
    stay:T('그냥 지나친다','Just walk past','そのまま通り過ぎる'),
    stayReact:T(R+__josa(R,'이가')+' 가방을 들고 '+Tg+__josa(Tg,'과와')+' 나란히 걸었다. “고마워, 진짜.” 그 말이 자꾸 맴돌았다.',''+R+' carries the bag beside '+Tg+'. “Thanks, really.” The words keep echoing.',''+R+'がバッグを持ち'+Tg+'と並んで歩いた。「ありがとう、本当に。」その言葉がずっと残った。')}];
- const sc=scenes[Math.floor(Math.random()*scenes.length)];
+ const scIdx=Math.floor(Math.random()*scenes.length);const sc=scenes[scIdx];
+ /* 끼어들기 판정: 장면별 관련 스탯 vs 라이벌 스탯 차이 기반 확률 (버튼에 확률 힌트 없음) */
+ const scStat=['s','f','b','s','c','f'][scIdx];
+ const failReacts=[
+  Tg+': '+T('“어… 지금은 '+R+__josa(R,'이랑')+' 얘기 중이라.” 어색하게 웃으며 상자를 꼭 쥐었다. '+R+__josa(R,'이가')+' 여유롭게 웃었다.','“Um… I’m talking with '+R+' right now.” They smile awkwardly, clutching the box. '+R+' grins, relaxed.','「あ…今'+R+'と話してて。」気まずく笑って箱を握る。'+R+'は余裕の笑み。'),
+  Tg+': '+T('“괜찮아, 이 우산도 충분해.” '+R+'의 우산 아래 그대로 서 있었다. 내 우산만 비에 젖었다.','“It’s fine, this umbrella is enough.” They stay under '+R+'’s umbrella. Only mine gets wet.','「大丈夫、この傘で十分。」'+R+'の傘の下にいたまま。私の傘だけ濡れた。'),
+  Tg+': '+T('“미안, '+R+__josa(R,'이가')+' 정리해준 거 먼저 볼게.” 고개를 다시 노트로 돌렸다.','“Sorry, let me look at '+R+'’s notes first.” They turn back to the notebook.','「ごめん、'+R+'がまとめてくれたの先に見るね。」またノートに目を落とした。'),
+  Tg+': '+T('“어? 나 '+R+__josa(R,'이랑')+' 가기로 했어…” 미안한 표정으로 '+R+' 쪽을 봤다.','“Oh? I already said I’d go with '+R+'…” They glance at '+R+', apologetic.','「え？私'+R+'と行くって決めたの…」申し訳なさそうに'+R+'を見た。'),
+  Tg+': '+T('“오늘은 '+R+__josa(R,'이가')+' 데려다준대. 다음에 같이 가자.” 두 그림자가 멀어졌다.','“'+R+' is walking me home today. Next time, okay?” Their shadows drift away.','「今日は'+R+'が送ってくれるって。今度一緒にね。」二人の影が遠ざかった。'),
+  Tg+': '+T('“아냐, '+R+__josa(R,'이가')+' 들어준대. 고마워, 마음만 받을게.” 가방은 '+R+' 손에 그대로였다.','“No, '+R+' said they’d carry it. Thanks anyway.” The bag stays in '+R+'’s hand.','「ううん、'+R+'が持ってくれるって。ありがとう、気持ちだけ。」バッグは'+R+'の手のまま。')];
  story.innerHTML=nameHtml(sc.intro+'\n'+rivalStatusTxt(target));
  const box=document.getElementById('encChoices');box.innerHTML='';
  const finish=(txt,bars)=>{
   storyWithBars([txt],bars);
   box.innerHTML='';sceneBtn(box,T('다음 ▶','Next ▶','次へ ▶'),'',done,{main:true});};
  sceneBtn(box,sc.go,'',()=>{
-  const r=rivalryState();const rb0=rivalBond(target);r.bond[target.k]=rb0+2;
-  const b0=G.bonds[target.k]||0;bondUp(target,5);
-  finish(sc.goReact,
-   [{label:target.n+' '+T('호감도','affection','好感度'),before:b0,after:G.bonds[target.k]||0,max:100,bond:true},
-    {label:T('라이벌 ','Rival ','ライバル ')+rival.n,before:rb0,after:r.bond[target.k],max:100,bond:true}]);},{main:true});
+  const r=rivalryState();const rb0=rivalBond(target);const b0=G.bonds[target.k]||0;
+  const chance=rivalInterveneChance(target,rival,scStat);
+  if(Math.random()*100<chance){ /* 성공: 라이벌 상승 억제 + 내 호감 상승 */
+   r.bond[target.k]=rb0+2;bondUp(target,5);
+   finish(sc.goReact,
+    [{label:target.n+' '+T('호감도','affection','好感度'),before:b0,after:G.bonds[target.k]||0,max:100,bond:true},
+     {label:T('라이벌 ','Rival ','ライバル ')+rival.n,before:rb0,after:r.bond[target.k],max:100,bond:true}]);
+  }else{ /* 실패: 라이벌 호감 상승 + 내 호감 소폭 하락 */
+   r.bond[target.k]=rb0+7;G.bonds[target.k]=Math.max(0,b0-2);
+   finish(failReacts[scIdx],
+    [{label:target.n+' '+T('호감도','affection','好感度'),before:b0,after:G.bonds[target.k]||0,max:100,bond:true},
+     {label:T('라이벌 ','Rival ','ライバル ')+rival.n,before:rb0,after:r.bond[target.k],max:100,bond:true}]);
+  }},{main:true});
  sceneBtn(box,sc.stay,'',()=>{
   const r=rivalryState();const rb0=rivalBond(target);const gain=8+Math.floor(Math.random()*5);
   r.bond[target.k]=rb0+gain;
