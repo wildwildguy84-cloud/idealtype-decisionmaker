@@ -961,9 +961,22 @@ const EVENT_POS={adam_1:18,adam_2:14,chloe_1:13,chloe_2:2,derek_1:13,derek_2:13,
  luna_1:23,luna_2:40,maru_1:13,maru_2:13,mia_1:4,mia_2:11,nana_1:18,nana_2:16,
  orion_1:16,orion_2:21,rachel_1:30,rachel_2:23,sera_1:16,sera_2:18,
  sion_1:18,sion_2:16,soeun_1:29,soeun_2:29,teo_1:21,teo_2:19};
+/* cover 크롭 얼굴 기준 object-position Y% (2026-12-23 밤).
+   잘리면 다리 쪽만 잘리고 머리·얼굴은 프레임 안에 다 들어오게 한다.
+   학생 일러스트: 명찰이 있는 컷은 명찰 아래 얼굴이 시작되므로 조금 내리고,
+   정사각 컷(클로이·루나·소은)은 상단 그대로. 값은 폰 비율 캡처로 검수해 조정. */
+const VN_FACE_POS={adam:8,chloe:0,derek:8,gangsan:8,hadi:8,hayoon:0,jiho:6,jiyu:8,
+ kai:4,luca:8,luna:0,maru:8,mia:0,nana:8,orion:0,rachel:4,sera:0,sion:0,soeun:0,teo:0};
 function showVN(c,useEvent){const v=document.getElementById('vn');if(!v)return;
  v.style.display='block';const evCut=useEvent&&(window.__EVENT_CUTS||{})[c.k+'_'+(((G.year||0)+(G.sceneN||0))%2+1)];const u=evCut||STUDENT[c.k];v.classList.toggle('vn-event',!!evCut);
- if(evCut)v.style.setProperty('--vn-event-pos',(EVENT_POS[c.k+'_'+(((G.year||0)+(G.sceneN||0))%2+1)]??15)+'%');const im=document.getElementById('vnImg');let n=v.querySelector('.noimg');
+ if(evCut){const fp=EVENT_POS[c.k+'_'+(((G.year||0)+(G.sceneN||0))%2+1)]??15;
+  v.style.setProperty('--vn-event-pos',fp+'%');
+  /* 얼굴 중심(fp%)이 프레임 위쪽 1/3에 오게 object-position으로 환산.
+     세로 컷을 가로에 가까운 프레임에 cover하면 보이는 구간이 약 47%라
+     시작점 = fp-15, object-position = 시작점/(100-47)*100. */
+  v.style.setProperty('--vn-face-pos',Math.max(0,Math.min(65,Math.round((fp-15)/53*100)))+'%');}
+ else v.style.setProperty('--vn-face-pos',(VN_FACE_POS[c.k]??8)+'%');
+ const im=document.getElementById('vnImg');let n=v.querySelector('.noimg');
  v.classList.toggle('ph',!u);document.getElementById('vnTemp').style.display=(u&&STUDENT_TEMP.includes(c.k))?'block':'none';
  im.onerror=()=>{if(!evCut)delete STUDENT[c.k];showVN(c,false);};/* v6.3: 파일 누락 시 취미 카드로 폴백 */
  if(u){im.style.display='block';im.style.opacity='0';
@@ -1577,6 +1590,29 @@ function secretLang(){return window.__LANG==='en'?1:window.__LANG==='ja'?2:0;}
 function secretTxt(ko,en,ja){return [ko,en,ja][secretLang()];}
 function secretOwnedCount(){return Object.keys(PERSIST.secretCuts).filter(k=>PERSIST.secretCuts[k]).length;}
 function secretImg(id,style){const d=document.createElement('div');if(style)d.style.cssText=style;else d.className='secret-cut';d.style.backgroundImage='url('+(window.__SECRET_CUTS||{})[id]+')';return d;}
+/* 서비스컷 전체화면 팝업 (2026-12-23 밤): 화면 꽉 차게 cover 상단 기준,
+   아무 데나 클릭하면 닫힌다. 보관함·공개 장면 공통. */
+function showSecretPopup(id,title){
+ const old=document.querySelector('.secret-popup');if(old)old.remove();
+ const o=document.createElement('div');o.className='secret-popup';
+ o.setAttribute('role','dialog');o.setAttribute('aria-label',title||'');
+ const im=document.createElement('img');im.src=(window.__SECRET_CUTS||{})[id]||'';im.alt=title||'';
+ o.appendChild(im);
+ const cap=document.createElement('div');cap.className='sp-cap';
+ const b=document.createElement('b');b.textContent=title||'';cap.appendChild(b);
+ const sm=document.createElement('small');
+ sm.textContent=secretTxt('아무 데나 누르면 닫혀요','Tap anywhere to close','どこを押しても閉じます');
+ cap.appendChild(sm);o.appendChild(cap);
+ const close=()=>{o.remove();document.removeEventListener('keydown',onKey);};
+ const onKey=e=>{if(e.key==='Escape')close();};
+ o.onclick=close;document.addEventListener('keydown',onKey);
+ document.body.appendChild(o);}
+/* 긴 대사: 이미지 영역을 줄이는 대신 대사창 안에서 스크롤하고,
+   더 있다는 표시로 아래쪽을 옅게 페이드한다. */
+(function(){const st=document.getElementById('encStory');if(!st||!window.MutationObserver)return;
+ const upd=()=>{st.classList.toggle('story-scroll',st.scrollHeight>st.clientHeight+2);};
+ new MutationObserver(()=>requestAnimationFrame(upd)).observe(st,{childList:true,characterData:true,subtree:true});
+ window.addEventListener('resize',upd);})();
 function maybeSecretEvent(done){
  if(G.year<1||G.secretY===G.year||Math.random()>=0.35){done();return;}
  const pool=datePool().filter(c=>(G.meets[c.k]||0)>=1&&(G.bonds[c.k]||0)>=8&&[1,2].some(n=>!PERSIST.secretCuts[c.k+'_'+n]));
@@ -1600,9 +1636,13 @@ function maybeSecretEvent(done){
   PERSIST.secretCuts[id]=true;savePersist();bondUp(c,18);
   const _v=document.getElementById('vn');if(_v)_v.style.display='none';const _vt=document.getElementById('vnTag');if(_vt)_vt.style.display='none';story.classList.remove('vnstory');try{window.scrollTo(0,0);}catch(e){}
   story.textContent=secretTxt('둘만 아는 밤이었다. '+c.n+'의 은밀한 취미를 함께한 순간이 보관함에 남았다.','A night only you two know. The moment is kept in your vault.','二人だけが知る夜。その瞬間が保管庫に残った。')+' ('+bondDeltaTxt(c,b0,G.bonds[c.k]||0)+')';
-  box.innerHTML='';box.appendChild(secretImg(id));
+  box.innerHTML='';
+  const prev=secretImg(id);prev.title=secretTxt('눌러서 크게 보기','Tap to view large','押して大きく見る');
+  prev.onclick=()=>showSecretPopup(id,c.n+' · '+title);box.appendChild(prev);
   const go=document.createElement('button');go.className='btn main';go.textContent=secretTxt('보관함에 넣고 돌아간다','Keep it and head back','保管して戻る');
-  go.onclick=()=>{go.disabled=true;done();};box.appendChild(go);};
+  go.onclick=()=>{go.disabled=true;done();};box.appendChild(go);
+  /* 공개 순간은 화면 꽉 찬 팝업으로, 닫으면 위 돌아가기 버튼으로 진행 */
+  showSecretPopup(id,c.n+' · '+title);};
  const skip=document.createElement('button');skip.className='btn';
  skip.textContent=secretTxt('오늘은 참는다','Hold back tonight','今夜は我慢する');
  skip.onclick=()=>{skip.disabled=true;done();};
@@ -1611,7 +1651,7 @@ const _origMaybeScheduleEvent=maybeScheduleEvent;
 maybeScheduleEvent=function(i,o,done){maybeSecretEvent(()=>_origMaybeScheduleEvent(i,o,done));};
 function showSecretVault(){
  show('s2');document.getElementById('encBadge').textContent=secretTxt('🔐 은밀한 보관함','🔐 Secret Vault','🔐 秘密の保管庫')+' '+secretOwnedCount()+'/40';
- document.getElementById('encStory').textContent=secretTxt('랜덤한 밤에만 열리는 비밀. 모은 서비스컷은 새 플레이에서도 사라지지 않아요.','Secrets that open only on random nights. Collected cuts stay forever, even in a new playthrough.','ランダムな夜だけ開く秘密。集めたカットは新しいプレイでも消えません。');
+ document.getElementById('encStory').textContent=secretTxt('모은 서비스컷을 누르면 화면 가득 크게 볼 수 있어요. 새 플레이에서도 사라지지 않아요.','Tap a collected cut to see it full-screen. Cuts stay forever, even in a new playthrough.','集めたカットを押すと画面いっぱいに見られます。新しいプレイでも消えません。');
  const box=document.getElementById('encChoices');box.innerHTML='';
  const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0';
  const all=[...CHARS.F,...CHARS.M];
@@ -1620,9 +1660,9 @@ function showSecretVault(){
   if(owned){const im=secretImg(id,'width:100%;aspect-ratio:320/625;background-size:cover;background-position:center top');b.appendChild(im);}
   else b.innerHTML='<div style="aspect-ratio:320/625;display:flex;align-items:center;justify-content:center;font-size:22px">🔒</div>';
   const cap=document.createElement('div');cap.style.cssText='font-size:11px;padding:4px 2px';cap.textContent=owned?c.n+' · '+SECRET_TITLES[c.k][secretLang()][n-1]:'???';b.appendChild(cap);
-  b.onclick=()=>{if(!owned)return;box.innerHTML='';box.appendChild(secretImg(id));
-   const t=document.createElement('p');t.textContent=c.n+' · '+SECRET_TITLES[c.k][secretLang()][n-1];box.appendChild(t);
-   const bk=document.createElement('button');bk.className='btn back-btn';bk.textContent=secretTxt('← 보관함으로','← Back to vault','← 保管庫へ');bk.onclick=showSecretVault;box.appendChild(bk);};
+  b.onclick=()=>{if(!owned)return;
+   /* 보관함 그리드는 그대로 두고 전체화면 팝업으로 확인, 아무 데나 눌러 닫기 */
+   showSecretPopup(id,c.n+' · '+SECRET_TITLES[c.k][secretLang()][n-1]);};
   grid.appendChild(b);});});
  box.appendChild(grid);
  const bk=document.createElement('button');bk.className='btn back-btn';bk.textContent=secretTxt('← 내 방으로','← Back to my room','← 部屋に戻る');bk.onclick=()=>yearScreen();box.appendChild(bk);}

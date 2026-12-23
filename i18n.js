@@ -632,12 +632,46 @@
   "따라가기 · 첫날 시작": "ついていく・初日スタート"
  }
 };
+  // 2026-12-23 전수 점검 누락분: __L() 버튼·안내 문구 7 + 정적 가이드 5 + aria-label 1
+  var EXTRA5 = {
+    en: {
+      '잔액이 부족해요. (': 'Not enough balance. (',
+      '만원 필요)': '0k won needed)',
+      '💗 조금 더 다가가 본다': '💗 Move a little closer',
+      '🤝 먼저 친구가 되자': "🤝 Let's be friends first",
+      '<h4>누구를 만나러 갈까?</h4><p style="font-size:12.5px;margin:0 0 8px;opacity:.85">방문하면 호감도 +3(연 1회) · 선물 취향 공개 · 이야기 시작을 누르면 그 사람과 이야기가 이어져요.</p>': '<h4>Who will you visit?</h4><p style="font-size:12.5px;margin:0 0 8px;opacity:.85">Visiting gives +3 affection (once a year) · reveals their gift taste · press Begin the story and it continues with them.</p>',
+      ' 더 필요해': ' needs to be higher',
+      '선물 취향이 맞아야 호감도가 크게 올라. 그 사람 취향에 맞는 선물을 골라봐.': 'Affection jumps when the gift matches their taste. Pick a gift they will love.',
+      '대화와 사건': 'Dialogue and Events',
+      '한 해는': 'Each year flows through',
+      '대화 장면 세 번과 연말 장면': 'three dialogue scenes and a year-end scene',
+      '으로 흐릅니다. 인연이 먼저 말을 걸고, 답을 고르면 사건이 일어나며, 대응에 따라 스탯·돈·호감도가 달라집니다. 스탯이 높으면 특별한 답이 열리고, 연말에는 쉴 곳을 골라 한 해를 닫습니다.': '. Your match speaks first; pick a reply and an event unfolds, and your stats, money, and affection change with how you respond. Higher stats unlock special replies, and at year-end you choose where to rest and close out the year.',
+      '결과 화면에서는 7년 뒤 이어질 인연 두 명의 카드를 먼저 보고, 마지막에 직업과 함께 내 7년이 정리됩니다. 답을 고를 때 올리고 싶은 스탯과 만나고 싶은 상대의 조건을 함께 보세요. 같은 7년이라도 어떤 답을 골랐는지에 따라 전혀 다른 사람이 됩니다.': 'On the results screen, you first see the cards of the two people you could end up with after seven years, and finally your seven years are summed up along with your job. When choosing a reply, weigh the stat you want to raise against what the person you want to meet values. The same seven years can make you a completely different person, depending on the replies you choose.',
+      '꿈속 천사 오프닝 영상': 'Angel in a dream opening video'
+    },
+    ja: {
+      '잔액이 부족해요. (': '残高が足りません。（',
+      '만원 필요)': '万ウォン必要）',
+      '💗 조금 더 다가가 본다': '💗 もう少し近づいてみる',
+      '🤝 먼저 친구가 되자': '🤝 まず友達になろう',
+      '<h4>누구를 만나러 갈까?</h4><p style="font-size:12.5px;margin:0 0 8px;opacity:.85">방문하면 호감도 +3(연 1회) · 선물 취향 공개 · 이야기 시작을 누르면 그 사람과 이야기가 이어져요.</p>': '<h4>誰に会いに行く？</h4><p style="font-size:12.5px;margin:0 0 8px;opacity:.85">訪問すると好感度+3（年1回）・プレゼントの好み公開・「物語を始める」を押すとその人と話が続きます。</p>',
+      ' 더 필요해': 'がもっと必要',
+      '선물 취향이 맞아야 호감도가 크게 올라. 그 사람 취향에 맞는 선물을 골라봐.': '好みに合ったプレゼントだと好感度が大きく上がる。その人の好みに合うものを選んでみて。',
+      '대화와 사건': '会話と事件',
+      '한 해는': '1年は',
+      '대화 장면 세 번과 연말 장면': '会話場面3回と年末場面',
+      '으로 흐릅니다. 인연이 먼저 말을 걸고, 답을 고르면 사건이 일어나며, 대응에 따라 스탯·돈·호감도가 달라집니다. 스탯이 높으면 특별한 답이 열리고, 연말에는 쉴 곳을 골라 한 해를 닫습니다.': 'で進みます。相手が先に話しかけ、答えを選ぶと事件が起き、対応によってステータス・お金・好感度が変わります。ステータスが高いと特別な答えが開き、年末には休む場所を選んで1年を閉じます。',
+      '결과 화면에서는 7년 뒤 이어질 인연 두 명의 카드를 먼저 보고, 마지막에 직업과 함께 내 7년이 정리됩니다. 답을 고를 때 올리고 싶은 스탯과 만나고 싶은 상대의 조건을 함께 보세요. 같은 7년이라도 어떤 답을 골랐는지에 따라 전혀 다른 사람이 됩니다.': '結果画面では、7年後に結ばれるかもしれない二人のカードを先に見て、最後に職業と一緒に私の7年がまとめられます。答えを選ぶときは、上げたいステータスと会いたい相手の条件を合わせて見てください。同じ7年でも、どんな答えを選んだかでまったく違う人になります。',
+      '꿈속 천사 오프닝 영상': '夢の中の天使オープニング映像'
+    }
+  };
   ['en', 'ja'].forEach(function (l) {
     DICT[l] = DICT[l] || {};
     for (var k in EXTRA[l]) DICT[l][k] = EXTRA[l][k];
     for (var k2 in EXTRA2[l]) DICT[l][k2] = EXTRA2[l][k2];
     for (var k3 in EXTRA3[l]) DICT[l][k3] = EXTRA3[l][k3];
     for (var k4 in EXTRA4[l]) DICT[l][k4] = EXTRA4[l][k4];
+    for (var k5 in EXTRA5[l]) DICT[l][k5] = EXTRA5[l][k5];
   });
   function savedLang() {
     try { var v = window.__poglMem && window.__poglMem.getItem('it_lang'); if (v) return v; } catch (e) {}

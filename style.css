@@ -948,3 +948,111 @@ button{touch-action:pan-y}
 @media (max-width:700px){#s2 .vn.vn-event img{object-fit:contain!important;object-position:center center!important}}
 
 @media (max-width:700px){#s2 #encStory{flex:0 0 auto;max-height:36svh}}
+
+/* === 이미지 꽉 채우기 + 서비스컷 팝업 (2026-12-23 밤) ===
+   사용자 지시: 서비스컷 꽉 차게, 아무 데나 클릭하면 닫힘, 보관함에서 팝업 확인 /
+   테오 등 얼굴 잘리는 건 글자를 줄여서라도 얼굴 다 나오게 /
+   이미지 크기 제각각·너무 작음 → 화면 70% 이상 차지하게, 작게 하지 말 것 /
+   잘리면 다리 쪽만 잘리고 얼굴은 자르지 말 것.
+   방식: contain(양옆 흐린 빈칸) 폐기 → cover로 프레임 폭 100% 채우고
+   object-position은 얼굴 기준 상단(--vn-face-pos, game.js showVN이 컷별로 설정).
+   대사·버튼을 줄여 이미지 영역을 화면 높이 46svh 이상으로 확보한다. */
+
+/* --- 대화·조우·첫 장면·방문·라이벌·병문안 공통 무대 --- */
+#s2 .vn{width:100%!important}
+#s2 .vn::before{display:none!important} /* 흐린 빈칸 배경 제거: cover라 빈칸 자체가 없음 */
+#s2 .vn::after{display:none!important}
+#s2 .vn img,#s2 .vn.vn-event img{position:absolute!important;inset:0!important;
+ width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+ max-width:none!important;max-height:none!important;margin:0!important;
+ transform:none!important;object-fit:cover!important;
+ object-position:center var(--vn-face-pos,8%)!important;border-radius:20px}
+#s2 .scene-art{background-size:cover!important;background-position:center top!important;width:100%}
+
+/* 대사·버튼 축소로 이미지 영역 확보 (테오 등 얼굴 잘림 방지) */
+#s2 #encStory{font-size:13.5px!important;line-height:1.45!important;
+ padding:9px 13px!important;margin:8px 2px 0!important}
+#s2 #encStory p{margin:0 0 4px}
+#s2 #encStory p:last-child{margin-bottom:0}
+#s2 #encStory small{font-size:11.5px;line-height:1.4}
+#s2 .scene-q{font-size:14.5px!important;margin:8px 2px 5px!important}
+#s2 #encChoices .btn{min-height:50px!important;margin:6px 0!important;
+ padding:10px 15px!important;font-size:15px!important;line-height:1.4}
+#s2 #encChoices .btn small{font-size:12px!important}
+#s2 .vn-tag{padding:5px 14px 6px!important;margin-top:6px!important}
+#s2 .vn-tag b{font-size:15.5px!important}
+#s2 .vn-tag small{font-size:11.5px!important}
+#s2 .month-badge{font-size:12px!important;padding:4px 11px!important;margin-bottom:2px!important}
+
+@media (max-width:700px){
+ /* 이미지: 남은 높이 전부 + 최소 화면 46% (대사·버튼 제외 영역의 70% 이상) */
+ #s2 .vn,#s2.first-scene .vn{flex:1 1 auto!important;min-height:46svh!important;
+  height:auto!important;max-height:none!important;margin-top:6px!important}
+ #s2 .scene-art{flex:1 1 auto!important;min-height:40svh!important;height:auto!important;max-height:none!important}
+ /* 대사가 길면 글자·영역을 줄이고 스크롤로 넘긴다 (이미지를 줄이지 않음) */
+ #s2 #encStory{flex:0 1 auto!important;max-height:21svh!important;overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch}
+ #s2.first-scene #encStory{font-size:13px!important;line-height:1.42!important;max-height:24svh!important}
+ #s2 #encChoices{flex:0 1 auto!important;min-height:0!important;overflow-y:auto!important}
+ /* 이미지가 숨겨진 목록 화면(보관함·컬렉션)은 목록이 남은 높이를 쓴다 */
+ #s2:has(#vn[style*="display: none"]) #encChoices{flex:1 1 auto!important;margin-top:6px!important}
+ #s2:has(#vn[style*="display: none"]) #encStory{max-height:16svh!important}
+}
+@media (max-width:700px) and (max-height:680px){
+ #s2 .vn,#s2.first-scene .vn{min-height:44svh!important}
+ #s2 #encStory{font-size:13px!important;max-height:19svh!important}
+ #s2 #encChoices .btn{min-height:47px!important;padding:9px 14px!important;font-size:14.5px!important}
+}
+
+/* --- 서비스컷: 전체화면 팝업, 아무 데나 클릭하면 닫힘 --- */
+.secret-popup{position:fixed;inset:0;z-index:200;background:#120d18;cursor:pointer;
+ animation:xpop .22s}
+.secret-popup img{position:absolute;inset:0;width:100%;height:100%;
+ object-fit:cover;object-position:center top;display:block}
+.secret-popup .sp-cap{position:absolute;left:0;right:0;bottom:0;z-index:2;
+ padding:26px 18px calc(16px + var(--safe-b,0px));text-align:center;color:#FFF4D6;
+ background:linear-gradient(transparent,rgba(10,6,16,.88));pointer-events:none}
+.secret-popup .sp-cap b{display:block;font-size:17px;margin-bottom:3px}
+.secret-popup .sp-cap small{font-size:12.5px;opacity:.85}
+/* 공개 장면 인라인 미리보기: 눌러서 다시 팝업으로 크게 */
+#s2 .secret-cut{width:100%!important;height:min(44svh,480px)!important;max-width:none!important;
+ aspect-ratio:auto!important;margin:8px auto!important;background-size:cover!important;
+ background-position:center top!important;cursor:pointer}
+/* 병문안 침대 컷도 폭 꽉 채워 크게, 상단 기준 */
+#s2 .care-cut{width:100%!important;height:min(46svh,480px)!important;max-width:none!important;
+ aspect-ratio:auto!important;background-size:cover!important;background-position:center top!important}
+
+/* --- 프로필: EN/JA 아트 cover 상단 크게, KO 카드는 폭 꽉 채워 스크롤 --- */
+.pbg{padding:10px!important}
+.pbox{width:min(94vw,420px)!important;max-width:420px!important;max-height:92svh!important}
+.pbox.ptext{max-width:min(94vw,400px)!important}
+.ptext-art{width:100%!important;height:46svh!important;object-fit:cover!important;
+ object-position:center 10%!important;background:none!important}
+.pbox>img{width:100%!important;height:auto!important;display:block}
+
+/* --- 허브 주인공: cover 상단 크게, 흐린 빈칸 제거 --- */
+.room-stage::before{display:none!important}
+.room-stage{height:48svh!important;max-height:48svh!important;width:100%!important}
+.room-stage img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ max-width:none!important;max-height:none!important;margin:0!important;
+ object-fit:cover!important;object-position:center 8%!important}
+@media (max-height:760px){.room-stage{height:44svh!important;max-height:44svh!important}}
+
+/* --- 엔딩 카드도 cover 상단 --- */
+#s4 .card .art img,#s5 .final-grid .slot.love img{object-fit:cover!important;object-position:center top!important}
+/* 긴 대사 스크롤 표시: 아래에 더 있으면 옅게 페이드 */
+#s2 #encStory.story-scroll{-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);
+ mask-image:linear-gradient(#000 calc(100% - 18px),transparent)}
+/* 캡처 검수 보정: 프로필 아트 얼굴 상단, 첫 장면 버튼 한 화면, 짧은 화면 45% 확보 */
+.ptext-art{object-position:center 0%!important}
+#s2 .secret-cut{height:min(52svh,520px)!important}
+@media (max-width:700px){
+ #s2.first-scene #encStory{max-height:19svh!important;font-size:12.5px!important}
+}
+@media (max-width:700px) and (max-height:680px){
+ #s2 .vn,#s2.first-scene .vn{min-height:45svh!important}
+ #s2 #encStory{max-height:17svh!important;font-size:12.5px!important;padding:8px 12px!important}
+ #s2 #encChoices .btn{min-height:45px!important;padding:8px 14px!important;margin:5px 0!important}
+ #s2 .secret-cut{height:min(48svh,520px)!important}
+ .room-stage{height:42svh!important;max-height:42svh!important}
+}
