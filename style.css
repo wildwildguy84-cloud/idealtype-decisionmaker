@@ -848,3 +848,18 @@ button{touch-action:pan-y}
 @media (max-height:760px){
  #s2.first-scene .vn{height:calc(100svh - 492px)!important;min-height:208px!important}
 }
+
+/* === 탈선 이벤트·보관함 화면 깨짐 수정 (2026-12-23 밤) ===
+   대사 카드(#encStory)는 캐릭터 이미지 하단 오버레이용으로 음수 마진(-96px)이
+   걸려 있는데, 탈선 초대·공개·보관함처럼 이미지가 숨겨진 화면에서는 카드가
+   상단 바 밑으로 파고들어 대사 윗부분이 잘리고 아래 절반이 비었다.
+   이미지가 없는 s2 화면에서는 카드를 일반 흐름으로 되돌린다. */
+#s2:has(#vn[style*="display: none"]):has(#eventArt[hidden]) #encStory{margin:10px 0 0;min-height:0}
+/* 서비스컷: 원본 비율 그대로, 잘리지 않게 최대한 크게 */
+#s2 .secret-cut{height:min(60svh,560px);width:auto;max-width:92vw;aspect-ratio:410/800;
+ margin:10px auto;border-radius:18px;background-size:cover;background-position:center;
+ box-shadow:0 12px 32px rgba(60,30,50,.35)}
+@media (max-height:680px){#s2 .secret-cut{height:min(52svh,560px)}}
+
+/* 기존 서비스컷 재활용: 대화 장면 이벤트 이미지 (명찰 없음, 위로 밀지 않음) */
+#s2 .vn.vn-event img{transform:translate(-50%,0)!important;object-position:center 18%!important}

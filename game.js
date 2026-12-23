@@ -900,10 +900,10 @@ const HOBBY={soeun:['✍️',__L('글쓰기')],chloe:['🥁',__L('합주·연극
   d.innerHTML=STUDENT[k]?'<img src="'+STUDENT[k]+'" alt="">':'<div class="ph"><i>'+HOBBY[k][0]+'</i></div>';hero.appendChild(d);});})();
 const SCENES=[['🌸','#3B3A78,#B85C6E'],['🎓','#1E2748,#5E4FA0'],['☀️','#2E3A6B,#C59B67'],['📚','#2D2A55,#8F7EC8'],['🌙','#1E2748,#6B5AA6'],['🍂','#4A2F3E,#C59B67'],['✨','#1E2748,#B85C6E'],['💼','#2E3A6B,#7A5C9E'],['🌠','#14183A,#5E4FA0'],['🎉','#3B3A78,#C9A25E']];
 function setScene(y){const sc=document.getElementById('scene'),e=document.getElementById('sceneEmoji');if(!sc||!e)return;const t=SCENES[y%SCENES.length];e.textContent=t[0];sc.style.background='linear-gradient(135deg,'+t[1]+')';}
-function showVN(c){const v=document.getElementById('vn');if(!v)return;
- v.style.display='block';const u=STUDENT[c.k];const im=document.getElementById('vnImg');let n=v.querySelector('.noimg');
+function showVN(c,useEvent){const v=document.getElementById('vn');if(!v)return;
+ v.style.display='block';const evCut=useEvent&&(window.__EVENT_CUTS||{})[c.k+'_'+(((G.year||0)+(G.sceneN||0))%2+1)];const u=evCut||STUDENT[c.k];v.classList.toggle('vn-event',!!evCut);const im=document.getElementById('vnImg');let n=v.querySelector('.noimg');
  v.classList.toggle('ph',!u);document.getElementById('vnTemp').style.display=(u&&STUDENT_TEMP.includes(c.k))?'block':'none';
- im.onerror=()=>{delete STUDENT[c.k];showVN(c);};/* v6.3: 파일 누락 시 취미 카드로 폴백 */
+ im.onerror=()=>{if(!evCut)delete STUDENT[c.k];showVN(c,false);};/* v6.3: 파일 누락 시 취미 카드로 폴백 */
  if(u){im.style.display='block';im.style.opacity='0';
   im.onload=()=>{if(im.getAttribute('src')===u){im.style.opacity='1';__trimCheck(im);}};v.style.setProperty('--stage-img','url('+u+')');
   if(im.getAttribute('src')!==u)im.src=u;
@@ -1477,30 +1477,30 @@ function reveal(){if(G.finalSceneDone){revealCore();return;}
 /* === 탈선 랜덤 이벤트: 은밀한 취미 서비스컷 보관함 (영구) === */
 PERSIST.secretCuts=PERSIST.secretCuts||{};
 const SECRET_TITLES={
-soeun:[['자정의 시 낭독','비 오는 밤의 원고'],['Midnight Poetry','Rainy-Night Manuscript'],['真夜中の詩の朗読','雨の夜の原稿']],
-chloe:[['무대 뒤 재즈 댄스','연습실의 스트레칭'],['Backstage Jazz Dance','Rehearsal Stretch'],['舞台裏のジャズダンス','練習室のストレッチ']],
-luna:[['옥상 천체망원경','플라네타륨의 담요'],['Rooftop Telescope','Planetarium Blanket'],['屋上の天体望遠鏡','プラネタリウムの毛布']],
-rachel:[['새벽 코딩','레트로 아케이드'],['Dawn Coding','Retro Arcade'],['明け方のコーディング','レトロアーケード']],
-mia:[['마감 후 카페','하트 라테 피크닉'],['After-Hours Café','Heart Latte Picnic'],['閉店後のカフェ','ハートラテのピクニック']],
-hayoon:[['자정의 기록 보관소','닫힌 박물관'],['Midnight Archive','Closed Museum'],['真夜中の資料室','閉館後の博物館']],
-sera:[['옥상의 밤','비밀 노래방'],['Rooftop Night','Secret Karaoke'],['屋上の夜','秘密のカラオケ']],
-nana:[['비공개 촬영','네온 거리 촬영'],['Private Photoshoot','Neon Street Shoot'],['非公開撮影','ネオン街の撮影']],
-hadi:[['차고의 오토바이','축제 무대 뒤'],['Garage Motorcycle','Festival Backstage'],['ガレージのバイク','祭りの舞台裏']],
-jiyu:[['자정 발코니 상담','비 오는 편의점'],['Midnight Balcony','Rainy Convenience Store'],['真夜中のバルコニー','雨のコンビニ']],
-jiho:[['새벽 편의점 커피','앞치마의 집밥'],['Dawn Coffee','Apron Home Cooking'],['明け方のコーヒー','エプロンの手料理']],
-derek:[['밤의 체육관','노을 비치발리볼'],['Night Gym','Sunset Beach Volleyball'],['夜のジム','夕日のビーチバレー']],
-orion:[['비공개 스튜디오','옥상의 별'],['Private Studio','Rooftop Stars'],['非公開スタジオ','屋上の星']],
-adam:[['새벽 연구실','피아노 라운지'],['Dawn Lab','Piano Lounge'],['明け方の研究室','ピアノラウンジ']],
-gangsan:[['천문대의 밤','자정 도서관'],['Observatory Night','Midnight Library'],['天文台の夜','真夜中の図書館']],
-luca:[['마감 후 주방','루프탑 브런치'],['After-Hours Kitchen','Rooftop Brunch'],['閉店後の厨房','屋上のブランチ']],
-teo:[['자정 코딩','레트로 게임'],['Midnight Coding','Retro Games'],['真夜中のコーディング','レトロゲーム']],
-maru:[['새벽 트랙','수영장 데크'],['Dawn Track','Pool Deck'],['明け方のトラック','プールデッキ']],
-sion:[['자정 버스킹','작은 라이브 바'],['Midnight Busking','Small Live Bar'],['真夜中の路上ライブ','小さなライブバー']],
-kai:[['새벽 사무실 커피','밤 드라이브'],['Dawn Office Coffee','Night Drive'],['明け方のオフィスコーヒー','夜のドライブ']]};
+soeun:[["비에 젖은 셔츠", "실크 파자마"], ["Rain-Soaked Shirt", "Silk Pajamas"], ["雨に濡れたシャツ", "シルクパジャマ"]],
+chloe:[["클럽의 반짝 드레스", "바니걸 무대"], ["Club Sparkle Dress", "Bunny Stage"], ["クラブのドレス", "バニーガール"]],
+luna:[["달빛 수영장", "산타걸"], ["Moonlit Pool", "Santa Girl"], ["月明かりのプール", "サンタガール"]],
+rachel:[["샤워 후 후드", "클럽 가죽 재킷"], ["After-Shower Hoodie", "Club Leather"], ["シャワー後のフード", "クラブの革ジャン"]],
+mia:[["바니 메이드 카페", "수영장 튜브"], ["Bunny Maid Café", "Pool Float"], ["バニーメイドカフェ", "プールの浮き輪"]],
+hayoon:[["클럽 라운지의 검은 레이스", "촛불 바의 검은 레이스"], ["Black Lace Club Lounge", "Candlelit Bar Black Lace"], ["クラブの黒レース", "キャンドルバーの黒レース"]],
+sera:[["클럽 레드 드레스", "호텔 수영장"], ["Club Red Dress", "Hotel Pool"], ["クラブの赤ドレス", "ホテルプール"]],
+nana:[["바니걸 스튜디오", "산타걸 네온 거리"], ["Bunny Studio", "Santa Neon Street"], ["バニースタジオ", "サンタのネオン街"]],
+hadi:[["차고의 상탈 정비", "수영장 상탈"], ["Garage Shirtless Fix", "Pool Shirtless"], ["ガレージの上裸整備", "プールの上裸"]],
+jiyu:[["비에 젖은 니트", "파자마 새벽"], ["Rain-Soaked Knit", "Pajama Dawn"], ["雨に濡れたニット", "パジャマの夜明け"]],
+jiho:[["샤워 후 상탈", "비에 젖은 셔츠"], ["After-Shower Shirtless", "Rain-Soaked Shirt"], ["シャワー後の上裸", "雨に濡れたシャツ"]],
+derek:[["수영장 상탈", "운동 후 땀"], ["Pool Shirtless", "After-Workout Sweat"], ["プールの上裸", "運動後の汗"]],
+orion:[["호텔 수영장 상탈", "클럽 열린 셔츠"], ["Hotel Pool Shirtless", "Club Open Shirt"], ["ホテルプールの上裸", "クラブの開いたシャツ"]],
+adam:[["샤워 후 상탈", "홈트 상탈"], ["After-Shower Shirtless", "Home Workout Shirtless"], ["シャワー後の上裸", "宅トレの上裸"]],
+gangsan:[["비에 젖은 셔츠", "수영장 상탈"], ["Rain-Soaked Shirt", "Pool Shirtless"], ["雨に濡れたシャツ", "プールの上裸"]],
+luca:[["앞치마만 입은 주방", "루프탑 수영장"], ["Apron-Only Kitchen", "Rooftop Pool"], ["エプロンだけの厨房", "ルーフトッププール"]],
+teo:[["샤워 후 상탈", "운동 후 땀"], ["After-Shower Shirtless", "After-Workout Sweat"], ["シャワー後の上裸", "運動後の汗"]],
+maru:[["수영장 상탈", "트랙 노을 상탈"], ["Pool Shirtless", "Track Sunset Shirtless"], ["プールの上裸", "トラック夕日の上裸"]],
+sion:[["클럽 라이브 상탈", "비에 젖은 셔츠"], ["Club Live Shirtless", "Rain-Soaked Shirt"], ["クラブライブの上裸", "雨に濡れたシャツ"]],
+kai:[["호텔 샤워 후 상탈", "호텔 수영장 상탈"], ["Hotel After-Shower", "Hotel Pool Shirtless"], ["ホテルシャワー後", "ホテルプールの上裸"]]};
 function secretLang(){return window.__LANG==='en'?1:window.__LANG==='ja'?2:0;}
 function secretTxt(ko,en,ja){return [ko,en,ja][secretLang()];}
 function secretOwnedCount(){return Object.keys(PERSIST.secretCuts).filter(k=>PERSIST.secretCuts[k]).length;}
-function secretImg(id,style){const d=document.createElement('div');d.style.cssText=style||'width:min(320px,86vw);aspect-ratio:320/625;max-height:62svh;margin:10px auto;border-radius:18px;background-size:cover;background-position:center top;box-shadow:0 12px 32px rgba(60,30,50,.35)';d.style.backgroundImage='url('+(window.__SECRET_CUTS||{})[id]+')';return d;}
+function secretImg(id,style){const d=document.createElement('div');if(style)d.style.cssText=style;else d.className='secret-cut';d.style.backgroundImage='url('+(window.__SECRET_CUTS||{})[id]+')';return d;}
 function maybeSecretEvent(done){
  if(G.year<1||G.secretY===G.year||Math.random()>=0.35){done();return;}
  const pool=datePool().filter(c=>(G.meets[c.k]||0)>=1&&(G.bonds[c.k]||0)>=8&&[1,2].some(n=>!PERSIST.secretCuts[c.k+'_'+n]));
@@ -1510,7 +1510,7 @@ function maybeSecretEvent(done){
  const opts=[1,2].filter(n=>!PERSIST.secretCuts[c.k+'_'+n]);
  const n=opts[Math.floor(Math.random()*opts.length)],id=c.k+'_'+n;
  const title=SECRET_TITLES[c.k][secretLang()][n-1];
- G.secretY=G.year;show('s2');
+ G.secretY=G.year;show('s2');showVN(c);
  document.getElementById('encBadge').textContent=secretTxt('🌙 은밀한 초대','🌙 A Secret Invitation','🌙 秘密の招待');
  const story=document.getElementById('encStory');
  story.textContent=secretTxt('늦은 밤, '+c.n+'에게서 짧은 메시지가 왔다. “오늘만 보여줄게. 아무한테도 말하지 마.” — '+title,
@@ -1522,6 +1522,7 @@ function maybeSecretEvent(done){
  join.onclick=()=>{if(join.disabled)return;join.disabled=true;
   const g0=G.gold||0,b0=G.bonds[c.k]||0;G.gold=Math.max(0,g0-20);G.hp=Math.max(0,(G.hp||0)-3);
   PERSIST.secretCuts[id]=true;savePersist();bondUp(c,25);
+  const _v=document.getElementById('vn');if(_v)_v.style.display='none';const _vt=document.getElementById('vnTag');if(_vt)_vt.style.display='none';story.classList.remove('vnstory');try{window.scrollTo(0,0);}catch(e){}
   story.textContent=secretTxt('둘만 아는 밤이었다. '+c.n+'의 은밀한 취미를 함께한 순간이 보관함에 남았다.','A night only you two know. The moment is kept in your vault.','二人だけが知る夜。その瞬間が保管庫に残った。')+' ('+bondDeltaTxt(c,b0,G.bonds[c.k]||0)+')';
   box.innerHTML='';box.appendChild(secretImg(id));
   const go=document.createElement('button');go.className='btn main';go.textContent=secretTxt('보관함에 넣고 돌아간다','Keep it and head back','保管して戻る');
@@ -2285,7 +2286,7 @@ function showForeshadow(done){
  const box=document.getElementById('encChoices');box.innerHTML='';
  sceneBtn(box,T('…계속','…Continue','…続ける'),'',done,{main:true});}
 function renderScene(c,frame){
- show('s2');showVN(c);eventBackdrop(LOCATION_ART[frame.place]||'campus',true);
+ show('s2');showVN(c,true);eventBackdrop(LOCATION_ART[frame.place]||'campus',true);
  const n=(G.meets[c.k]||0)+1;
  document.getElementById('encBadge').textContent=(G.year+1)+T('년차 · 이야기 ',' · Story ','年目 · 物語 ')+((G.sceneN||0)+1)+'/'+sceneMax()+' · '+c.n+(n===1?T(' 첫 만남',' first meeting',' 初対面'):T(' 재회 ',' reunion ',' 再会 ')+n+T('번째','','回目'));
  const box=document.getElementById('encChoices');box.innerHTML='';
