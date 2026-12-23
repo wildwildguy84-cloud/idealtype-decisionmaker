@@ -294,7 +294,7 @@ function yearScreen(){migrateSave();saveProgress(true);const y=G.year;
   document.getElementById('s1').classList.toggle('mystery-pending',!!(_m.pending&&!_m.solved));
   if(_m.pending&&!_m.solved){const mb=document.createElement('button');mb.className='btn main';mb.id='mysteryGuessBtn';
    mb.innerHTML=T('🕵️ 미스테리 연인 맞히기','🕵️ Guess the Mystery Lover','🕵️ ミステリー恋人を当てる')
-    +'<small>'+T('모인 힌트 ','Clues ','手がかり ')+_m.hintN+'/3 · '+T('이야기 시작 전에 맞혀보자','Guess before the story','物語の前に当てよう')+'</small>';
+    +'<small>'+T('모인 힌트 ','Clues ','手がかり ') +_m.hintN+'/3'+'</small>';
    mb.onclick=()=>{if(mb.disabled)return;mb.disabled=true;mysteryGuess();};
    box.appendChild(mb);}}
  const replay=document.getElementById('tourReplay');
@@ -971,8 +971,8 @@ const EVENT_POS={adam_1:18,adam_2:14,chloe_1:13,chloe_2:2,derek_1:13,derek_2:13,
    잘리면 다리 쪽만 잘리고 머리·얼굴은 프레임 안에 다 들어오게 한다.
    학생 일러스트: 명찰이 있는 컷은 명찰 아래 얼굴이 시작되므로 조금 내리고,
    정사각 컷(클로이·루나·소은)은 상단 그대로. 값은 폰 비율 캡처로 검수해 조정. */
-const VN_FACE_POS={adam:8,chloe:0,derek:8,gangsan:8,hadi:8,hayoon:0,jiho:6,jiyu:8,
- kai:4,luca:8,luna:0,maru:8,mia:0,nana:8,orion:0,rachel:4,sera:0,sion:0,soeun:0,teo:0};
+const VN_FACE_POS={adam:0,chloe:0,derek:0,gangsan:0,hadi:0,hayoon:0,jiho:0,jiyu:0,
+ kai:0,luca:0,luna:0,maru:0,mia:0,nana:0,orion:0,rachel:0,sera:0,sion:0,soeun:0,teo:0};
 function showVN(c,useEvent){const v=document.getElementById('vn');if(!v)return;
  v.style.display='block';const evCut=useEvent&&(window.__EVENT_CUTS||{})[c.k+'_'+(((G.year||0)+(G.sceneN||0))%2+1)];const u=evCut||STUDENT[c.k];v.classList.toggle('vn-event',!!evCut);
  if(evCut){const fp=EVENT_POS[c.k+'_'+(((G.year||0)+(G.sceneN||0))%2+1)]??15;
@@ -980,7 +980,7 @@ function showVN(c,useEvent){const v=document.getElementById('vn');if(!v)return;
   /* 얼굴 중심(fp%)이 프레임 위쪽 1/3에 오게 object-position으로 환산.
      세로 컷을 가로에 가까운 프레임에 cover하면 보이는 구간이 약 47%라
      시작점 = fp-15, object-position = 시작점/(100-47)*100. */
-  v.style.setProperty('--vn-face-pos',Math.max(0,Math.min(65,Math.round((fp-15)/53*100)))+'%');}
+  v.style.setProperty('--vn-face-pos',Math.max(0,Math.min(65,Math.round((fp-20)/53*100)))+'%');}
  else v.style.setProperty('--vn-face-pos',(VN_FACE_POS[c.k]??8)+'%');
  const im=document.getElementById('vnImg');let n=v.querySelector('.noimg');
  v.classList.toggle('ph',!u);document.getElementById('vnTemp').style.display=(u&&STUDENT_TEMP.includes(c.k))?'block':'none';

@@ -1358,3 +1358,31 @@ button{touch-action:pan-y}
 .delta-overlay{padding:7px 10px}
 .delta-overlay .delta-bars{gap:4px}
 .delta-overlay .delta-bar{font-size:11px}
+
+/* 천사 질문 카드·버튼 정렬 수정 (2026-12-23, 샘플 확인 전 배포 금지) */
+@media (max-width:700px){
+ /* .dream-stage 옛 grid align-items:end가 flex에서도 남아 카드가 내용 너비로 줄고 오른쪽에 붙던 문제 */
+ #s0 .dream-stage{align-items:stretch}
+ #s0 .dream-dialog{align-self:stretch;width:auto;box-sizing:border-box}
+ /* 버튼 글자 전 화면 가운데 정렬 통일 */
+ .screen .btn{text-align:center}
+ #encChoices .btn,#dreamChoices .btn,#choices .btn{text-align:center;justify-content:center}
+}
+@media (max-width:700px){
+ /* 허브 버튼 축소: 이미지 공간 확보 */
+ #s1 #choices .btn{min-height:48px!important;padding:7px 14px!important;font-size:15px!important;line-height:1.3}
+ #s1 #choices .btn.main.story-start{min-height:48px!important}
+ #s1 #choices .btn small{display:block;font-size:11px!important;font-weight:600;opacity:.85;margin-top:1px}
+}
+@media (max-width:700px){
+ #s1 #choices .btn small{display:inline!important;margin-left:6px}
+}
+@media (max-width:700px){
+ #s1 #choices .btn.main.story-start small,#s1 #choices #mysteryGuessBtn small{display:inline!important;margin-left:6px}
+}
+@media (max-width:700px){
+ #s1 #choices .btn.main{height:48px!important;min-height:48px!important}
+}
+@media (max-width:700px){
+ #s1.mystery-pending .room-stage{height:auto!important;max-height:none!important}
+}
