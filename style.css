@@ -863,3 +863,7 @@ button{touch-action:pan-y}
 
 /* 기존 서비스컷 재활용: 대화 장면 이벤트 이미지 (명찰 없음, 위로 밀지 않음) */
 #s2 .vn.vn-event img{transform:translate(-50%,0)!important;object-position:center 18%!important}
+
+/* 아픔 이벤트 침대 컷 */
+#s2 .care-cut{height:min(38svh,380px);width:auto;max-width:92vw;aspect-ratio:410/800;margin:8px auto;border-radius:18px;background-size:cover;background-position:center;box-shadow:0 12px 32px rgba(60,30,50,.35)}
+@media (max-height:680px){#s2 .care-cut{height:min(32svh,380px)}}

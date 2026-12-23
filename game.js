@@ -2348,8 +2348,8 @@ function renderScene(c,frame){
    });
   });});}
 function afterScene(){
- maybeSecretEvent(()=>maybeSceneEvent(()=>{
-  if((G.sceneN||0)>=sceneMax())yearEndScene();else yearScreen();}));}
+ maybeSecretEvent(()=>maybeCareEvent(()=>maybeSceneEvent(()=>{
+  if((G.sceneN||0)>=sceneMax())yearEndScene();else yearScreen();})));}
 function maybeSceneEvent(done){
  if(G.evY!==G.year){G.evY=G.year;G.evN=0;}
  G.evSeen=G.evSeen||{};
@@ -2392,3 +2392,91 @@ function yearEndScene(){ /* 연말 장면: 쉴 곳 두 곳 중 하나를 고르�
    box.innerHTML='';
    sceneBtn(box,T('다음 해로 →','To next year →','来年へ →'),'',proceed,{main:true});
   },{disabled:G.gold<cost});});}
+
+/* === 아픔·병문안 / 내 방 방문 이벤트 (2026-12-23, 웹판) ===
+   발생: 2년차부터, 이야기 장면 뒤 랜덤. 탈선(연 1회)·사건 카드와 별도 슬롯.
+   아픔: 호감도 15 이상 인연이 있을 때 20%, 연 1회, 한 플레이 최대 3회. 발병 원인 랜덤.
+   방문: 만남 2회·호감도 12 이상 인연이 있을 때 20%, 연 1회. 같은 장면 뒤 둘 다 뜨지 않음. */
+const SICK_CAUSES=[
+ {id:'body',badge:T('🤒 몸살','🤒 Body Ache','🤒 体調不良'),
+  intro:T('무리한 일정이 쌓였는지, 아침부터 온몸이 쑤신다. 침대에서 일어나지 못한 채 천장만 보고 있는데 초인종이 울린다.','Days of pushing yourself catch up. Your whole body aches and you cannot get out of bed. Then the doorbell rings.','無理な日程が重なったのか、朝から体中が痛い。ベッドから起き上がれないまま天井を見ていると、チャイムが鳴る。'),
+  tease:T('“몸살 났구나. 무리했지?”','“Body ache, huh. You overdid it, didn’t you?”','「体調崩したんだね。無理したでしょ？」')},
+ {id:'club',badge:T('🥴 술병','🥴 Hangover','🥴 二日酔い'),
+  intro:T('어젯밤 클럽에서 너무 달렸다. 머리가 깨질 것 같아 침대에 누워 있는데 초인종이 울린다.','Last night at the club went too far. Your head is splitting as you lie in bed. Then the doorbell rings.','昨夜クラブではしゃぎすぎた。頭が割れそうでベッドに横たわっていると、チャイムが鳴る。'),
+  tease:T('“클럽 다녀온 얼굴이네. 술병 제대로 났다.”','“That is a club face. Proper hangover.”','「クラブ帰りの顔だね。立派な二日酔い。」')},
+ {id:'rain',badge:T('🤧 감기','🤧 A Cold','🤧 風邪'),
+  intro:T('어제 비를 흠뻑 맞은 게 화근이었다. 열이 올라 침대에 누워 있는데 초인종이 울린다.','Getting soaked in yesterday’s rain did it. Feverish in bed, you hear the doorbell ring.','昨日雨に濡れたのが祟った。熱が出てベッドに横たわっていると、チャイムが鳴る。'),
+  tease:T('“비 맞고 감기 걸렸구나. 우산은 장식이야?”','“Rain got you sick. Is an umbrella just decoration?”','「雨で風邪ひいたんだね。傘は飾り？」')},
+ {id:'allnight',badge:T('😵 밤샘 후유증','😵 All-Nighter','😵 徹夜の後遺症'),
+  intro:T('밤을 새운 뒤 그대로 뻗었다. 해가 중천인데 몸이 말을 안 듣는다. 그때 초인종이 울린다.','After pulling an all-nighter, you crashed hard. It is midday and your body will not listen. Then the doorbell rings.','徹夜のあとそのまま倒れた。昼なのに体が言うことを聞かない。その時チャイムが鳴る。'),
+  tease:T('“밤샘 후유증이네. 잠은 자라고 있는 거야.”','“All-nighter aftermath. Sleep exists for a reason.”','「徹夜の後遺症だね。睡眠は取るためにあるんだよ。」')}];
+function careLines(c){return (window.__CARE_LINES||{})[c.k]||{};}
+function careLine(c,key){const a=careLines(c)[key];return a?a[secretLang()]:'';}
+function careTopChar(minBond,minMeets){
+ const pool=datePool().filter(c=>(G.meets[c.k]||0)>=minMeets&&(G.bonds[c.k]||0)>=minBond);
+ if(!pool.length)return null;
+ pool.sort((a,b)=>(G.bonds[b.k]||0)-(G.bonds[a.k]||0));
+ return pool[Math.floor(Math.random()*Math.min(3,pool.length))];}
+function careBondBar(c,delta){const b0=G.bonds[c.k]||0;bondUp(c,delta);
+ return [{label:c.n+' '+T('호감도','affection','好感度'),before:b0,after:G.bonds[c.k]||0,max:100,bond:true}];}
+function careDoneBtn(box,done){box.innerHTML='';
+ sceneBtn(box,T('다음 이야기 →','Next story →','次の物語へ →'),'',done,{main:true});}
+function sickEvent(c,done){
+ const cause=SICK_CAUSES[Math.floor(Math.random()*SICK_CAUSES.length)];
+ G.sickY=G.year;G.sickN=(G.sickN||0)+1;G.lastChar=c.k;saveProgress(true);
+ show('s2');
+ const _v=document.getElementById('vn');if(_v)_v.style.display='none';
+ const _vt=document.getElementById('vnTag');if(_vt)_vt.style.display='none';
+ document.getElementById('encBadge').textContent=cause.badge+' · '+c.n+T('의 병문안',' visits','のお見舞い');
+ const story=document.getElementById('encStory');story.classList.remove('vnstory');
+ story.textContent=cause.intro;
+ const box=document.getElementById('encChoices');box.innerHTML='';
+ const img=document.createElement('div');img.className='care-cut';
+ img.style.backgroundImage='url('+((window.__CARE_CUTS||{})[G.g==='M'?'hero':'heroine']||'')+')';
+ box.appendChild(img);
+ const open=()=>{
+  showVN(c,false);eventBackdrop('home',true);
+  sceneSay(c,[c.n+': '+cause.tease+' '+careLine(c,'sick')]);
+  box.innerHTML='';
+  sceneBtn(box,T('약하게 웃으며 고맙다고 한다','Smile weakly and say thanks','弱く笑ってありがとうと言う'),'',()=>{
+   const bars=careBondBar(c,8);
+   reactStep(c,careLine(c,'sickReact'),()=>{
+    storyWithBars([T('죽을 먹고 약을 먹으니 열이 조금 내렸다. 아픈 날의 병문안은 오래 기억에 남는다.','Porridge and medicine bring the fever down a little. A visit on a sick day stays in memory for long.','お粥と薬で熱が少し下がった。病気の日のお見舞いは長く記憶に残る。')],bars);
+    careDoneBtn(box,done);});});
+  sceneBtn(box,T('괜찮은 척 일어나 앉는다','Sit up and pretend to be fine','平気なふりをして起き上がる'),'',()=>{
+   const bars=careBondBar(c,5);
+   reactStep(c,T('“괜찮은 척하지 마. 누워 있어, 내가 있을게.”','“Don’t pretend. Lie down, I’ll stay.”','「平気なふりしないで。横になって、私がいるから。」'),()=>{
+    storyWithBars([T('결국 다시 누웠다. 이마에 얹힌 물수건이 시원했다.','You lie back down in the end. The wet towel on your forehead feels cool.','結局また横になった。額の濡れタオルがひんやりした。')],bars);
+    careDoneBtn(box,done);});});};
+ sceneBtn(box,T('문을 열어준다','Open the door','ドアを開ける'),'',open,{main:true});
+ sceneBtn(box,T('못 들은 척 잔다','Pretend not to hear and sleep','聞こえないふりをして寝る'),'',()=>{
+  const bars=careBondBar(c,2);
+  storyWithBars([T('한참 뒤 문을 열어보니, 문 앞에 죽과 약이 놓여 있었다. 쪽지 한 장. “일어나면 먹어.” — '+c.n,'Much later you open the door. Porridge and medicine sit outside, with a note: “Eat when you wake.” — '+c.n,'しばらくしてドアを開けると、お粥と薬が置いてあった。メモが一枚。「起きたら食べて」— '+c.n)],bars);
+  careDoneBtn(box,done);});}
+function roomVisitEvent(c,done){
+ G.roomY=G.year;G.lastChar=c.k;saveProgress(true);
+ show('s2');showVN(c,false);eventBackdrop('home',true);
+ document.getElementById('encBadge').textContent=T('🏠 내 방 방문','🏠 Room Visit','🏠 部屋への訪問')+' · '+c.n;
+ sceneSay(c,[evFill(T('저녁, 자취방 초인종이 울린다. 문을 여니 {name}이(가) 서 있다.','In the evening, your doorbell rings. You open it to find {name} standing there.','夕方、部屋のチャイムが鳴る。ドアを開けると{name}が立っている。'),c),
+  careLine(c,'room')]);
+ const box=document.getElementById('encChoices');box.innerHTML='';
+ sceneBtn(box,T('방으로 들인다','Invite them in','部屋に招き入れる'),'',()=>{
+  const bars=careBondBar(c,7);
+  reactStep(c,careLine(c,'roomReact'),()=>{
+   storyWithBars([T('좁은 방이 갑자기 넓어진 기분이다. 이런 방문은 예고 없이 와서 더 좋다.','Your small room suddenly feels bigger. Unannounced visits are better for it.','狭い部屋が急に広く感じた。予告なしの訪問はだからいい。')],bars);
+   careDoneBtn(box,done);});},{main:true});
+ sceneBtn(box,T('현관에서 얘기한다','Talk at the door','玄関で話す'),'',()=>{
+  const bars=careBondBar(c,3);
+  reactStep(c,T('“현관 토크도 나쁘지 않네. 다음엔 방 구경 시켜줘.”','“Doorway talk is fine too. Show me your room next time.”','「玄関トークも悪くないね。今度は部屋見せて。」'),()=>{
+   storyWithBars([T('현관에서 한참 얘기했다. 아쉬움이 다음 만남을 만든다.','You talked at the door for a long while. A little longing makes the next meeting.','玄関でしばらく話した。物足りなさが次の出会いを作る。')],bars);
+   careDoneBtn(box,done);});});}
+function maybeCareEvent(done){
+ if(G.year<1){done();return;}
+ const sickC=(G.sickY!==G.year&&(G.sickN||0)<3)?careTopChar(15,1):null;
+ const roomC=(G.roomY!==G.year)?careTopChar(12,2):null;
+ const opts=[];
+ if(sickC&&Math.random()<0.2)opts.push(()=>sickEvent(sickC,done));
+ if(roomC&&Math.random()<0.2)opts.push(()=>roomVisitEvent(roomC,done));
+ if(!opts.length){done();return;}
+ opts[Math.floor(Math.random()*opts.length)]();}
+
