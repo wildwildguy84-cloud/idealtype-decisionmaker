@@ -1166,30 +1166,69 @@ function maybeLotto(){if(!G||!G.stats||G.startRich||G.lotto||G.stats.s<7)return;
  try{TT.send('lotto',{gold:G.gold});}catch(e){}
  setTimeout(()=>{showLotto();try{renderRight();}catch(e){}},0);}
 ['renderGauges','renderRight'].forEach(n=>{const o=window[n];window[n]=function(){const r=o.apply(this,arguments);maybeLotto();return r;};});
-function showProfile(k){const u=PROFILE[k];if(!u)return;const o=document.createElement('div');o.className='pbg';
- const lang=window.__LANG||'ko';
- if(lang==='ko'){
-  o.innerHTML=__L('<div class="pbox"><button class="pclose" aria-label="닫기">✕</button><img src="')+u+__L('" alt="프로필"></div>');
- }else{
-  /* EN/JA: profile card images have baked Korean text, so render a text card
-     from already-translated character data instead. KO keeps the image card. */
-  const c=[...CHARS.F,...CHARS.M].find(x=>x.k===k);
-  if(!c)return;
-  const esc=t=>String(t).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
-  const age=lang==='ja'?c.age+'歳':c.age+' yrs old';
-  const hobby=HOBBY[k]?HOBBY[k][0]+' '+__L('취미')+' · '+esc(HOBBY[k][1]):'';
-  const hint=HINTS[k]?esc(HINTS[k].hint):'';
-  o.innerHTML='<div class="pbox ptext"><button class="pclose" aria-label="'+esc(__L('닫기'))+'">✕</button>'
-   +(STUDENT[k]?'<img class="ptext-art" src="'+STUDENT[k]+'" alt="">':'')
-   +'<div class="ptext-body"><h3>'+esc(c.n)+' <span>'+esc(c.mbti)+'</span></h3>'
-   +'<div class="ptext-meta">'+esc(c.r)+' · '+age+'<br>'+esc(c.job)+'</div>'
-   +'<div class="ptext-quote">“'+esc(c.q)+'”</div>'
-   +(hobby?'<div class="ptext-row">'+hobby+'</div>':'')
-   +(hint?'<div class="ptext-row">'+hint+'</div>':'')
-   +'</div></div>';
- }
- o.onclick=e=>{if(e.target===o||e.target.className==='pclose')o.remove();};document.body.appendChild(o);}
-
+/* 프로필 카드 앞/뒤 (2026-12-24): 이미지 카드 대신 게임 UI로 렌더.
+   앞면 인물+명찰+한줄 대사, 뒷면 소개 풍부하게. KO/EN/JA 공통. */
+const PROFILE_EXTRA={"soeun":[["따뜻함·섬세함·책벌레·다정함·차분함","Warm·Gentle·Bookish·Kind·Calm","温かい・繊細・本好き・優しい・穏やか"],["#책 #글쓰기 #독서모임 #편안함","#books #writing #bookclub #comfort","#本 #執筆 #読書会 #安らぎ"],["책 선물, 조용한 대화","Book gifts, quiet talks","本の贈り物、静かな会話"],["시끄러운 자리, 무례한 말","Noisy places, rude words","騒がしい場所、無礼な言葉"],["옆에 있으면 마음이 편안해지는 사람이 좋아요.","I like someone who makes my heart feel at ease.","そばにいると心が安らぐ人が好きです。"]],"chloe":[["밝음·솔직함·무대체질·웃음·에너지","Bright·Honest·Stage-born·Laughter·Energy","明るい・正直・舞台向き・笑顔・元気"],["#연극 #합주 #무대 #웃음","#theater #band #stage #laughter","#演劇 #合奏 #舞台 #笑顔"],["공연 티켓, 같이 웃기","Concert tickets, laughing together","公演チケット、一緒に笑うこと"],["지루한 침묵, 재미없는 사람","Boring silence, dull people","退屈な沈黙、つまらない人"],["함께 있으면 하루가 짧아지는 사람이 좋아!","I like someone who makes the day feel short!","一緒にいると一日が短く感じる人が好き！"]],"luna":[["몽환적·조용함·별사랑·순수함·눈빛","Dreamy·Quiet·Star-lover·Pure·Gaze","夢幻的・静か・星好き・純粋・まなざし"],["#별 #밤하늘 #우주 #유학","#stars #nightsky #space #exchange","#星 #夜空 #宇宙 #留学"],["밤 산책, 별 이야기","Night walks, star stories","夜の散歩、星の話"],["밝은 조명, 재촉하는 사람","Bright lights, people who rush me","明るい照明、急かす人"],["스펙보다 눈빛이 좋은 사람이 좋아요.","A kind gaze matters more than specs.","スペックよりまなざしの良い人が好きです。"]],"rachel":[["논리적·차분함·건조함·정확함·솔직함","Logical·Calm·Dry·Precise·Honest","論理的・穏やか・淡々・正確・正直"],["#코딩 #시스템 #확률 #안드로이드","#coding #systems #probability #android","#コーディング #システム #確率 #アンドロイド"],["책, 논리적인 대화","Books, logical conversation","本、論理的な会話"],["논리 없는 대화, 꽃다발","Illogical talk, bouquets","論理のない会話、花束"],["지적이고 차분한 사람이 내 이상형이야.","An intellectual, calm person is my type.","知的で穏やかな人が私の理想です。"]],"mia":[["차분함·섬세함·친절함·꼼꼼함·꾸준함","Calm·Delicate·Kind·Thorough·Steady","穏やか・繊細・親切・几帳面・着実"],["#커피 #로봇 #카페 #정교함 #라떼아트","#coffee #robot #cafe #precision #latteart","#コーヒー #ロボット #カフェ #精巧 #ラテアート"],["원두커피, 여유 있는 데이트","Coffee beans, unhurried dates","コーヒー豆、ゆったりしたデート"],["돈 없는 데이트, 급한 사람","Broke dates, hasty people","お金のないデート、せっかちな人"],["한 잔의 커피에 따뜻한 마음을 담는 바리스타 로봇!","A barista robot pouring warmth into every cup!","一杯のコーヒーに温かい心を込めるバリスタロボット！"]],"hayoon":[["단정함·기록광·차분함·성실함·존댓말","Neat·Archivist·Calm·Diligent·Polite","端正・記録好き・穏やか・誠実・敬語"],["#역사 #기록 #박물관 #연대기","#history #records #museum #chronicle","#歴史 #記録 #博物館 #年代記"],["티 세트, 오래된 이야기","Tea sets, old stories","ティーセット、古い話"],["기록을 지우는 일, 가벼운 약속","Erasing records, careless promises","記録を消すこと、軽い約束"],["시간을 견디는 것만큼 멋진 일은 없죠.","Nothing is finer than enduring through time.","時間を耐えることほど素敵なことはありません。"]],"sera":[["야심·경쟁심·성장·빠름·자신감","Ambitious·Competitive·Growth·Fast·Confident","野心・競争心・成長・速い・自信"],["#마케팅 #성장 #투자 #경영","#marketing #growth #investing #business","#マーケティング #成長 #投資 #経営"],["책, 같이 성장하기","Books, growing together","本、一緒に成長すること"],["제자리걸음, 돈 없는 데이트","Standing still, broke dates","足踏み、お金のないデート"],["같이 커서 성장할 사람이 좋아.","I like someone who will grow with me.","一緒に大きくなって成長する人が好き。"]],"nana":[["밝음·빛남·외로움·트렌디·애교","Bright·Shining·Lonely·Trendy·Sweet","明るい・輝く・寂しがり・トレンディ・甘え上手"],["#영상 #카메라 #콘텐츠 #트렌드","#video #camera #content #trend","#動画 #カメラ #コンテンツ #トレンド"],["인형, 빛나는 데이트","Plush toys, shining dates","ぬいぐるみ、輝くデート"],["무관심, 책 선물","Being ignored, book gifts","無関心、本の贈り物"],["일상의 재미를 콘텐츠로 만드는 트렌드 메이커!","A trend maker who turns daily fun into content!","日常の楽しさをコンテンツにするトレンドメーカー！"]],"hadi":[["솔직함·손재주·무뚝뚝함·든든함·짧은말","Honest·Handy·Blunt·Reliable·Few words","正直・器用・ぶっきらぼう・頼もしい・寡黙"],["#정비 #수리 #우주선 #페스티벌","#repair #fixing #spaceship #festival","#整備 #修理 #宇宙船 #フェスティバル"],["공연 티켓, 고장 난 물건","Concert tickets, broken things","公演チケット、壊れた物"],["꽃다발, 말만 많은 사람","Bouquets, all-talk people","花束、口だけの人"],["말보다 손이 먼저 가는 사람이 좋아. 부러지면 고쳐줄게.","I like people whose hands move before words. Break it and I'll fix it.","言葉より手が先に出る人が好き。壊れたら直してあげる。"]],"jiyu":[["다정함·밤샘·공감·조용함·상담러","Kind·Night-owl·Empathetic·Quiet·Listener","優しい・夜更かし・共感・静か・相談役"],["#심리 #새벽 #편의점 #상담","#psychology #dawn #store #counseling","#心理 #夜明け #コンビニ #相談"],["원두커피, 새벽 대화","Coffee beans, dawn talks","コーヒー豆、夜明けの会話"],["혼자 두는 것, 꽃다발","Being left alone, bouquets","一人にされること、花束"],["말 안 해도 알아채는 사람이 좋아.","I like someone who notices without words.","言わなくても気づく人が好き。"]],"jiho":[["세심함·성실함·챙김·차분함·존댓말","Attentive·Diligent·Caring·Calm·Polite","細やか・誠実・世話好き・穏やか・敬語"],["#경영 #캔커피 #편의점 #세심함","#business #cannedcoffee #store #care","#経営 #缶コーヒー #コンビニ #細やか"],["원두커피, 밥 같이 먹기","Coffee beans, sharing a meal","コーヒー豆、一緒にご飯"],["돈 없는 데이트, 꽃다발","Broke dates, bouquets","お金のないデート、花束"],["밥 같이 먹어주는 것만으로 큰 행운이야.","Just sharing a meal is great luck.","一緒にご飯を食べてくれるだけで大きな幸運です。"]],"derek":[["시원함·테토·웃음·밴드·활발함","Refreshing·Bold·Laughter·Band·Lively","爽やか・大胆・笑顔・バンド・活発"],["#체육 #밴드 #드럼 #땀","#sports #band #drums #sweat","#体育 #バンド #ドラム #汗"],["공연 티켓, 같이 놀기","Concert tickets, hanging out","公演チケット、一緒に遊ぶこと"],["책 선물, 답답한 자리","Book gifts, stuffy places","本の贈り物、息苦しい場所"],["나가주는 테토남! 같이 놀 사람 찾았어.","A bold guy who steps up! Looking for someone to hang with.","前に出る大胆な男！一緒に遊ぶ人を探してた。"]],"orion":[["냉소·소유욕·별사랑·자유·건조함","Cynical·Possessive·Star-lover·Free·Dry","冷笑・独占欲・星好き・自由・淡々"],["#별자리 #행성 #교환학생 #밤하늘","#constellations #planets #exchange #nightsky","#星座 #惑星 #交換留学 #夜空"],["향수, 별 수집","Perfume, collecting stars","香水、星集め"],["정해진 틀, 케이크","Fixed frames, cake","決まった枠、ケーキ"],["함께 있으면 시간이 멈추는 사람이 좋아.","I like someone who makes time stop.","一緒にいると時間が止まる人が好き。"]],"adam":[["완벽함·목표·계획·논리·성장","Perfect·Goal-driven·Planned·Logical·Growth","完璧・目標・計画・論理・成長"],["#로봇설계 #목표 #계획표 #AI","#robotdesign #goals #planner #AI","#ロボット設計 #目標 #計画表 #AI"],["책, 목표 세우기","Books, setting goals","本、目標を立てること"],["방향 없는 노력, 꽃다발","Directionless effort, bouquets","方向のない努力、花束"],["재능은 노력보다 방향이야.","Talent is about direction, not effort.","才能は努力より方向です。"]],"gangsan":[["질문광·호기심·우주·차분함·탐구","Questioner·Curious·Space·Calm·Explorer","質問好き・好奇心・宇宙・穏やか・探究"],["#물리 #우주 #질문 #토론","#physics #space #questions #debate","#物理 #宇宙 #質問 #討論"],["책, 우주 이야기","Books, space stories","本、宇宙の話"],["답을 강요하는 사람, 케이크","People forcing answers, cake","答えを強要する人、ケーキ"],["질문 많은 사람이 좋아. 답은 같이 찾으면 되니까.","I like curious people. We can find answers together.","質問の多い人が好き。答えは一緒に探せばいいから。"]],"luca":[["먹보·집착·브런치·밝음·요리","Foodie·Devoted·Brunch·Bright·Cooking","食いしん坊・一途・ブランチ・明るい・料理"],["#브런치 #요리 #카페 #먹방","#brunch #cooking #cafe #food","#ブランチ #料理 #カフェ #グルメ"],["케이크, 같이 먹기","Cake, eating together","ケーキ、一緒に食べること"],["돈 없는 데이트, 책 선물","Broke dates, book gifts","お金のないデート、本の贈り物"],["같이 먹으면 세상 다 먹는 거야!","Eating together means eating the whole world!","一緒に食べれば世界全部を食べるのと同じ！"]],"teo":[["효율·로직·건조함·정확함·설계","Efficient·Logic·Dry·Precise·Design","効率・ロジック・淡々・正確・設計"],["#데이터 #시스템 #로직 #효율","#data #systems #logic #efficiency","#データ #システム #ロジック #効率"],["원두커피, 효율적인 대화","Coffee beans, efficient talk","コーヒー豆、効率的な会話"],["비효율, 꽃다발","Inefficiency, bouquets","非効率、花束"],["효율적인 인연을 찾고 있어. 네 로직이 궁금하다.","I'm looking for an efficient bond. Your logic intrigues me.","効率的な縁を探している。君のロジックが気になる。"]],"maru":[["활발함·운동·강도·웃음·휴식","Lively·Athletic·Intensity·Laughter·Rest","活発・運動・強度・笑顔・休息"],["#축구 #체육 #동아리 #운동","#soccer #sports #club #workout","#サッカー #体育 #サークル #運動"],["케이크, 같이 뛰기","Cake, running together","ケーキ、一緒に走ること"],["책 선물, 가만히 있기","Book gifts, sitting still","本の贈り物、じっとしていること"],["몸 움직이는 사람이 좋아!","I like people who move their bodies!","体を動かす人が好き！"]],"sion":[["감성·예민함·노래·후렴·밤","Sensitive·Delicate·Songs·Chorus·Night","感性・繊細・歌・サビ・夜"],["#버스킹 #노래 #축제 #멜로디","#busking #songs #festival #melody","#バスキング #歌 #フェスティバル #メロディ"],["공연 티켓, 내 노래 듣기","Concert tickets, hearing my songs","公演チケット、私の歌を聴くこと"],["무관심, 책 선물","Indifference, book gifts","無関心、本の贈り物"],["내 노래에 네 하루를 얹어줄래?","Will you lay your day over my song?","私の歌に君の一日を重ねてくれる？"]],"kai":[["계획적·다정함·새벽메일·목표·성실함","Planned·Kind·Dawn-mail·Goals·Diligent","計画的・優しい・夜明けメール・目標・誠実"],["#스타트업 #새벽메일 #계획 #독서","#startup #dawnmail #plans #reading","#スタートアップ #夜明けメール #計画 #読書"],["책, 계획 세우기","Books, making plans","本、計画を立てること"],["돈 없는 데이트, 꽃다발","Broke dates, bouquets","お金のないデート、花束"],["계획은 곧 다정함이야.","A plan is kindness itself.","計画はそのまま優しさです。"]]};
+const PROFILE_PLACE={book:['독서모임','Book Club','読書会'],band:['밴드동아리','Band Club','バンドサークル'],gym:['체육관','Gym','体育館'],code:['코딩스터디','Coding Study','コーディング勉強会'],cafe:['캠퍼스 카페','Campus Cafe','キャンパスカフェ'],library:['도서관','Library','図書館'],tut:['과외 자리','Tutoring','家庭教師'],model:['촬영장','Photo Studio','撮影現場'],festival:['축제','Festival','フェスティバル'],store:['새벽 편의점','Dawn Store','夜明けのコンビニ']};
+function showProfile(k){
+ const c=[...CHARS.F,...CHARS.M].find(x=>x.k===k);if(!c)return;
+ const ex=PROFILE_EXTRA[k];if(!ex)return;
+ const T=(a)=>secretTxt(a[0],a[1],a[2]);
+ const esc=t=>String(t).replace(/[&<>\"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+ const condM=String(c.cond).match(/s\.([a-z])>=(\d+)/);
+ const condTxt=condM?STATN[condM[1]]+' '+condM[2]+secretTxt(' 이상',' or higher',' 以上'):'';
+ const prefTxt=STATN[c.pref[0]]+' '+c.pref[1]+secretTxt(' 이상이면 호감 상한 상승','+ raises the affection cap',' 以上で好感度上限アップ');
+ const ageTxt=c.age+secretTxt('세',' yrs old','歳');
+ const hobby=HOBBY[k]?esc(HOBBY[k][1]):'';
+ const place=PROFILE_PLACE[c.place]?T(PROFILE_PLACE[c.place]):'';
+ const taste=GIFT_TASTE[k]||[];
+ const favGift=taste[0]?giftName(taste[0]):'';
+ const badGift=taste[2]?giftName(taste[2]):'';
+ const tags=T(ex[0]).split('·').map(t=>'<span class="pf-tag">'+esc(t)+'</span>').join('');
+ const row=(label,val)=>'<div class="pf-row"><span class="pf-k">'+esc(label)+'</span><span class="pf-v">'+esc(val)+'</span></div>';
+ const sec=(title)=>'<div class="pf-sec">'+esc(title)+'</div>';
+ const o=document.createElement('div');o.className='pbg';
+ o.innerHTML='<div class="pbox pf-box"><button class="pclose pf-close" aria-label="'+esc(secretTxt('닫기','Close','閉じる'))+'">✕</button>'
+  +'<div class="pf-flip" id="pfFlip"><div class="pf-inner">'
+  +'<div class="pf-face pf-front">'
+  +(STUDENT[k]?'<img class="pf-art" src="'+STUDENT[k]+'" alt="">':'')
+  +'<div class="pf-plate">'+esc(c.n)+'&nbsp;&nbsp;<small>'+esc(c.r)+' · '+esc(c.mbti)+'</small></div>'
+  +'<div class="pf-quote">“'+esc(c.q)+'”</div>'
+  +'<div class="pf-hint">'+esc(secretTxt('카드를 눌러 뒷면 보기','Tap the card to see the back','カードを押して裏面を見る'))+'</div>'
+  +'</div>'
+  +'<div class="pf-face pf-back"><div class="pf-back-scroll">'
+  +'<div class="pf-head"><b>'+esc(c.n)+'</b><small>'+esc(c.r)+' · '+esc(c.mbti)+'</small></div>'
+  +sec(secretTxt('기본 정보','Basics','基本情報'))
+  +row(secretTxt('나이','Age','年齢'),ageTxt)
+  +row(secretTxt('하는 일','What they do','していること'),c.job)
+  +(hobby?row(secretTxt('취미','Hobby','趣味'),hobby):'')
+  +(place?row(secretTxt('주로 있는 곳','Usually at','主にいる場所'),place):'')
+  +sec(secretTxt('한줄 소개','In one line','一言紹介'))
+  +'<div class="pf-intro">“'+esc(T(ex[4]))+'”</div>'
+  +'<div class="pf-intro2">“'+esc(c.q)+'”</div>'
+  +sec(secretTxt('성격','Personality','性格'))
+  +'<div class="pf-tags">'+tags+'</div>'
+  +sec(secretTxt('좋아하는 것 / 싫어하는 것','Likes / Dislikes','好きなもの / 嫌いなもの'))
+  +row(secretTxt('좋아함','Likes','好き'),T(ex[2]))
+  +row(secretTxt('싫어함','Dislikes','嫌い'),T(ex[3]))
+  +row(secretTxt('중시 스탯','Key stat','重視ステータス'),STATN[c.pref[0]])
+  +sec(secretTxt('핵심 키워드','Keywords','キーワード'))
+  +'<div class="pf-kw">'+esc(T(ex[1]))+'</div>'
+  +sec(secretTxt('공략 힌트','How to approach','攻略ヒント'))
+  +(condTxt?row(secretTxt('만남 조건','Meeting condition','出会い条件'),condTxt):'')
+  +row(secretTxt('선호 스탯','Preferred stat','好みステータス'),prefTxt)
+  +(favGift?row(secretTxt('가장 좋아하는 선물','Favorite gift','一番好きなプレゼント'),favGift):'')
+  +(badGift?row(secretTxt('피할 선물','Avoid this gift','避けたいプレゼント'),badGift):'')
+  +'</div></div>'
+  +'</div></div>'
+  +'<button class="pf-backbtn" id="pfBackBtn">'+esc(secretTxt('← 돌아가기','← Back','← 戻る'))+'</button>'
+  +'</div>';
+ document.body.appendChild(o);
+ const flip=o.querySelector('#pfFlip');
+ flip.onclick=()=>flip.classList.toggle('flipped');
+ o.querySelector('#pfBackBtn').onclick=e=>{e.stopPropagation();o.remove();};
+ o.onclick=e=>{if(e.target===o||e.target.classList.contains('pf-close'))o.remove();};
+}
 ;
 renderDream();
 ;

@@ -1390,3 +1390,36 @@ button{touch-action:pan-y}
 /* 이름 색 구분 (2026-12-23): 대사 속 캐릭터 이름 */
 .nm{color:#9B3D5C;font-weight:800}
 .btn .nm{color:#8A2F4D}
+
+
+/* 프로필 카드 앞/뒤 (2026-12-24) */
+.pf-box{width:min(94vw,400px);max-height:94svh;padding:12px;background:#FAF4E6;overflow:hidden}
+.pf-close{position:absolute;top:10px;right:10px;margin:0;float:none;z-index:5}
+.pf-flip{perspective:1200px;cursor:pointer}
+.pf-inner{position:relative;transition:transform .55s;transform-style:preserve-3d}
+.pf-flip.flipped .pf-inner{transform:rotateY(180deg)}
+.pf-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.pf-back{position:absolute;inset:0;transform:rotateY(180deg)}
+.pf-art{display:block;width:100%;height:min(52svh,430px);object-fit:cover;object-position:center top;border-radius:16px;border:2px solid var(--gold)}
+.pf-plate{margin-top:10px;background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border-radius:999px;padding:9px 14px;text-align:center;font-family:'Gowun Batang','Gowun Dodum',serif;font-weight:700;font-size:17px}
+.pf-plate small{font-size:12.5px;color:#E6DCC8;font-weight:600}
+.pf-quote{margin-top:10px;text-align:center;font-size:15px;line-height:1.55;color:#333;padding:0 6px}
+.pf-hint{margin-top:6px;text-align:center;font-size:12.5px;color:#6E6458}
+.pf-back-scroll{height:100%;max-height:calc(94svh - 96px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:2px}
+.pf-head{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border-radius:14px;padding:10px 14px;display:flex;align-items:baseline;gap:10px}
+.pf-head b{font-family:'Gowun Batang','Gowun Dodum',serif;font-size:21px}
+.pf-head small{font-size:12.5px;color:#E6DCC8}
+.pf-sec{margin:14px 2px 7px;font-size:15px;font-weight:800;color:var(--navy);border-bottom:2px solid var(--gold);padding-bottom:4px}
+.pf-row{display:flex;gap:10px;align-items:flex-start;margin:5px 0;font-size:14px;line-height:1.45;color:#333}
+.pf-k{flex:0 0 104px;text-align:center;background:#EEE4CD;color:var(--navy);border-radius:999px;padding:3px 6px;font-size:12.5px;font-weight:700}
+.pf-v{flex:1;padding-top:2px}
+.pf-intro{font-size:14.5px;line-height:1.55;color:#333;margin:4px 2px}
+.pf-intro2{font-size:13.5px;line-height:1.55;color:#5B5470;margin:4px 2px}
+.pf-tags{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0}
+.pf-tag{background:#F0D6DC;color:#9B3D5C;border-radius:999px;padding:5px 13px;font-size:13.5px;font-weight:700}
+.pf-kw{font-size:13.5px;color:#5B5470;margin:4px 2px}
+.pf-backbtn{display:block;width:100%;margin-top:12px;background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border:2px solid var(--gold);border-radius:14px;padding:12px;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer}
+@media (max-height:680px){.pf-art{height:44svh}.pf-quote{font-size:14px}.pf-back-scroll{max-height:calc(94svh - 92px)}}
+.pf-back-scroll{padding-bottom:14px;scrollbar-width:thin;scrollbar-color:#B08D57 transparent}
+.pf-back-scroll::-webkit-scrollbar{width:5px}
+.pf-back-scroll::-webkit-scrollbar-thumb{background:#B08D57;border-radius:99px}
