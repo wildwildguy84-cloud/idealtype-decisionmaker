@@ -2560,6 +2560,10 @@ function roomVisitEvent(c,done){
      개입하면 라이벌 호감 상승을 막고 내 호감도 오르고, 지켜보면 라이벌 호감이 크게 오른다.
    - 최종 선택: 라이벌 호감이 내 호감보다 높으면 그 인연은 선택 불가(실패 장면).
    - 정보 경로: 허브 소문 한 줄, 다른 캐릭터가 알려주는 소문 장면, 만난 인연 목록 경쟁 표시. */
+/* 라이벌 강도 1.3배 (2026-12-24, 몬테카를로 시뮬레이터 스윗스팟: 엔딩률 75%, 드라마 47.5).
+   라이벌 호감 획득량에만 배율을 적용하고 끼어들기 확률 공식은 유지한다. */
+const RIVAL_GAIN_MULT=1.3;
+function rivalGain(n){return Math.round(n*RIVAL_GAIN_MULT);}
 function rivalryState(){if(!G.rivalry)G.rivalry={of:{},bond:{},lastY:{},rumorY:-1};return G.rivalry;}
 function rivalOf(c){const r=rivalryState();if(r.of[c.k]){const ex=(G.g==='F'?CHARS.F:CHARS.M).find(x=>x.k===r.of[c.k]);if(ex)return ex;}
  const pool=(G.g==='F'?CHARS.F:CHARS.M).filter(x=>x.k!==c.k);
@@ -2715,18 +2719,18 @@ function maybeRivalEvent(done){
   const r=rivalryState();const rb0=rivalBond(target);const b0=G.bonds[target.k]||0;
   const chance=rivalInterveneChance(target,rival,scStat);
   if(Math.random()*100<chance){ /* 성공: 라이벌 상승 억제 + 내 호감 상승 */
-   r.bond[target.k]=rb0+2;bondUp(target,5);
+   r.bond[target.k]=rb0+rivalGain(2);bondUp(target,5);
    finish(sc.goReact,
     [{label:target.n+' '+T('호감도','affection','好感度'),before:b0,after:G.bonds[target.k]||0,max:100,bond:true},
      {label:T('라이벌 ','Rival ','ライバル ')+rival.n,before:rb0,after:r.bond[target.k],max:100,bond:true}]);
   }else{ /* 실패: 라이벌 호감 상승 + 내 호감 소폭 하락 */
-   r.bond[target.k]=rb0+7;G.bonds[target.k]=Math.max(0,b0-2);
+   r.bond[target.k]=rb0+rivalGain(7);G.bonds[target.k]=Math.max(0,b0-2);
    finish(failReacts[scIdx],
     [{label:target.n+' '+T('호감도','affection','好感度'),before:b0,after:G.bonds[target.k]||0,max:100,bond:true},
      {label:T('라이벌 ','Rival ','ライバル ')+rival.n,before:rb0,after:r.bond[target.k],max:100,bond:true}]);
   }},{main:true});
  sceneBtn(box,sc.stay,'',()=>{
-  const r=rivalryState();const rb0=rivalBond(target);const gain=8+Math.floor(Math.random()*5);
+  const r=rivalryState();const rb0=rivalBond(target);const gain=rivalGain(8+Math.floor(Math.random()*5));
   r.bond[target.k]=rb0+gain;
   finish(sc.stayReact,
    [{label:T('라이벌 ','Rival ','ライバル ')+rival.n,before:rb0,after:r.bond[target.k],max:100,bond:true}]);});}
