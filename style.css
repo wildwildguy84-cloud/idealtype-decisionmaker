@@ -1423,3 +1423,83 @@ button{touch-action:pan-y}
 .pf-back-scroll{padding-bottom:14px;scrollbar-width:thin;scrollbar-color:#B08D57 transparent}
 .pf-back-scroll::-webkit-scrollbar{width:5px}
 .pf-back-scroll::-webkit-scrollbar-thumb{background:#B08D57;border-radius:99px}
+
+/* ============================================================
+   오프닝 UI v2 (2026-12-24, 사용자 승인 샘플 적용)
+   천사 크게 / 대사 최대 3줄 고정 / 성별은 천사 질문 1/4 이미지 카드
+   이어하기 요약 큰 버튼 / 다른 게임 바·언어 알약·ABOUT 정리
+   ============================================================ */
+#s0>.lang-select{display:none!important}
+#s0 .opening-frame{position:relative}
+.opening-shade{position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(rgba(24,20,38,.34),transparent 25%,transparent 55%,rgba(24,20,38,.58))}
+.opening-top{position:absolute;top:12px;left:14px;right:64px;z-index:2}
+.opening-brand{color:#fff;font-family:'Gowun Batang',serif;font-weight:800;font-size:15px;
+ text-shadow:0 2px 10px rgba(0,0,0,.45)}
+.opening-brand small{display:block;font-size:9px;letter-spacing:.28em;font-weight:700;opacity:.86;margin-top:2px}
+.opening-headline{position:absolute;left:18px;right:18px;bottom:16px;z-index:2;color:#fff;
+ text-shadow:0 3px 14px rgba(0,0,0,.55)}
+.opening-kicker{font-size:10px;font-weight:800;letter-spacing:.3em;color:#f2d492;margin-bottom:6px}
+#s0 .opening-headline .dream-title{margin:0!important;text-align:left!important;color:#fff;
+ font-family:'Gowun Batang',serif;font-size:27px;line-height:1.28;font-weight:800;word-break:keep-all}
+.opening-headline p{margin:7px 0 0;font-size:12.5px;line-height:1.45;color:rgba(255,255,255,.92)}
+.opening-dialog{flex:0 0 96px;height:96px;position:relative;margin-top:10px;box-sizing:border-box;
+ border:1.5px solid #c9a24b;border-radius:20px;background:linear-gradient(#fffdf8,#fff4df);
+ box-shadow:0 6px 18px rgba(69,47,24,.10);padding:24px 16px 12px}
+.opening-speaker{position:absolute;top:-11px;left:14px;padding:4px 11px;border-radius:999px;
+ background:#1e2748;color:#ebd49c;font-size:11px;font-weight:800;letter-spacing:.08em}
+.opening-dialog p{margin:0;font-size:15.5px;line-height:1.5;font-weight:650;word-break:keep-all;
+ display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#s0 .opening-actions{display:flex;flex-direction:column;gap:8px}
+.continue-btn{min-height:68px;border:1px solid #141b36;border-radius:18px;cursor:pointer;text-align:left;
+ padding:10px 16px;background:linear-gradient(#2a3560,#1e2748);color:#fff;font:800 17px inherit;
+ box-shadow:0 8px 18px rgba(30,39,72,.28);display:flex;align-items:center;gap:12px;width:100%}
+.continue-btn .play{flex:0 0 38px;height:38px;border-radius:50%;background:#e7bd5d;color:#1e2748;
+ display:grid;place-items:center;font-size:15px}
+.continue-btn small{display:block;margin-top:3px;font-size:12px;font-weight:700;color:#ebd49c}
+.continue-btn .chev{margin-left:auto;color:#ebd49c;font-size:20px}
+.opening-actions.has-continue #openingStart{background:linear-gradient(#fffdf8,#fff3dc)!important;
+ color:#1e2748!important;border:1.5px solid #c9a24b!important;box-shadow:none!important;min-height:50px!important}
+.opening-subrow{display:flex;justify-content:center}
+.opening-subrow button{border:0;background:none;padding:2px 0;color:#7a6748;font:700 12px inherit;
+ cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.dream-progress{display:flex;justify-content:center;gap:6px;flex:0 0 auto;padding:8px 0 0}
+.dream-progress i{width:22px;height:4px;border-radius:99px;background:#ddd0ba}
+.dream-progress i.on{background:#c9a24b}
+#dreamStory{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.gender-wrap{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px;padding:10px 12px 12px}
+.gender-wrap[hidden]{display:none!important}
+.gender-wrap h2{margin:0;text-align:center;font-family:'Gowun Batang',serif;font-size:22px;color:#1e2748}
+.gender-cards{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gender-card{position:relative;padding:0;overflow:hidden;border-radius:20px;cursor:pointer;min-height:0;
+ border:1.5px solid #d8c49a;background:#fff8ea;color:#1e2748;font:800 16px inherit;
+ box-shadow:0 6px 16px rgba(69,47,24,.10)}
+.gender-card img{width:100%;height:100%;display:block;object-fit:cover;object-position:center 0%}
+.gender-card span{position:absolute;left:10px;right:10px;bottom:10px;padding:8px 0;border-radius:999px;
+ background:rgba(255,250,238,.92);border:1px solid rgba(201,162,75,.55)}
+.gender-card:active,.continue-btn:active{transform:scale(.985)}
+@media (max-width:700px){
+ #s0 #opening914{order:0}
+ #s0 .guide{order:1;flex:0 0 auto;margin:4px 0 0}
+ #s0 .guide summary{border:0!important;padding:4px 12px!important}
+ #s0 .guide .guide-k{font-size:12px;letter-spacing:.08em;color:#7a6748;text-decoration:underline;text-underline-offset:3px}
+ #s0 .dream-stage{order:0}
+ #s0 .opening-headline .dream-title{font-size:25px}
+}
+@media (max-height:650px){
+ .opening-dialog{flex-basis:88px;height:88px;padding-top:21px}
+ .opening-dialog p{font-size:14.5px}
+ .opening-headline p{display:none}
+ #s0 .opening-headline .dream-title{font-size:22px}
+ .continue-btn{min-height:60px}
+}
+
+/* 오프닝 v2 보정: patch.js 옛 캡션 중복 제거, 배경 띠 제거, 성별 카드 이미지 */
+#openingCaption{display:none!important}
+#opening914{background:none!important}
+#s0 .opening-actions.has-continue #openingStart{min-height:50px!important}
+#s0 .dream-stage.gender-mode #dreamAngel{flex:0 0 30%!important}
+#s0 .gender-card img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ object-fit:cover!important;object-position:center 0%!important;flex:none!important}
+#s0 .gender-card img{z-index:0!important}
+#s0 .gender-card span{z-index:1}

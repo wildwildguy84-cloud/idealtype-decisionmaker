@@ -189,17 +189,22 @@ const DREAM_QUESTIONS=[ /* 선택지는 두 개만 (2026-12-23) */
 ];
 function setGender(g){if(g!=='M'&&g!=='F')return;G.g=g;applyPersistToG();saveProgress(true);TT.send({event_type:'start',question_text:'gender',choice_text:g});}
 function toggleOpeningAudio914(){if(G.dreamStarted)return;const v=document.getElementById('openingVideo');v.muted=!v.muted;document.getElementById('openingAudio').textContent=v.muted?__L('소리 켜기'):__L('소리 끄기');if(v.play){const playback=v.play();if(playback?.catch)playback.catch(()=>{});}}
-function beginDream914(){if(G.dreamStarted)return;const v=document.getElementById('openingVideo');if(v&&v.pause)v.pause();clearProgress();_progressCleared=false;if(!G.g)setGender(window.__openingGender||'M');G.dreamStarted=true;G.dreamStep=0;saveProgress(true);playBGM('morning');renderDream();}
-function setOpeningGender(g,btn){if(g!=='M'&&g!=='F')return;window.__openingGender=g;document.querySelectorAll('.gender-toggle button').forEach(b=>b.classList.toggle('on',b.dataset.g===g));if(typeof G!=='undefined'&&!G.dreamStarted)setGender(g);}
+function beginDream914(){if(G.dreamStarted)return;const v=document.getElementById('openingVideo');if(v&&v.pause)v.pause();clearProgress();_progressCleared=false;G.g=null;G.dreamStarted=true;G.dreamStep=0;saveProgress(true);playBGM('morning');renderDream();}
+/* 성별 선택은 오프닝이 아니라 천사의 첫 질문(1/4), 대사 없이 이미지 카드로 (2026-12-24) */
+function chooseGender914(g){if(!G.dreamStarted||G.g||(g!=='M'&&g!=='F'))return;setGender(g);renderDream();}
+function dreamProgressSet(n){const el=document.getElementById('dreamProgress');if(!el)return;[...el.children].forEach((d,i)=>d.classList.toggle('on',i<n));}
 function renderDream(){const story=document.getElementById('dreamStory'),box=document.getElementById('dreamChoices');box.innerHTML='';
  const state=G, opening=document.getElementById('opening914'),scene=document.getElementById('dreamQuestionScene');setLandBg('opening914','dream');
  opening.hidden=!!state.dreamStarted;scene.hidden=!state.dreamStarted;
+ const guide=document.querySelector('#s0 .guide');if(guide)guide.hidden=!!state.dreamStarted;
  if(!state.dreamStarted){const video=document.getElementById('openingVideo');if(video){video.muted=true;if(video.play){const playback=video.play();if(playback?.catch)playback.catch(()=>{});}}return;}
  const i=state.dreamStep;
+ const gw=document.getElementById('genderWrap'),dd=document.getElementById('dreamDialog');
+ if(!state.g){scene.classList.add('gender-mode');if(gw)gw.hidden=false;if(dd)dd.hidden=true;dreamProgressSet(1);return;}
+ scene.classList.remove('gender-mode');if(gw)gw.hidden=true;if(dd)dd.hidden=false;
  if(!state.firstSceneDone&&i===0){renderFirstScene();return;}
- if(i<DREAM_QUESTIONS.length){const [q,opts]=DREAM_QUESTIONS[i];story.innerHTML=nameHtml((state.firstSceneDone&&i===0?secretTxt('머릿속에서 천사 목소리가 들린다. “자, 이제 네가 어떤 사람인지 알려줘.” ','An angel’s voice rings in your head. “Now, tell me who you are.” ','頭の中で天使の声がする。「さあ、君がどんな人か教えて。」'):'')+__L('천사의 질문 ')+(i+1)+'/3 · “'+q+'”');for(const [k,label,pts] of opts)dreamButton(label,()=>{if(G!==state||state.dreamStep!==i)return;const v0=state.stats[k]||0;state.stats[k]=v0+pts;state._lastGain=deltaTxt(STATN[k],v0,state.stats[k]);state.left-=pts;state.dreamStep++;saveProgress(true);renderDream();});return;}
+ if(i<DREAM_QUESTIONS.length){dreamProgressSet(i+2);const [q,opts]=DREAM_QUESTIONS[i];story.innerHTML=nameHtml((state.firstSceneDone&&i===0?secretTxt('머릿속에서 천사 목소리가 들린다. “자, 이제 네가 어떤 사람인지 알려줘.” ','An angel’s voice rings in your head. “Now, tell me who you are.” ','頭の中で天使の声がする。「さあ、君がどんな人か教えて。」'):'')+secretTxt('천사의 질문 ','Angel’s Question ','天使の質問 ')+(i+2)+'/4 · “'+q+'”');for(const [k,label,pts] of opts)dreamButton(label,()=>{if(G!==state||state.dreamStep!==i)return;const v0=state.stats[k]||0;state.stats[k]=v0+pts;state._lastGain=deltaTxt(STATN[k],v0,state.stats[k]);state.left-=pts;state.dreamStep++;saveProgress(true);renderDream();});return;}
  /* 질문 끝: 눈뜨기 버튼 없이 바로 학교에서 깨어난다 (옛 5문항 저장도 여기서 합류) */
- if(!state.g){story.innerHTML=nameHtml(__L('“마지막으로, 당신의 성별은?”'));for(const [g,label] of [['M',__L('남자')],['F',__L('여자')]])dreamButton(label,()=>{setGender(g);renderDream();});return;}
  state.left=0;start();
  function dreamButton(label,fn){const b=document.createElement('button');b.type='button';b.className='btn main';b.textContent=label;b.onclick=()=>{if(b.disabled||G!==state)return;b.disabled=true;fn();};box.appendChild(b);}}
 function start(){if(!G.g||G.dreamStep!==DREAM_QUESTIONS.length||G.left!==0||G.dreamAwake)return;G.dreamAwake=true;applyPersistToG();applyPersistFx();saveProgress(true);
@@ -1624,13 +1629,36 @@ function reveal(){if(G.finalSceneDone){revealCore();return;}
 /* === 이어하기: 저장된 진행이 있으면 오프닝에 버튼 표시 (아이템은 어느 쪽을 골라도 유지) === */
 (function(){const s=loadProgress();if(!s)return;
  const host=document.querySelector('.opening-actions');if(!host||document.getElementById('continueBtn'))return;
- const b=document.createElement('button');b.type='button';b.className='btn main';b.id='continueBtn';
- const yr=s.G.dreamAwake?((s.G.year||0)+1):0;
- b.textContent=__L('▶ 이어하기')+(yr?' ('+yr+__L('년차')+')':'');
+ const sg=s.G,yr=sg.dreamAwake?((sg.year||0)+1):0;
+ const pool=(sg.g==='M'?CHARS.F:sg.g==='F'?CHARS.M:[])||[];
+ const tc=pool.find(c=>c.k===sg.target)||pool.slice().sort((a,b)=>((sg.bonds||{})[b.k]||0)-((sg.bonds||{})[a.k]||0))[0];
+ const hasBond=tc&&(((sg.bonds||{})[tc.k]||0)>0||sg.target);
+ const rival=tc&&sg.rivalry&&sg.rivalry.bond?(sg.rivalry.bond[tc.k]||0):0;
+ const parts=[yr?secretTxt(yr+'년차','Year '+yr,yr+'年目'):secretTxt('천사의 질문 진행 중','Angel’s questions in progress','天使の質問の途中')];
+ if(hasBond)parts.push((sg.target?secretTxt('목표 ','Target ','目標 '):'')+tc.n+' '+secretTxt('호감도 ','affection ','好感度 ')+((sg.bonds||{})[tc.k]||0));
+ if(rival>0)parts.push(secretTxt('라이벌 ','Rival ','ライバル ')+rival);
+ const b=document.createElement('button');b.type='button';b.className='continue-btn';b.id='continueBtn';
+ b.innerHTML='<span class="play" aria-hidden="true">▶</span><span class="continue-txt">'+secretTxt('이어하기','Continue','つづきから')+'<small></small></span><span class="chev" aria-hidden="true">›</span>';
+ b.querySelector('small').textContent=parts.join(' · ');
  b.onclick=()=>{b.disabled=true;restoreProgress();};
- host.insertBefore(b,host.firstChild);
+ host.insertBefore(b,host.firstChild);host.classList.add('has-continue');
  const startBtn=document.getElementById('openingStart');
- if(startBtn)startBtn.textContent=__L('처음부터 시작');
+ if(startBtn)startBtn.textContent=secretTxt('새로 시작하기','Start over','最初から始める');
+})();
+/* 오프닝 v2 문구 (KO/EN/JA) + 게임 소개 작은 링크 */
+(function(){const set=(id,ko,en,ja)=>{const el=document.getElementById(id);if(el)el.innerHTML=secretTxt(ko,en,ja);};
+ set('openingTitle','20살로 돌아가면,<br>누구와 이어질까?','If you went back to 20,<br>who would you end up with?','20歳に戻れたら、<br>誰と結ばれる？');
+ set('openingSub','7년의 선택이 마지막 밤의 인연을 바꿉니다.','Seven years of choices change who waits on the last night.','7年の選択が最後の夜の縁を変えます。');
+ set('openingSpeaker','천사','Angel','天使');
+ set('openingLine','“마지막 밤에 다시 만나자.<br>네 선택, 지켜볼게.<br>스무 살 첫날로 보내줄게.”','“Let’s meet again on the last night.<br>I’ll be watching your choices.<br>Off to your first day at twenty.”','「最後の夜にまた会おう。<br>あなたの選択、見守ってるね。<br>二十歳の初日へ送るよ。」');
+ set('openingGuideBtn','게임 소개','About the game','ゲーム紹介');
+ set('guideSummary','게임 소개','About the game','ゲーム紹介');
+ set('genderTitle','어떤 모습으로 눈을 뜰래?','What will you look like when you wake?','どんな姿で目覚める？');
+ set('genderMale','남자','Male','男性');set('genderFemale','여자','Female','女性');
+ const gb=document.getElementById('openingGuideBtn'),guide=document.querySelector('#s0 .guide');
+ if(gb&&guide)gb.onclick=()=>{guide.open=true;guide.scrollTop=0;};
+ const startBtn=document.getElementById('openingStart');
+ if(startBtn&&!document.getElementById('continueBtn'))startBtn.textContent=secretTxt('20살로 돌아가기','Back to twenty','20歳に戻る');
 })();
 
 /* === 사진 보관함 (2026-12-24: 애드센스 심사 기간 임시 조치) ===
