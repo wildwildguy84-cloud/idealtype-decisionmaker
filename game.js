@@ -291,7 +291,7 @@ function yearScreen(){migrateSave();saveProgress(true);const y=G.year;
  story.innerHTML=nameHtml(matched.length
   ? '✔ '+T('인연 매치 클리어 · ','Match cleared · ','縁マッチ達成 · ')+matched.map(c=>c.n).join(', ')+' · '+T('이야기는 계속됩니다','the story goes on','物語は続く')
   : _tc?('🎯 '+_tc.n+T(' 공략 중 · 만남 ',' target · meetings ',' 攻略中 · 出会い ')+(G.meets[_tc.k]||0)+'/3 · '+T('호감도 ','affection ','好感度 ')+(G.bonds[_tc.k]||0)+'/55 · '+STATN[_tc.pref[0]]+' '+(G.stats[_tc.pref[0]]||0)+'/'+_tc.pref[1]+((typeof rumorLine==='function'&&rumorLine())?'\n'+rumorLine():''))
-  : ((typeof rumorLine==='function'&&rumorLine())||YEARSTORY[y]||''));
+  : ((typeof rumorLine==='function'&&rumorLine())||YEARSTORY[y]||''))+(dramaState().rumor>0?'\n'+T('🗣️ 소문 게이지 ','🗣️ Rumor gauge ','🗣️ 噂ゲージ ')+dramaState().rumor+'/3':'');
  const box=document.getElementById('choices');box.innerHTML='';box.style.gridTemplateColumns='';
  const done=G.sceneN||0,last=done>=sceneMax();
  const start=document.createElement('button');start.className='btn main story-start';start.id='storyStartBtn';
@@ -449,7 +449,7 @@ function runPlanRest(i,o,sl){
  if(G.schedN[sl]>=10&&!G.tenFired[sl]){G.tenFired[sl]=true;G.afterEnc=()=>runPlan(i+1);hintEvent();return;}/* v7.4: 같은 스케줄 10회 이상 — 임계당 1회 인연 재출현 */
  G.month=4*i+4;updMonth();
  try{setTimeout(()=>runPlan(i+1),500);}catch(e){runPlan(i+1);}/* v8.0: 진행 실패 시 즉시 재시도 폴백 */}
-function endYearCheck(recover=true){if(G.year===5&&G.restCompletedYear!==G.year){yearEndScene();return;}if(recover)G.hp=Math.min(hpMax(),G.hp+10+((G.stats.f||0)>0?G.stats.f+1:0));G.month=1;G.sceneN=0;updMonth();G.year++;if(G.year>=7)reveal();else yearEnd();/* v8.3: 7년 단축 */}/* v8.0: 연말 회복(+10+체력(>0)이면 체력+1 추가) + 연도 진행·인연 조우 복원 */
+function endYearCheck(recover=true){if(G.year===5&&G.restCompletedYear!==G.year){yearEndScene();return;}dramaYearEndMark();if(recover)G.hp=Math.min(hpMax(),G.hp+10+((G.stats.f||0)>0?G.stats.f+1:0));G.month=1;G.sceneN=0;updMonth();G.year++;if(G.year>=7)reveal();else yearEnd();/* v8.3: 7년 단축 */}/* v8.0: 연말 회복(+10+체력(>0)이면 체력+1 추가) + 연도 진행·인연 조우 복원 */
 const HINT_CAST=['soeun','chloe','luna','rachel','mia','hayoon','sera','nana','hadi','jiyu','jiho','derek','orion','adam','gangsan','luca','teo','maru','sion','kai'];/* v7.6: 20명 전원 */
 const HINTS={soeun:{line:__L('"이번 학기, 늘 같은 자리에서 책 읽던 사람… 나야. 다음엔 인사할게."'),hint:__L('📚 독서모임·도서관 쪽에서 마주칠 수 있어')},chloe:{line:__L('"방금 그 리프, 음정 좋았어! 합주실 밖에서 듣고 있었지."'),hint:__L('🎸 밴드동아리에서 만날 수 있어')},luna:{line:__L('"러닝머신 옆 사람, 숨 하나 안 차리나? 같이 달릴래?"'),hint:__L('🏋️ 체육관 등록에서 만날 수 있어')},jiho:{line:__L('"새벽 편의점 단골이시죠? 오늘도 캔커피 챙겨가세요."'),hint:__L('🏪 편의점 알바에서 만날 수 있어')},luca:{line:__L('"오늘 브런치는 내가 살게. 대신 다음엔 얘기 좀 해줘."'),hint:__L('☕ 카페 투어 취미에서 만날 수 있어')},rachel:{line:__L('"그 코드, 한 줄이면 고쳐져. 코딩스터디에서 보겠어?"'),hint:__L('💻 코딩스터디에서 만날 수 있어')},sera:{line:__L('"이 문제 3분 안에 풀면 과외해줄게. 도전해볼래?"'),hint:__L('📖 과외 알바에서 만날 수 있어')},nana:{line:__L('"카메라 앞에서 저런 눈 처음이야. 다음 촬영에서 또 보자."'),hint:__L('⭐ 모델 일에서 만날 수 있어')},
  hayoon:{line:__L('"연대기 노트 정리하는데… 옆자리, 비어 있어."'),hint:__L('📚 도서관 데이트 취미에서 만날 수 있어')},
@@ -789,6 +789,7 @@ function encounter(c,flavor,sceneKey){show('s2');eventBackdrop(sceneKey||LOCATIO
   const need=c.pref[0],needV=c.pref[1];
   const dpv=G.stats[need]||0;const dp=Math.min(90,50+(dpv>=needV?20:0)+(dpv>=8?20:0));
   const b3=document.createElement('button');b3.className='btn main';b3.textContent=secretTxt('💝 데이트 신청해보기','💝 Ask for a date','💝 デートに誘う');
+  if(dramaState().dateRejectY[c.k]===G.year){b3.disabled=true;b3.textContent=secretTxt('💝 올해는 데이트 신청을 거절당했다','💝 Date refused this year','💝 今年はデートを断られた');}
   b3.onclick=()=>{if(b3.disabled)return;box.querySelectorAll('button').forEach(x=>x.disabled=true);G.hp=Math.max(0,G.hp-5);
    if((G.gold||0)<DATE_COST){/* 돈이 없어서 저렴한 데이트로 갈리는 장면: 벌칙이 아니라 이야기로 */
     const type=CHEAP_DATE_TYPE[c.k]||'cool';
@@ -809,12 +810,19 @@ function encounter(c,flavor,sceneKey){show('s2');eventBackdrop(sceneKey||LOCATIO
    TT.send({event_type:'answer',question_id:'date'+G.enc,question_text:'date:'+c.k,choice_text:'fail@'+dp+'%'});
    const proceed=()=>{if(G.afterEnc){const f=G.afterEnc;G.afterEnc=null;f();}else endYearCheck();};
    if(window.pogl&&pogl.inShell&&typeof poglDateFailed==='function'){poglDateFailed(c,dp,proceed);return;}
-   encReact(secretTxt('“…미안, 아직은 조금 어색해. 다음에 또 봐.”','“…Sorry, it still feels a bit awkward. See you again.”','「…ごめん、まだ少しぎこちない。また会おう。」'),[]);};
+   dramaState().dateRejectY[c.k]=G.year;
+   const fb0=G.bonds[c.k]||0;G.bonds[c.k]=Math.max(0,fb0-3);
+   encReact(secretTxt('“…미안, 아직은 조금 어색해. 올해는 이 얘기, 여기까지 하자.”','“…Sorry, it still feels awkward. Let’s leave it here this year.”','「…ごめん、まだぎこちない。今年はこの話、ここまでにしよう。」'),
+    [{label:c.n+' '+__L('호감도'),before:fb0,after:G.bonds[c.k]||0,max:100,bond:true},
+     {label:secretTxt('잔액(만원)','Balance (10k won)','残高(万ウォン)'),before:g0,after:G.gold,max:Math.max(100,g0)}]);};
   box.appendChild(b3);
   mk2(__L('💗 조금 더 다가가 본다'),{c:1});
  }else{
   mk2(__L('💗 조금 더 다가가 본다'),{c:1});
-  mk2(__L('🤝 먼저 친구가 되자'),{h:1});
+  dramaAbstainBtn(box,c,()=>{
+   const go=document.createElement('button');go.className='btn main';go.textContent=secretTxt('다음 ▶','Next ▶','次へ ▶');
+   go.onclick=()=>{if(go.disabled)return;go.disabled=true;if(G.afterEnc){const f=G.afterEnc;G.afterEnc=null;f();}else endYearCheck();};
+   box.innerHTML='';box.appendChild(go);});
  }
 }
 
@@ -899,7 +907,7 @@ function final(c){if(G.year<7)return;
  hadi:__L('부서진 스피커를 고치던 손이 지금은 내 인생을 고쳐주는 중이다. 말보다 손이 빠른 다정함에 감사한다.'),
  jiyu:__L('새벽 편의점에서 우유를 빼줬던 사람이 지금은 내 밤을 다 챙겨주는 사람이다. 7년이 흐른 지금은 말하지 않아도 서로를 안다.')}[c.k];
  document.getElementById('fEpi').innerHTML='<div style="font-weight:800;margin-bottom:4px">📖 '+c.n+__L('의 후일담</div>')+(EPILOGUE[c.k]||__L('그리고 ')+c.n+__josa(c.n,'은는')+__L(' 나와 함께 저마다의 7년을 기억한다.'));/* v8.3: 엔딩 후일담 */
- document.getElementById('fDesc').textContent=(r.jobDesc?__L('【직업 이야기】 ')+r.jobDesc+' ':'')+__L('\n【인연 이야기】 ')+(kind||'');}
+ document.getElementById('fDesc').textContent=(r.jobDesc?__L('【직업 이야기】 ')+r.jobDesc+' ':'')+__L('\n【인연 이야기】 ')+(kind||'')+dramaEpilogueLine(c);}
 /* === 목표 인연 공략 (2026-12-23) ===
    만난 인연에서 관심 인연을 지정하면 이야기·이벤트가 그 사람 중심으로 이어지고,
    선호 스탯·선물·엔딩 조건 진행도를 보여준다. 지정 변경·해제 가능. */
@@ -1353,7 +1361,7 @@ renderDream();
  var orig=window.bondUp;
  window.bondUp=function(c,v){
   var pv=(G.stats&&G.stats[c.pref[0]])||0;
-  var cap=Math.max(20,pv*7); /* 선호 스탯 3이면 24까지, 7이면 56까지. 하한 20으로 초반 막힘 방지 */
+  var cap=Math.max(20,pv*7-(dramaState().dark[c.k]?15:0)); /* 선호 스탯 3이면 24까지, 7이면 56까지. 하한 20으로 초반 막힘 방지 */
   var b0=G.bonds[c.k]||0;
   if(v>0&&b0+v>cap){
    v=Math.max(0,cap-b0);
@@ -1561,7 +1569,7 @@ function showEventCard(ev,backdropKey,done){
  const story=document.getElementById('encStory');
  story.innerHTML=nameHtml(evFill(ev.text,c));
  const box=document.getElementById('encChoices');box.innerHTML='';
- ev.choices.slice(0,2).forEach(ch=>{
+ ev.choices.slice(0,1).forEach(ch=>{
   const b=document.createElement('button');b.className='btn';
   b.innerHTML=nameHtml(evFill(ch.label,c));
   b.onclick=()=>{if(b.disabled)return;
@@ -1573,7 +1581,12 @@ function showEventCard(ev,backdropKey,done){
    go.textContent=EV_MISC.continue;
    go.onclick=()=>{if(go.disabled)return;go.disabled=true;done();};
    box.appendChild(go);};
-  box.appendChild(b);});}
+  box.appendChild(b);});
+ dramaAbstainBtn(box,c,()=>{
+  box.innerHTML='';
+  const go=document.createElement('button');go.className='btn main';go.textContent=EV_MISC.continue;
+  go.onclick=()=>{if(go.disabled)return;go.disabled=true;done();};
+  box.appendChild(go);});}
 function maybeScheduleEvent(i,o,done){
  if(G.evY!==G.year){G.evY=G.year;G.evN=0;}
  G.evSeen=G.evSeen||{};
@@ -1603,7 +1616,7 @@ function finalScene(done){
  const c=evTopChar();show('s2');eventBackdrop('ending');
  document.getElementById('encBadge').innerHTML=nameHtml(EV_MISC.finalTitle);
  const story=document.getElementById('encStory');
- story.innerHTML=nameHtml(EV_MISC.finalText+' '+FORESHADOW[6]+(c?' '+evFill(EV_MISC.finalTop,c):'')
+ story.innerHTML=nameHtml(EV_MISC.finalText+' '+FORESHADOW[6]+dramaFinalLine()+(c?' '+evFill(EV_MISC.finalTop,c):'')
    +' ('+evFill(EV_MISC.collection,c)+')');
  const box=document.getElementById('encChoices');box.innerHTML='';
  const opts=[
@@ -2365,7 +2378,7 @@ function migrateSave(){/* 군대·스케줄 시절 저장 정리: 연차·스탯
  if(G.mil||G.milY||G.discharged){delete G.mil;delete G.milY;delete G.discharged;}
  G.plan=[];
  if(G.sceneN==null)G.sceneN=G.month?Math.min(2,Math.floor(((G.month||1)-1)/4)):0;
- G.frameSeen=G.frameSeen||{};G.foreshadowDone=G.foreshadowDone||{};}
+ G.frameSeen=G.frameSeen||{};G.foreshadowDone=G.foreshadowDone||{};dramaState();}
 function pickSceneChar(){
  const pool=datePool().filter(availableContact);if(!pool.length)return null;
  if(G.visitBoost){const vc=pool.find(c=>c.k===G.visitBoost);G.visitBoost=null;if(vc)return vc;}
@@ -2416,6 +2429,7 @@ function sceneBtn(box,label,hint,fn,opts){const b=document.createElement('button
 function startScene(){
  migrateSave();
  if((G.sceneN||0)>=sceneMax()){yearEndScene();return;}
+ if(dramaStartHook())return;
  G.month=(G.sceneN||0)*4+1;updMonth();
  const c=pickSceneChar();if(!c){yearEndScene();return;}
  const frame=pickFrame(c);
@@ -2472,7 +2486,7 @@ function renderScene(c,frame){
     box.innerHTML='';
     const head2=document.createElement('p');head2.className='scene-q';
     head2.textContent=T('어떻게 할까?','What will you do?','どうする？');box.appendChild(head2);
-    frame.resp.slice(0,2).forEach((r,ri)=>{
+    frame.resp.slice(0,1).forEach((r,ri)=>{
      sceneBtn(box,evFill(r.t,c),'',()=>{
       const bars2=applySceneFx(r,c);
       recordMeet(c);
@@ -2492,11 +2506,17 @@ function renderScene(c,frame){
        }else nextBtn();
       });
      });});
+    dramaAbstainBtn(box,c,()=>{
+     recordMeet(c);
+     G.sceneN=(G.sceneN||0)+1;G.lastChoice=frame.id+'-abstain';saveProgress(true);
+     box.innerHTML='';
+     sceneBtn(box,(G.sceneN>=sceneMax())?T('연말로 →','To year-end →','年末へ →'):T('다음 이야기 →','Next story →','次の物語へ →'),'',()=>afterScene(),{main:true});
+    });
    });
   });});}
 function afterScene(){
- maybeMysteryEvent(()=>maybeSecretEvent(()=>maybeCareEvent(()=>maybeRivalEvent(()=>maybeRumorEvent(()=>maybeSceneEvent(()=>{
-  if((G.sceneN||0)>=sceneMax())yearEndScene();else yearScreen();}))))));}
+ maybeDramaRumor(()=>maybeMysteryEvent(()=>maybeSecretEvent(()=>maybeCareEvent(()=>maybeRivalEvent(()=>maybeRumorEvent(()=>maybeSceneEvent(()=>{
+  if((G.sceneN||0)>=sceneMax())yearEndScene();else yearScreen();})))))));}
 function maybeSceneEvent(done){
  if(G.evY!==G.year){G.evY=G.year;G.evN=0;}
  G.evSeen=G.evSeen||{};
@@ -2801,6 +2821,648 @@ function maybeRivalEvent(done){
   r.bond[target.k]=rb0+gain;
   finish(sc.stayReact,
    [{label:T('라이벌 ','Rival ','ライバル ')+rival.n,before:rb0,after:r.bond[target.k],max:100,bond:true}]);});}
+
+/* === 드라마 강화 (2026-12-25) ===
+   선택 대가 / 캐릭터 비밀·위기 / 되돌릴 수 없는 순간.
+   개인 위기 = 세계 위기의 축소판. 흑화 방지 성공 수가 진엔딩 복선. */
+const DRAMA_CRISIS={
+  soeun: {
+    badge: ["원고 유출", "Leaked Manuscript", "原稿流出"],
+    intro: [
+      "소은이 떨리는 손으로 휴대폰을 내밀며 말했다. \"내 원고가 단톡에 올라왔어, 그거 진짜 있었던 일이야.\"",
+      "Soeun held out her phone with trembling hands. \"Someone posted my manuscript in the group chat, and it really happened.\"",
+      "ソウンは震える手でスマホを差し出した。「私の原稿がグループチャットに上がってる、あれ本当にあったことなの」"
+    ],
+    help: ["유출한 사람을 찾아가 원고를 회수한다", "Find who leaked it and get the manuscript back", "流出させた人を訪ねて原稿を取り戻す"],
+    helpReact: [
+      "\"고마워, 혼자였으면 그냥 울고만 있었을 거야.\"",
+      "\"Thank you, alone I would have just sat there crying.\"",
+      "「ありがとう、一人だったら泣いてるだけだった」"
+    ],
+    avoid: ["모른 척하고 소문이 가라앉길 기다린다", "Pretend not to know and wait for it to blow over", "知らないふりをして噂が収まるのを待つ"],
+    avoidReact: [
+      "\"그래, 네가 보기엔 별일 아니겠지.\"",
+      "\"Right, I guess it is no big deal to you.\"",
+      "「そうだよね、あなたには大したことじゃないよね」"
+    ],
+    lie: true,
+    cost: "gold"
+  },
+  chloe: {
+    badge: ["공연 당일", "Show Day", "公演当日"],
+    intro: [
+      "무대 뒤 복도에서 클로이가 신발 끈도 못 묶은 채 앉아 있었다. \"나 못 나가, 사람들이 다 나만 볼 것 같아.\"",
+      "Backstage, Chloe sat with her shoelaces still untied. \"I can't go out there, it feels like everyone will be staring at me.\"",
+      "舞台裏の廊下でクロエは靴紐も結べずに座っていた。「出られない、みんな私だけ見てる気がする」"
+    ],
+    help: ["클로이 옆에 서서 같이 무대로 나간다", "Stand beside Chloe and walk onstage with her", "クロエの隣に立って一緒に舞台へ出る"],
+    helpReact: [
+      "\"옆에 있어 줘서 고마워, 이제 좀 숨이 쉬어져.\"",
+      "\"Thanks for staying beside me, I can finally breathe.\"",
+      "「そばにいてくれてありがとう、やっと息ができる」"
+    ],
+    avoid: ["혼자 진정할 때까지 문밖에 서 있는다", "Wait outside the door until she calms down alone", "一人で落ち着くまでドアの外で待つ"],
+    avoidReact: [
+      "\"괜찮아, 나 혼자서도 어떻게든 해볼게.\"",
+      "\"It's fine, I'll figure it out on my own somehow.\"",
+      "「大丈夫、一人でなんとかしてみる」"
+    ],
+    lie: false,
+    cost: "stat"
+  },
+  luna: {
+    badge: ["귀환 명령", "Recall Order", "帰還命令"],
+    intro: [
+      "루나가 하늘을 보며 작은 송신기를 껐다. \"돌아가라는 신호가 왔어, 이번엔 무시하면 안 될 것 같아.\"",
+      "Luna switched off her small transmitter, looking at the sky. \"The signal telling me to return came, and this time I don't think I can ignore it.\"",
+      "ルナは空を見ながら小さな送信機を切った。「帰れっていう信号が来た、今度は無視できなさそう」"
+    ],
+    help: ["오늘 하루 루나와 가고 싶었던 곳을 전부 간다", "Spend today going everywhere Luna wanted to go", "今日一日、ルナと行きたかった場所を全部回る"],
+    helpReact: [
+      "\"오늘은 기록에 남길 게 많네, 고마워.\"",
+      "\"Today gave me a lot to record, thank you.\"",
+      "「今日は記録に残すことが多いね、ありがとう」"
+    ],
+    avoid: ["못 들은 척하고 평소처럼 헤어진다", "Pretend not to hear and part ways as usual", "聞こえなかったふりをして普段通りに別れる"],
+    avoidReact: [
+      "\"그래, 평소처럼 지내는 게 제일 좋지.\"",
+      "\"Right, carrying on as usual is best.\"",
+      "「そうだね、いつも通りが一番だよね」"
+    ],
+    lie: true,
+    cost: "time"
+  },
+  rachel: {
+    badge: ["연구실 폐쇄", "Lab Closure", "研究室閉鎖"],
+    intro: [
+      "레이첼이 충전 케이블을 가방 깊이 넣으며 말했다. \"연구실이 닫힌대, 내 기록도 같이 정리될 거야.\"",
+      "Rachel tucked her charging cable deep into her bag. \"They're closing the lab, and my records will be disposed of with it.\"",
+      "レイチェルは充電ケーブルをバッグの奥にしまった。「研究室が閉まるって、私の記録も一緒に処分される」"
+    ],
+    help: ["레이첼이 머물 곳과 충전할 곳을 마련한다", "Find Rachel a place to stay and charge", "レイチェルが滞在して充電できる場所を用意する"],
+    helpReact: [
+      "\"정말 나를 숨겨줄 생각이야? 고마워.\"",
+      "\"You would really hide me? Thank you.\"",
+      "「本当に私をかくまってくれるの？ありがとう」"
+    ],
+    avoid: ["아무것도 모르는 척 연구실을 나선다", "Leave the lab pretending to know nothing", "何も知らないふりをして研究室を出る"],
+    avoidReact: [
+      "\"그래, 네가 나설 일은 아니지.\"",
+      "\"Right, this isn't your problem to step into.\"",
+      "「そうだよね、あなたが出てくることじゃない」"
+    ],
+    lie: true,
+    cost: "gold"
+  },
+  mia: {
+    badge: ["카페 소동", "Café Incident", "カフェの騒ぎ"],
+    intro: [
+      "주문이 밀린 카페에서 미아가 컵을 든 채 멈춰 섰다. \"괜찮… 아요, 잠깐만…\"",
+      "In the crowded café, Mia froze with a cup in her hand. \"I'm o… kay, just a moment…\"",
+      "注文が混み合うカフェでミアはカップを持ったまま止まった。「大丈…夫です、少しだけ…」"
+    ],
+    help: ["미아를 안아 주방으로 데려간다", "Hold Mia and take her into the kitchen", "ミアを抱きかかえて厨房へ連れて行く"],
+    helpReact: [
+      "\"손님들 앞인데도 안아줘서 고마워요.\"",
+      "\"Thank you for holding me even in front of the customers.\"",
+      "「お客さんの前なのに抱きしめてくれてありがとう」"
+    ],
+    avoid: ["전원을 끄고 창고에 숨긴다", "Switch her off and hide her in the storeroom", "電源を切って倉庫に隠す"],
+    avoidReact: [
+      "\"왜 꺼버렸어요? 나, 무서웠는데.\"",
+      "\"Why did you switch me off? I was scared.\"",
+      "「どうして切ったんですか？私、怖かったのに」"
+    ],
+    lie: true,
+    cost: "bond"
+  },
+  hayoon: {
+    badge: ["서원 전날", "Night Before the Vows", "誓願の前夜"],
+    intro: [
+      "밤늦게 성당 앞, 하윤이 문을 열지 못한 채 서 있었다. \"내일 서원을 갱신하면, 오늘 같은 마음은 접어야 해.\"",
+      "Late at night outside the chapel, Hayoon stood unable to open the door. \"If I renew my vows tomorrow, I have to put feelings like tonight's away.\"",
+      "夜遅く聖堂の前で、ハユンはドアを開けられずに立っていた。「明日誓願を更新したら、今夜みたいな気持ちはしまわなきゃ」"
+    ],
+    help: ["하윤의 손을 잡고 오늘 밤만 같이 걷자고 한다", "Take Hayoon's hand and ask her to walk with you tonight", "ハユンの手を取って今夜だけ一緒に歩こうと言う"],
+    helpReact: [
+      "\"오늘 밤만, 딱 오늘 밤만 네 옆에 있을게.\"",
+      "\"Just tonight, I'll stay beside you just for tonight.\"",
+      "「今夜だけ、今夜だけあなたの隣にいる」"
+    ],
+    avoid: ["아무 말 없이 하윤을 안으로 들여보낸다", "Silently let Hayoon go inside", "何も言わずにハユンを中へ入れる"],
+    avoidReact: [
+      "\"그래, 이게 맞는 거겠지. 잘 자.\"",
+      "\"Right, this must be the right thing. Good night.\"",
+      "「そう、これが正しいんだよね。おやすみ」"
+    ],
+    lie: false,
+    cost: "bond"
+  },
+  sera: {
+    badge: ["투자 실패", "Failed Investment", "投資の失敗"],
+    intro: [
+      "세라가 고지서를 접어 가방에 넣으며 웃었다. \"괜찮아, 이번 달만 넘기면 돼.\"",
+      "Sera folded the bill into her bag with a smile. \"I'm fine, I just need to get through this month.\"",
+      "セラは請求書を畳んでバッグに入れながら笑った。「大丈夫、今月さえ乗り切ればいいの」"
+    ],
+    help: ["세라에게 돈을 빌려준다", "Lend Sera the money", "セラにお金を貸す"],
+    helpReact: [
+      "\"빌리는 거야, 꼭 갚을게. 정말 고마워.\"",
+      "\"It's a loan, I'll pay it back. Thank you, really.\"",
+      "「借りるだけ、必ず返す。本当にありがとう」"
+    ],
+    avoid: ["괜찮다는 말을 믿고 자리에서 일어난다", "Take her word for it and get up to leave", "大丈夫という言葉を信じて席を立つ"],
+    avoidReact: [
+      "\"응, 걱정 마. 나 세라잖아.\"",
+      "\"Yeah, don't worry. I'm Sera, after all.\"",
+      "「うん、心配しないで。私セラだよ」"
+    ],
+    lie: false,
+    cost: "gold"
+  },
+  nana: {
+    badge: ["촬영 중단", "Shoot Halted", "撮影中断"],
+    intro: [
+      "카메라가 꺼진 뒤에도 나나는 한참을 울었다. \"이 장면, 절대 올리지 말아 달라고 해줘.\"",
+      "Even after the camera stopped, Nana kept crying for a long time. \"Please tell them never to upload this scene.\"",
+      "カメラが止まってもナナはしばらく泣いていた。「この場面、絶対に上げないでって言って」"
+    ],
+    help: ["촬영 스태프에게 영상 삭제를 부탁한다", "Ask the crew to delete the footage", "撮影スタッフに映像の削除を頼む"],
+    helpReact: [
+      "\"고마워, 오늘은 카메라 없이 울어도 되겠다.\"",
+      "\"Thank you, today I get to cry without a camera.\"",
+      "「ありがとう、今日はカメラなしで泣いてもいいんだ」"
+    ],
+    avoid: ["편집본이 올라가는 걸 지켜본다", "Watch as the edited video goes up", "編集版が上がるのを見ている"],
+    avoidReact: [
+      "\"조회수는 오르겠네, 그거면 됐지 뭐.\"",
+      "\"Views will go up, I guess that's enough.\"",
+      "「再生数は伸びるだろうね、それでいいか」"
+    ],
+    lie: false,
+    cost: "bond"
+  },
+  hadi: {
+    badge: ["귀환선 완성", "Ship Repaired", "帰還船完成"],
+    intro: [
+      "하디가 공구함을 닫으며 말했다. \"배는 다 고쳤어, 이제 떠나기만 하면 돼.\"",
+      "Hadi closed her toolbox. \"The ship is all fixed, now I just have to leave.\"",
+      "ハディは工具箱を閉じた。「船は全部直った、あとは出発するだけ」"
+    ],
+    help: ["떠나기 전에 하고 싶은 말을 전부 한다", "Say everything you want to say before she leaves", "出発前に言いたいことを全部言う"],
+    helpReact: [
+      "\"그런 말, 떠나기 전에 들어서 다행이야.\"",
+      "\"I'm glad I heard that before leaving.\"",
+      "「そんな言葉、出発前に聞けてよかった」"
+    ],
+    avoid: ["귀환선 부품을 몰래 빼서 숨긴다", "Secretly remove and hide a part of her ship", "帰還船の部品をこっそり外して隠す"],
+    avoidReact: [
+      "\"부품이 없어졌어, 누가 손댄 거지?\"",
+      "\"A part is missing, who touched it?\"",
+      "「部品がなくなってる、誰が触ったの？」"
+    ],
+    lie: true,
+    cost: "bond"
+  },
+  jiyu: {
+    badge: ["문자의 진실", "Truth About the Text", "メッセージの真実"],
+    intro: [
+      "지유가 오래된 문자 화면을 보여줬다. \"처음 그 문자, 사실 내가 보낸 게 아니야.\"",
+      "Jiyu showed you the old text message. \"That first text, I actually didn't send it.\"",
+      "ジユは古いメッセージ画面を見せた。「最初のあのメッセージ、実は私が送ったんじゃない」"
+    ],
+    help: ["누가 보냈는지 같이 알아본다", "Look into who sent it together", "誰が送ったのか一緒に調べる"],
+    helpReact: [
+      "\"무서웠는데, 같이 알아봐 준다니 든든해.\"",
+      "\"I was scared, but having you look into it with me helps.\"",
+      "「怖かったけど、一緒に調べてくれるなら心強い」"
+    ],
+    avoid: ["모른 척하고 화면을 꺼버린다", "Pretend not to care and turn the screen off", "知らないふりをして画面を消す"],
+    avoidReact: [
+      "\"그래, 지나간 일은 그냥 두자.\"",
+      "\"Right, let's just leave the past alone.\"",
+      "「そうだね、過ぎたことはそのままにしよう」"
+    ],
+    lie: true,
+    cost: "time"
+  },
+  jiho: {
+    badge: ["비교당한 날", "Compared Again", "比べられた日"],
+    intro: [
+      "지호가 웃으며 컵만 만지작거렸다. \"역시 그 사람 옆에 서면 나는 좀 작아 보이죠.\"",
+      "Jiho smiled while fiddling with his cup. \"Next to him, I do look a little small, don't I.\"",
+      "ジホは笑いながらカップをいじっていた。「やっぱりあの人の隣だと、僕は少し小さく見えますよね」"
+    ],
+    help: ["지호 편에서 그 말을 바로잡는다", "Take Jiho's side and set the record straight", "ジホの味方をしてその言葉を正す"],
+    helpReact: [
+      "\"편들어줘서 고마워요, 오늘은 어깨 펴고 갈게요.\"",
+      "\"Thank you for taking my side, I'll walk tall today.\"",
+      "「味方してくれてありがとう、今日は胸を張って帰ります」"
+    ],
+    avoid: ["아무 말 없이 화제를 돌린다", "Change the subject without saying anything", "何も言わずに話題を変える"],
+    avoidReact: [
+      "\"하하, 그렇죠. 다른 얘기 해요.\"",
+      "\"Haha, right. Let's talk about something else.\"",
+      "「はは、そうですよね。別の話をしましょう」"
+    ],
+    lie: false,
+    cost: "bond"
+  },
+  derek: {
+    badge: ["손목 부상", "Wrist Injury", "手首のけが"],
+    intro: [
+      "데릭이 붕대 감은 손목을 소매로 가렸다. \"오늘 공연만 넘기면 돼, 제발 말리지 마.\"",
+      "Derek hid his bandaged wrist under his sleeve. \"I just need to get through tonight's show, please don't stop me.\"",
+      "デリックは包帯を巻いた手首を袖で隠した。「今日の公演さえ乗り切ればいい、頼むから止めないで」"
+    ],
+    help: ["공연을 취소하고 병원부터 가자고 한다", "Tell him to cancel the show and see a doctor first", "公演を中止してまず病院へ行こうと言う"],
+    helpReact: [
+      "\"화가 나는데, 네 말이 맞는 것도 알아.\"",
+      "\"I'm angry, but I know you're right.\"",
+      "「腹が立つけど、君の言う通りなのも分かってる」"
+    ],
+    avoid: ["못 본 척하고 공연장으로 보낸다", "Pretend not to notice and send him to the venue", "見なかったふりをして会場へ送り出す"],
+    avoidReact: [
+      "\"고마워, 오늘 무대 꼭 찢어놓을게.\"",
+      "\"Thanks, I'll tear up that stage tonight.\"",
+      "「ありがとう、今夜のステージ絶対に決める」"
+    ],
+    lie: true,
+    cost: "bond"
+  },
+  orion: {
+    badge: ["내기의 진실", "Truth of the Bet", "賭けの真実"],
+    intro: [
+      "오리온이 처음으로 시선을 피했다. \"루나랑 한 내기, 네가 알아버렸네.\"",
+      "Orion avoided your eyes for the first time. \"So you found out about my bet with Luna.\"",
+      "オリオンは初めて視線を逸らした。「ルナとの賭け、知っちゃったんだね」"
+    ],
+    help: ["오리온에게 직접 이유를 묻는다", "Ask Orion directly why he did it", "オリオンに直接理由を聞く"],
+    helpReact: [
+      "\"따져줘서 고맙다고 하면 이상한가, 솔직히 말할게.\"",
+      "\"Is it strange to thank you for confronting me? I'll be honest.\"",
+      "「問い詰めてくれてありがとうって変かな、正直に話すよ」"
+    ],
+    avoid: ["모른 척하고 오리온 편을 든다", "Pretend not to know and take Orion's side", "知らないふりをしてオリオンの味方をする"],
+    avoidReact: [
+      "\"역시 넌 내 편이네, 그거면 됐어.\"",
+      "\"You're on my side after all, that's enough.\"",
+      "「やっぱり君は僕の味方だね、それで十分」"
+    ],
+    lie: true,
+    cost: "bond"
+  },
+  adam: {
+    badge: ["무너진 계획", "Broken Plan", "崩れた計画"],
+    intro: [
+      "아담이 찢어진 계획표를 한참 바라봤다. \"다 어긋났어, 이제 뭘 해야 할지 모르겠어.\"",
+      "Adam stared at his torn schedule for a long time. \"Everything fell apart, I don't know what to do now.\"",
+      "アダムは破れた計画表をしばらく見つめていた。「全部ずれた、もう何をすればいいか分からない」"
+    ],
+    help: ["계획표 없이 아담과 하루를 보낸다", "Spend the day with Adam without any schedule", "計画表なしでアダムと一日を過ごす"],
+    helpReact: [
+      "\"계획 없이도 하루가 가네, 신기하다.\"",
+      "\"The day passes even without a plan, how strange.\"",
+      "「計画がなくても一日は過ぎるんだね、不思議だ」"
+    ],
+    avoid: ["혼자 정리할 시간을 준다며 떠난다", "Leave him alone to sort things out", "一人で整理する時間をあげると言って去る"],
+    avoidReact: [
+      "\"그래, 혼자 정리해볼게.\"",
+      "\"Right, I'll sort it out alone.\"",
+      "「そうだね、一人で整理してみる」"
+    ],
+    lie: false,
+    cost: "time"
+  },
+  gangsan: {
+    badge: ["가족의 반대", "Family Opposition", "家族の反対"],
+    intro: [
+      "강산이 집 앞에서 한참 서 있었다. \"우리 집은 내가 별 얘기만 하면 다 반대해.\"",
+      "Gangsan stood outside his house for a long time. \"My family opposes everything whenever I talk about the stars.\"",
+      "ガンサンは家の前でしばらく立っていた。「うちは僕が星の話をすると全部反対する」"
+    ],
+    help: ["강산과 함께 집에 들어가 이야기한다", "Go inside with Gangsan and talk to his family", "ガンサンと一緒に家に入って話す"],
+    helpReact: [
+      "\"같이 들어가 줘서 고마워, 혼자였으면 못 했어.\"",
+      "\"Thanks for going in with me, I couldn't have done it alone.\"",
+      "「一緒に入ってくれてありがとう、一人じゃ無理だった」"
+    ],
+    avoid: ["가족 일이라며 혼자 들여보낸다", "Send him in alone, saying it's a family matter", "家族のことだと言って一人で入らせる"],
+    avoidReact: [
+      "\"그래, 이건 내가 넘을 벽이지.\"",
+      "\"Right, this is my wall to climb.\"",
+      "「そうだね、これは僕が越える壁だ」"
+    ],
+    lie: false,
+    cost: "time"
+  },
+  luca: {
+    badge: ["가게의 위기", "Shop in Crisis", "店の危機"],
+    intro: [
+      "루카가 빈 가게에서 메뉴판을 닦고 있었다. \"이번 달 임대료도 못 내면 문 닫아야 해.\"",
+      "Luca was wiping the menu board in his empty shop. \"If I can't pay this month's rent, I have to close.\"",
+      "ルカは空の店でメニュー表を拭いていた。「今月の家賃も払えなければ店を閉めなきゃ」"
+    ],
+    help: ["가게를 살릴 돈을 보태고 같이 일한다", "Chip in money to save the shop and work alongside him", "店を救うお金を出して一緒に働く"],
+    helpReact: [
+      "\"이 은혜는 요리로 갚을게, 평생.\"",
+      "\"I'll repay this with food, for the rest of my life.\"",
+      "「この恩は料理で返す、一生」"
+    ],
+    avoid: ["힘내라는 말만 남기고 가게를 나선다", "Leave the shop with only a word of encouragement", "頑張れとだけ言って店を出る"],
+    avoidReact: [
+      "\"응, 힘낼게. 와줘서 고마워.\"",
+      "\"Yeah, I'll hang in there. Thanks for coming.\"",
+      "「うん、頑張る。来てくれてありがとう」"
+    ],
+    lie: false,
+    cost: "gold"
+  },
+  teo: {
+    badge: ["감정 폭발", "Emotional Outburst", "感情の爆発"],
+    intro: [
+      "테오가 처음으로 목소리를 높였다. \"계산대로 안 되는 건 너 하나뿐이야.\"",
+      "Teo raised his voice for the first time. \"You're the only thing that never goes according to calculation.\"",
+      "テオは初めて声を荒らげた。「計算通りにいかないのは君だけだ」"
+    ],
+    help: ["논리 없이 테오의 말을 끝까지 듣는다", "Listen to Teo to the end, without logic", "論理なしでテオの話を最後まで聞く"],
+    helpReact: [
+      "\"끝까지 들어준 건 처음이야, 고마워.\"",
+      "\"You're the first person who listened to the end, thank you.\"",
+      "「最後まで聞いてくれたのは初めてだ、ありがとう」"
+    ],
+    avoid: ["대화를 끊고 자리를 떠난다", "Cut the conversation short and leave", "会話を切って席を立つ"],
+    avoidReact: [
+      "\"그래, 이게 효율적이겠지.\"",
+      "\"Right, this is the efficient thing to do.\"",
+      "「そうだね、これが効率的だろう」"
+    ],
+    lie: false,
+    cost: "time"
+  },
+  maru: {
+    badge: ["선수 생명", "Athletic Career", "選手生命"],
+    intro: [
+      "마루가 무릎 보호대를 풀며 말했다. \"다음 경기 뛰면 선수 생활 끝날 수도 있대.\"",
+      "Maru took off his knee brace. \"They say if I play the next game, my career could be over.\"",
+      "マルは膝のサポーターを外した。「次の試合に出たら選手生命が終わるかもしれないって」"
+    ],
+    help: ["경기를 쉬고 치료부터 받자고 한다", "Tell him to skip the game and get treatment first", "試合を休んでまず治療を受けようと言う"],
+    helpReact: [
+      "\"쉬는 것도 용기라는 말, 이제 알 것 같아.\"",
+      "\"I think I finally get that resting takes courage too.\"",
+      "「休むのも勇気だって言葉、やっと分かった気がする」"
+    ],
+    avoid: ["마루의 선택이라며 응원만 한다", "Just cheer him on, saying it's his choice", "マルの選択だと言って応援だけする"],
+    avoidReact: [
+      "\"응원 고마워, 후회 없이 뛸게.\"",
+      "\"Thanks for cheering, I'll play with no regrets.\"",
+      "「応援ありがとう、後悔なく走る」"
+    ],
+    lie: false,
+    cost: "bond"
+  },
+  sion: {
+    badge: ["표절 의혹", "Plagiarism Claim", "盗作疑惑"],
+    intro: [
+      "시온이 댓글 창을 닫으며 말했다. \"내 노래가 남의 거라는 말이 퍼지고 있어.\"",
+      "Sion closed the comments window. \"People are spreading claims that my song belongs to someone else.\"",
+      "シオンはコメント欄を閉じた。「私の歌が他人のものだって話が広がってる」"
+    ],
+    help: ["원곡 자료를 모아 해명을 돕는다", "Gather the original materials and help him clear it up", "原曲の資料を集めて釈明を手伝う"],
+    helpReact: [
+      "\"같이 싸워줘서 고마워, 노래 지킬 수 있겠다.\"",
+      "\"Thanks for fighting this with me, I think I can protect my song.\"",
+      "「一緒に戦ってくれてありがとう、歌を守れそう」"
+    ],
+    avoid: ["조용히 지나가길 바라며 침묵한다", "Stay silent, hoping it passes quietly", "静かに過ぎるのを願って沈黙する"],
+    avoidReact: [
+      "\"그래, 시간이 해결해주겠지.\"",
+      "\"Right, time will sort it out.\"",
+      "「そうだね、時間が解決してくれるだろう」"
+    ],
+    lie: false,
+    cost: "bond"
+  },
+  kai: {
+    badge: ["쓰러진 밤", "The Night He Collapsed", "倒れた夜"],
+    intro: [
+      "병실 침대에서 카이가 노트북부터 찾았다. \"메일만 확인하면 돼, 나 진짜 괜찮아.\"",
+      "From his hospital bed, Kai reached for his laptop first. \"I just need to check my email, I'm really fine.\"",
+      "病室のベッドでカイはまずノートパソコンを探した。「メールだけ確認すればいい、本当に大丈夫」"
+    ],
+    help: ["카이의 일을 대신 맡고 푹 쉬게 한다", "Take over Kai's work and let him rest properly", "カイの仕事を代わりに引き受けてゆっくり休ませる"],
+    helpReact: [
+      "\"네 덕분에 처음으로 푹 잤어, 고마워.\"",
+      "\"Thanks to you, I slept properly for the first time.\"",
+      "「君のおかげで初めてぐっすり眠れた、ありがとう」"
+    ],
+    avoid: ["괜찮다는 말을 믿고 노트북을 건넨다", "Believe he's fine and hand him the laptop", "大丈夫という言葉を信じてノートパソコンを渡す"],
+    avoidReact: [
+      "\"고마워, 메일만 보고 바로 쉴게.\"",
+      "\"Thanks, I'll just check my email and rest right away.\"",
+      "「ありがとう、メールだけ見てすぐ休む」"
+    ],
+    lie: false,
+    cost: "time"
+  }
+};
+function dramaState(){
+ if(!G.drama)G.drama={rumor:0,lies:0,neglect:{},dark:{},saved:{},crisisY:-1,crisisDone:{},dateRejectY:{},pendingConfess:null,rumorDone:false,secretY:-1};
+ const d=G.drama;
+ d.neglect=d.neglect||{};d.dark=d.dark||{};d.saved=d.saved||{};d.crisisDone=d.crisisDone||{};d.dateRejectY=d.dateRejectY||{};
+ return d;}
+function dramaTxt(a){return Array.isArray(a)?secretTxt(a[0],a[1],a[2]):a;}
+function dramaTopChar(){
+ const pool=datePool().filter(c=>(G.meets[c.k]||0)>0);
+ if(!pool.length)return null;
+ const tc=G.target&&pool.find(c=>c.k===G.target);if(tc)return tc;
+ return pool.sort((a,b)=>(G.bonds[b.k]||0)-(G.bonds[a.k]||0))[0];}
+function dramaAbstainCost(c){
+ /* 방관 대가: 라이벌 +10~16 (1.3배 반영), 인연 없으면 소문 +1 */
+ const bars=[];
+ if(c&&(G.meets[c.k]||0)>0){
+  const r=rivalryState(),rv=rivalOf(c),rb0=rivalBond(c);
+  const gain=rivalGain(8+Math.floor(Math.random()*5));
+  r.bond[c.k]=rb0+gain;
+  bars.push({label:T('라이벌 ','Rival ','ライバル ')+rv.n,before:rb0,after:r.bond[c.k],max:100,bond:true});
+ }else{
+  const d=dramaState();d.rumor=Math.min(3,d.rumor+1);
+  bars.push({label:T('소문','Rumor','噂'),before:d.rumor-1,after:d.rumor,max:3,bond:true});
+ }
+ return bars;}
+const DRAMA_ABSTAIN_LINES=[
+ T('아무것도 하지 않았다. 그 침묵이 생각보다 오래 남았다.','You did nothing. The silence lingered longer than expected.','何もしなかった。その沈黙が思ったより長く残った。'),
+ T('지켜보기만 했다. 기회는 조용히 지나갔다.','You only watched. The chance passed quietly.','見ているだけだった。機会は静かに過ぎた。'),
+ T('말을 삼켰다. 대신 누군가의 발걸음이 빨라졌다.','You swallowed your words. Someone else’s steps quickened instead.','言葉を飲み込んだ。代わりに誰かの足取りが速くなった。')];
+function dramaAbstainBtn(box,c,after){
+ sceneBtn(box,T('아무것도 안 한다','Do nothing','何もしない'),'',()=>{
+  const bars=dramaAbstainCost(c);
+  storyWithBars([DRAMA_ABSTAIN_LINES[Math.floor(Math.random()*DRAMA_ABSTAIN_LINES.length)]],bars);
+  saveProgress(true);
+  box.innerHTML='';
+  sceneBtn(box,T('다음 ▶','Next ▶','次へ ▶'),'',after,{main:true});
+ });}
+function dramaNeglect(c,lie){
+ const d=dramaState();
+ d.neglect[c.k]=(d.neglect[c.k]||0)+1;
+ if(lie){d.lies++;d.rumor=Math.min(3,d.rumor+1);}
+ if(d.neglect[c.k]>=2&&!d.dark[c.k]){
+  d.dark[c.k]=true;
+  return '\n'+c.n+': '+T('“됐어. 이제 기대 안 해.” 그 눈빛이 예전과 달라졌다.','“Forget it. I won’t expect anything anymore.” Something in their eyes changed.','「もういい。期待しない。」その目つきが前と変わった。');
+ }
+ return '';}
+function dramaCrisisScene(c){
+ const d=dramaState(),data=DRAMA_CRISIS[c.k];
+ if(!data)return false;
+ d.crisisY=G.year;d.crisisDone[c.k]=G.year;
+ show('s2');showVN(c,true);eventBackdrop(LOCATION_ART[c.place]||'campus',true);
+ document.getElementById('encBadge').innerHTML=nameHtml(dramaTxt(data.badge)+' · '+(G.year+1)+T('년차',' · Year '+(G.year+1),'年目'));
+ sceneSay(c,[dramaTxt(data.intro)]);
+ const box=document.getElementById('encChoices');box.innerHTML='';
+ const head=document.createElement('p');head.className='scene-q';
+ head.textContent=T('어떻게 할까?','What will you do?','どうする？');box.appendChild(head);
+ const finish=(txt,bars)=>{
+  storyWithBars([txt],bars);
+  box.innerHTML='';
+  G.sceneN=(G.sceneN||0)+1;G.lastChar=c.k;G.lastSceneChar=c.k;saveProgress(true);
+  sceneBtn(box,(G.sceneN>=sceneMax())?T('연말로 →','To year-end →','年末へ →'):T('다음 이야기 →','Next story →','次の物語へ →'),'',()=>afterScene(),{main:true});};
+ sceneBtn(box,dramaTxt(data.help),'',()=>{
+  const bars=[];const b0=G.bonds[c.k]||0;
+  if(data.cost==='gold'){const g0=G.gold||0;G.gold=Math.max(0,g0-40);
+   bars.push({label:T('잔액(만원)','Balance (10k won)','残高(万ウォン)'),before:g0,after:G.gold,max:Math.max(100,g0)});}
+  else if(data.cost==='time'){G.hp=Math.max(0,(G.hp||0)-5);}
+  else if(data.cost==='bond'){const dj=dateJealousy(c);bars.push(...dj.bars);}
+  else{const k=c.pref[0],v0=G.stats[k]||0;G.stats[k]=Math.max(0,v0-1);
+   bars.push({label:STATN[k],before:v0,after:G.stats[k],max:10});}
+  bondUp(c,12);recordMeet(c);
+  d.saved[c.k]=true;
+  bars.unshift({label:c.n+' '+T('호감도','affection','好感度'),before:b0,after:G.bonds[c.k]||0,max:100,bond:true});
+  renderGauges();renderRight();
+  finish(dramaTxt(data.helpReact),bars);
+ },{main:true});
+ sceneBtn(box,dramaTxt(data.avoid),'',()=>{
+  const bars=dramaAbstainCost(c);
+  const b0=G.bonds[c.k]||0;G.bonds[c.k]=Math.max(0,b0-6);recordMeet(c);
+  bars.unshift({label:c.n+' '+T('호감도','affection','好感度'),before:b0,after:G.bonds[c.k]||0,max:100,bond:true});
+  const darkLine=dramaNeglect(c,!!data.lie);
+  finish(dramaTxt(data.avoidReact)+darkLine,bars);
+ });
+ return true;}
+function dramaConfessScene(c){
+ const d=dramaState();d.pendingConfess=null;
+ const rv=rivalOf(c);
+ show('s2');showVN(c,true);eventBackdrop('campus',true);
+ document.getElementById('encBadge').innerHTML=nameHtml(T('💌 라이벌의 고백','💌 The Rival Confesses','💌 ライバルの告白'));
+ sceneSay(c,[
+  T('새 학기 첫날. '+rv.n+__josa(rv.n,'이가')+' '+c.n+' 앞에 서 있다. “나랑 사귀자. 진심이야.” 주변이 조용해진다.',
+    'First day of term. '+rv.n+' stands before '+c.n+'. “Go out with me. I mean it.” The crowd goes quiet.',
+    '新学期初日。'+rv.n+'が'+c.n+'の前に立っている。「付き合って。本気だ。」周りが静かになる。'),
+  rivalStatusTxt(c)]);
+ const box=document.getElementById('encChoices');box.innerHTML='';
+ const finish=(txt,bars)=>{
+  storyWithBars([txt],bars);box.innerHTML='';
+  G.sceneN=(G.sceneN||0)+1;G.lastChar=c.k;saveProgress(true);
+  sceneBtn(box,T('다음 이야기 →','Next story →','次の物語へ →'),'',()=>afterScene(),{main:true});};
+ sceneBtn(box,T('“잠깐. 나도 할 말이 있어.”','“Wait. I have something to say too.”','「待って。私にも言いたいことがある。」'),'',()=>{
+  const r=rivalryState(),rb0=rivalBond(c),b0=G.bonds[c.k]||0;
+  const chance=rivalInterveneChance(c,rv,c.pref[0]);
+  if(Math.random()*100<chance){
+   r.bond[c.k]=Math.max(0,rb0-10);bondUp(c,8);recordMeet(c);
+   finish(c.n+': '+T('“……오늘은 대답 못 해. 근데, 네 말은 들었어.” '+rv.n+__josa(rv.n,'이가')+' 조용히 물러난다.',
+     '“…I can’t answer today. But I heard you.” '+rv.n+' quietly steps back.',
+     '「……今日は答えられない。でも、君の言葉は聞いた。」'+rv.n+'が静かに下がる。'),
+    [{label:c.n+' '+T('호감도','affection','好感度'),before:b0,after:G.bonds[c.k]||0,max:100,bond:true},
+     {label:T('라이벌 ','Rival ','ライバル ')+rv.n,before:rb0,after:r.bond[c.k],max:100,bond:true}]);
+  }else{
+   r.bond[c.k]=rb0+rivalGain(10);G.bonds[c.k]=Math.max(0,b0-4);recordMeet(c);
+   finish(c.n+': '+T('“미안해. 지금은 '+rv.n+__josa(rv.n,'이랑')+' 얘기 중이야.” 두 사람이 나란히 걸어간다.',
+     '“Sorry. I’m talking with '+rv.n+' right now.” They walk off side by side.',
+     '「ごめん。今'+rv.n+'と話してるの。」二人が並んで歩いていく。'),
+    [{label:c.n+' '+T('호감도','affection','好感度'),before:b0,after:G.bonds[c.k]||0,max:100,bond:true},
+     {label:T('라이벌 ','Rival ','ライバル ')+rv.n,before:rb0,after:r.bond[c.k],max:100,bond:true}]);
+  }
+ },{main:true});
+ dramaAbstainBtn(box,c,()=>{
+  const r=rivalryState(),rb0=rivalBond(c);
+  r.bond[c.k]=rb0+rivalGain(12);recordMeet(c);
+  storyWithBars([T(c.n+__josa(c.n,'이가')+' 고개를 끄덕이는 게 보였다. “…알겠어. 만나보자.” 가슴이 쿵 내려앉았다.',
+    'You see '+c.n+' nod. “…Okay. Let’s try.” Your chest sinks.',
+    c.n+'が頷くのが見えた。「…分かった。付き合ってみよう。」胸が沈んだ。')],
+   [{label:T('라이벌 ','Rival ','ライバル ')+rv.n,before:rb0,after:r.bond[c.k],max:100,bond:true}]);
+  box.innerHTML='';G.sceneN=(G.sceneN||0)+1;saveProgress(true);
+  sceneBtn(box,T('다음 이야기 →','Next story →','次の物語へ →'),'',()=>afterScene(),{main:true});
+ });
+ return true;}
+function maybeDramaRumor(done){
+ const d=dramaState();
+ if(d.rumor<3||d.rumorDone||G.year<4){done();return;}
+ const c=dramaTopChar();if(!c){done();return;}
+ d.rumorDone=true;
+ show('s2');showVN(c,true);eventBackdrop('campus',true);
+ document.getElementById('encBadge').innerHTML=nameHtml(T('🗣️ 소문이 퍼졌다','🗣️ The Rumor Spread','🗣️ 噂が広がった'));
+ sceneSay(c,[c.n+': '+T('“사람들이 우리 얘기 하더라. …너, 나한테 숨기는 거 있어?”',
+   '“People are talking about us. …Are you hiding something from me?”',
+   '「みんな私たちの話してる。…君、私に隠してることある？」')]);
+ const box=document.getElementById('encChoices');box.innerHTML='';
+ const finish=(txt,bars)=>{
+  storyWithBars([txt],bars);box.innerHTML='';saveProgress(true);
+  sceneBtn(box,T('다음 ▶','Next ▶','次へ ▶'),'',done,{main:true});};
+ sceneBtn(box,T('전부 솔직히 말한다','Tell the whole truth','全部正直に話す'),'',()=>{
+  const b0=G.bonds[c.k]||0;bondUp(c,6);d.rumor=0;
+  finish(c.n+': '+T('“……말해줘서 고마워. 소문보다 네 말이 믿어져.”',
+    '“…Thanks for telling me. I trust your words over rumors.”',
+    '「……話してくれてありがとう。噂より君の言葉を信じる。」'),
+   [{label:c.n+' '+T('호감도','affection','好感度'),before:b0,after:G.bonds[c.k]||0,max:100,bond:true},
+    {label:T('소문','Rumor','噂'),before:3,after:0,max:3,bond:true}]);
+ },{main:true});
+ sceneBtn(box,T('아무 말도 안 한다','Say nothing','何も言わない'),'',()=>{
+  const b0=G.bonds[c.k]||0;G.bonds[c.k]=Math.max(0,b0-8);
+  const darkLine=dramaNeglect(c,true);d.rumor=1;
+  finish(c.n+': '+T('“……그 침묵이 대답이네.” 돌아서는 뒷모습이 멀어진다.',
+    '“…That silence is your answer.” Their back grows distant.',
+    '「……その沈黙が答えだね。」背中が遠ざかる。')+darkLine,
+   [{label:c.n+' '+T('호감도','affection','好感度'),before:b0,after:G.bonds[c.k]||0,max:100,bond:true},
+    {label:T('소문','Rumor','噂'),before:3,after:1,max:3,bond:true}]);
+ });}
+function dramaYearEndMark(){
+ const d=dramaState();
+ if(G.year>=6)return;
+ const c=dramaTopChar();
+ if(c&&rivalAhead(c))d.pendingConfess=c.k;
+}
+function dramaStartHook(){
+ const d=dramaState();
+ if(d.pendingConfess&&(G.sceneN||0)===0){
+  const c=datePool().find(x=>x.k===d.pendingConfess);
+  if(c)return dramaConfessScene(c);
+  d.pendingConfess=null;
+ }
+ /* 캐릭터 고유 위기: 2년차부터 연 1회, 두 번째 이야기 자리 */
+ if(G.year>=1&&(G.sceneN||0)===1&&d.crisisY!==G.year){
+  const c=dramaTopChar();
+  if(c&&DRAMA_CRISIS[c.k]&&d.crisisDone[c.k]==null)return dramaCrisisScene(c);
+ }
+ return false;}
+function dramaSavedCount(){return Object.keys(dramaState().saved).length;}
+function dramaFinalLine(){
+ if(dramaSavedCount()>=2)return ' '+T('천사의 목소리가 스친다. “네가 지켜낸 마음들이, 이 밤을 바꿨어.”',
+  'An angel’s voice brushes past. “The hearts you protected changed this night.”',
+  '天使の声がよぎる。「君が守った心が、この夜を変えた。」');
+ if(Object.keys(dramaState().dark).length>=1)return ' '+T('천사의 목소리가 스친다. “돌아보지 않은 마음도, 이 밤에 남아 있어.”',
+  'An angel’s voice brushes past. “The hearts you turned from remain in this night too.”',
+  '天使の声がよぎる。「背を向けた心も、この夜に残っている。」');
+ return '';}
+function dramaEpilogueLine(c){
+ const d=dramaState();
+ if(d.dark[c.k])return '\n'+T('다만 한 번은, 기대를 접었던 눈빛이 아직 남아 있다. 그 상처까지 안고 가는 게 우리의 7년이다.',
+  'Yet once, their eyes gave up expecting. Carrying even that wound is our seven years.',
+  'ただ一度、期待を諦めた目つきがまだ残っている。その傷まで抱えるのが私たちの7年だ。');
+ if(d.saved[c.k]&&dramaSavedCount()>=2)return '\n'+T('위기 때마다 곁에 있어준 선택이, 마지막 밤의 나비효과가 됐다.',
+  'Standing by them in every crisis became the butterfly effect of the last night.',
+  '危機のたびにそばにいた選択が、最後の夜のバタフライ効果になった。');
+ return '';}
+
 
 function maybeCareEvent(done){
  if(G.year<1){done();return;}

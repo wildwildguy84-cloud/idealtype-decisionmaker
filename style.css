@@ -1541,3 +1541,6 @@ button{touch-action:pan-y}
 #sceneLoader .heart{display:inline-block;animation:heartPulse .7s ease-in-out infinite alternate}
 @keyframes heartPulse{from{transform:scale(1)}to{transform:scale(1.35)}}
 @media (prefers-reduced-motion:reduce){#sceneLoader .heart,#bootLoader .heart{animation:none}}
+
+/* 드라마: 남색 메인 버튼 위 이름 색 가독성 */
+.btn.main .nm{color:#FFD9E4}
