@@ -914,7 +914,7 @@ function targetProgressHtml(c){
   +chk(total>=50)+' '+T('전체 호감도 합','Total affection','好感度合計')+' '+total+'/50'+bar(total,50,'#78C8A0')+'<br>'
   +(typeof rivalStatusTxt==='function'?chk(!rivalAhead(c))+' '+nameHtml(rivalStatusTxt(c))+'<br>':'')
   +'🎁 '+T('좋아하는 선물: ','Favorite gift: ','好きなプレゼント：')+'<b>'+(taste?giftName(taste):'-')+'</b>'
-  +'<br><small>'+T('이야기를 시작하면 이 사람이 자주 등장해요. 라이벌·병문안·탈선도 이 사람 중심으로 이어져요.','Stories will feature this person often. Rival, sick-visit and secret events revolve around them too.','物語を始めるとこの人がよく登場します。ライバル・お見舞い・秘密イベントもこの人中心です。')+'</small></div>';}
+  +'<br><small>'+T('이야기를 시작하면 이 사람이 자주 등장해요. 라이벌·병문안도 이 사람 중심으로 이어져요.','Stories will feature this person often. Rival and sick-visit events revolve around them too.','物語を始めるとこの人がよく登場します。ライバル・お見舞いもこの人中心です。')+'</small></div>';}
 function showCollection(){/* v7.4: 이번 판 만난 인연 + 목표 인연 지정 */show('s2');
  document.getElementById('encBadge').innerHTML=nameHtml(__L('💕 이번에 만난 인연'));
  const pool=CHARS[G.g==='M'?'F':'M'];const met=pool.filter(c=>(G.meets[c.k]||0)>0);
@@ -1594,114 +1594,32 @@ function reveal(){if(G.finalSceneDone){revealCore();return;}
  if(startBtn)startBtn.textContent=__L('처음부터 시작');
 })();
 
-/* === 탈선 랜덤 이벤트: 은밀한 취미 서비스컷 보관함 (영구) === */
+/* === 사진 보관함 (2026-12-24: 애드센스 심사 기간 임시 조치) ===
+   강한 컷 40종과 랜덤 초대 이벤트를 웹에서 임시 제거했다.
+   컷 데이터 파일은 로드하지 않고 빈 데이터로 교체했으며, 보관함은 빈 상태로 연다.
+   복원: 백업 원본 3개 파일으로 되돌리고 캐시 bump 후 재배포. */
 PERSIST.secretCuts=PERSIST.secretCuts||{};
-const SECRET_TITLES={
-soeun:[["비에 젖은 셔츠", "실크 파자마"], ["Rain-Soaked Shirt", "Silk Pajamas"], ["雨に濡れたシャツ", "シルクパジャマ"]],
-chloe:[["클럽의 반짝 드레스", "바니걸 무대"], ["Club Sparkle Dress", "Bunny Stage"], ["クラブのドレス", "バニーガール"]],
-luna:[["달빛 수영장", "산타걸"], ["Moonlit Pool", "Santa Girl"], ["月明かりのプール", "サンタガール"]],
-rachel:[["샤워 후 후드", "클럽 가죽 재킷"], ["After-Shower Hoodie", "Club Leather"], ["シャワー後のフード", "クラブの革ジャン"]],
-mia:[["바니 메이드 카페", "수영장 튜브"], ["Bunny Maid Café", "Pool Float"], ["バニーメイドカフェ", "プールの浮き輪"]],
-hayoon:[["클럽 라운지의 검은 레이스", "촛불 바의 검은 레이스"], ["Black Lace Club Lounge", "Candlelit Bar Black Lace"], ["クラブの黒レース", "キャンドルバーの黒レース"]],
-sera:[["클럽 레드 드레스", "호텔 수영장"], ["Club Red Dress", "Hotel Pool"], ["クラブの赤ドレス", "ホテルプール"]],
-nana:[["바니걸 스튜디오", "산타걸 네온 거리"], ["Bunny Studio", "Santa Neon Street"], ["バニースタジオ", "サンタのネオン街"]],
-hadi:[["차고의 땀방울 정비", "석양 수영장"], ["Garage Sweat and Wrenches", "Sunset Pool"], ["ガレージの汗とレンチ", "夕日のプール"]],
-jiyu:[["비에 젖은 니트", "파자마 새벽"], ["Rain-Soaked Knit", "Pajama Dawn"], ["雨に濡れたニット", "パジャマの夜明け"]],
-jiho:[["샤워 후 상탈", "비에 젖은 셔츠"], ["After-Shower Shirtless", "Rain-Soaked Shirt"], ["シャワー後の上裸", "雨に濡れたシャツ"]],
-derek:[["수영장 상탈", "운동 후 땀"], ["Pool Shirtless", "After-Workout Sweat"], ["プールの上裸", "運動後の汗"]],
-orion:[["호텔 수영장 상탈", "클럽 열린 셔츠"], ["Hotel Pool Shirtless", "Club Open Shirt"], ["ホテルプールの上裸", "クラブの開いたシャツ"]],
-adam:[["샤워 후 상탈", "홈트 상탈"], ["After-Shower Shirtless", "Home Workout Shirtless"], ["シャワー後の上裸", "宅トレの上裸"]],
-gangsan:[["비에 젖은 셔츠", "수영장 상탈"], ["Rain-Soaked Shirt", "Pool Shirtless"], ["雨に濡れたシャツ", "プールの上裸"]],
-luca:[["앞치마만 입은 주방", "루프탑 수영장"], ["Apron-Only Kitchen", "Rooftop Pool"], ["エプロンだけの厨房", "ルーフトッププール"]],
-teo:[["샤워 후 상탈", "운동 후 땀"], ["After-Shower Shirtless", "After-Workout Sweat"], ["シャワー後の上裸", "運動後の汗"]],
-maru:[["수영장 상탈", "트랙 노을 상탈"], ["Pool Shirtless", "Track Sunset Shirtless"], ["プールの上裸", "トラック夕日の上裸"]],
-sion:[["클럽 라이브 상탈", "비에 젖은 셔츠"], ["Club Live Shirtless", "Rain-Soaked Shirt"], ["クラブライブの上裸", "雨に濡れたシャツ"]],
-kai:[["호텔 샤워 후 상탈", "호텔 수영장 상탈"], ["Hotel After-Shower", "Hotel Pool Shirtless"], ["ホテルシャワー後", "ホテルプールの上裸"]]};
 function secretLang(){return window.__LANG==='en'?1:window.__LANG==='ja'?2:0;}
 function secretTxt(ko,en,ja){return [ko,en,ja][secretLang()];}
-function secretOwnedCount(){return Object.keys(PERSIST.secretCuts).filter(k=>PERSIST.secretCuts[k]).length;}
-function secretImg(id,style){const d=document.createElement('div');if(style)d.style.cssText=style;else d.className='secret-cut';d.style.backgroundImage='url('+(window.__SECRET_CUTS||{})[id]+')';return d;}
-/* 서비스컷 전체화면 팝업 (2026-12-23 밤): 화면 꽉 차게 cover 상단 기준,
-   아무 데나 클릭하면 닫힌다. 보관함·공개 장면 공통. */
-function showSecretPopup(id,title){
- const old=document.querySelector('.secret-popup');if(old)old.remove();
- const o=document.createElement('div');o.className='secret-popup';
- o.setAttribute('role','dialog');o.setAttribute('aria-label',title||'');
- const im=document.createElement('img');im.src=(window.__SECRET_CUTS||{})[id]||'';im.alt=title||'';
- o.appendChild(im);
- const cap=document.createElement('div');cap.className='sp-cap';
- const b=document.createElement('b');b.textContent=title||'';cap.appendChild(b);
- const sm=document.createElement('small');
- sm.textContent=secretTxt('아무 데나 누르면 닫혀요','Tap anywhere to close','どこを押しても閉じます');
- cap.appendChild(sm);o.appendChild(cap);
- const close=()=>{o.remove();document.removeEventListener('keydown',onKey);};
- const onKey=e=>{if(e.key==='Escape')close();};
- o.onclick=close;document.addEventListener('keydown',onKey);
- document.body.appendChild(o);}
+function secretOwnedCount(){return 0;}
 /* 긴 대사: 이미지 영역을 줄이는 대신 대사창 안에서 스크롤하고,
    더 있다는 표시로 아래쪽을 옅게 페이드한다. */
 (function(){const st=document.getElementById('encStory');if(!st||!window.MutationObserver)return;
  const upd=()=>{st.scrollTop=0;st.classList.toggle('story-scroll',st.scrollHeight>st.clientHeight+2);};
  new MutationObserver(()=>requestAnimationFrame(upd)).observe(st,{childList:true,characterData:true,subtree:true});
  window.addEventListener('resize',upd);})();
-function maybeSecretEvent(done){
- if(G.year<1||G.secretY===G.year||Math.random()>=0.35){done();return;}
- const pool=datePool().filter(c=>(G.meets[c.k]||0)>=1&&(G.bonds[c.k]||0)>=8&&[1,2].some(n=>!PERSIST.secretCuts[c.k+'_'+n]));
- if(!pool.length){done();return;}
- pool.sort((a,b)=>(G.bonds[b.k]||0)-(G.bonds[a.k]||0));
- const c=(G.target&&pool.find(x=>x.k===G.target))||pool[Math.floor(Math.random()*Math.min(3,pool.length))];
- const opts=[1,2].filter(n=>!PERSIST.secretCuts[c.k+'_'+n]);
- const n=opts[Math.floor(Math.random()*opts.length)],id=c.k+'_'+n;
- const title=SECRET_TITLES[c.k][secretLang()][n-1];
- G.secretY=G.year;show('s2');showVN(c);
- document.getElementById('encBadge').innerHTML=nameHtml(secretTxt('🌙 은밀한 초대','🌙 A Secret Invitation','🌙 秘密の招待'));
- const story=document.getElementById('encStory');
- story.innerHTML=nameHtml(secretTxt('늦은 밤, '+c.n+'에게서 짧은 메시지가 왔다. “오늘만 보여줄게. 아무한테도 말하지 마.” — '+title,
-  'Late at night, a short message from '+c.n+': “Just for tonight. Don’t tell anyone.” — '+title,
-  '深夜、'+c.n+'から短いメッセージ。「今夜だけ見せる。誰にも言わないで」— '+title));
- const box=document.getElementById('encChoices');box.innerHTML='';
- const join=document.createElement('button');join.className='btn main';
- join.textContent=secretTxt('몰래 따라간다','Slip away together','こっそりついていく');
- join.onclick=()=>{if(join.disabled)return;join.disabled=true;
-  const g0=G.gold||0,b0=G.bonds[c.k]||0;G.gold=Math.max(0,g0-20);G.hp=Math.max(0,(G.hp||0)-3);
-  PERSIST.secretCuts[id]=true;savePersist();bondUp(c,18);
-  const _v=document.getElementById('vn');if(_v)_v.style.display='none';const _vt=document.getElementById('vnTag');if(_vt)_vt.style.display='none';story.classList.remove('vnstory');try{window.scrollTo(0,0);}catch(e){}
-  story.innerHTML=nameHtml(secretTxt('둘만 아는 밤이었다. '+c.n+'의 은밀한 취미를 함께한 순간이 보관함에 남았다.','A night only you two know. The moment is kept in your vault.','二人だけが知る夜。その瞬間が保管庫に残った。')+' ('+bondDeltaTxt(c,b0,G.bonds[c.k]||0)+')');
-  box.innerHTML='';
-  const prev=secretImg(id);prev.classList.add('lf-media-art');prev.title=secretTxt('눌러서 크게 보기','Tap to view large','押して大きく見る');
-  prev.onclick=()=>showSecretPopup(id,c.n+' · '+title);
-  story.parentElement.insertBefore(prev,story);
-  const go=document.createElement('button');go.className='btn main';go.textContent=secretTxt('보관함에 넣고 돌아간다','Keep it and head back','保管して戻る');
-  go.onclick=()=>{go.disabled=true;done();};box.appendChild(go);
-  /* 공개 순간은 화면 꽉 찬 팝업으로, 닫으면 위 돌아가기 버튼으로 진행 */
-  showSecretPopup(id,c.n+' · '+title);};
- const skip=document.createElement('button');skip.className='btn';
- skip.textContent=secretTxt('오늘은 참는다','Hold back tonight','今夜は我慢する');
- skip.onclick=()=>{skip.disabled=true;done();};
- box.appendChild(join);box.appendChild(skip);}
+function maybeSecretEvent(done){done();}
 const _origMaybeScheduleEvent=maybeScheduleEvent;
 maybeScheduleEvent=function(i,o,done){maybeSecretEvent(()=>_origMaybeScheduleEvent(i,o,done));};
 function showSecretVault(){
- show('s2');document.getElementById('encBadge').innerHTML=nameHtml(secretTxt('🔐 은밀한 보관함','🔐 Secret Vault','🔐 秘密の保管庫')+' '+secretOwnedCount()+'/40');
- document.getElementById('encStory').innerHTML=nameHtml(secretTxt('모은 서비스컷을 누르면 화면 가득 크게 볼 수 있어요. 새 플레이에서도 사라지지 않아요.','Tap a collected cut to see it full-screen. Cuts stay forever, even in a new playthrough.','集めたカットを押すと画面いっぱいに見られます。新しいプレイでも消えません。'));
+ show('s2');document.getElementById('encBadge').innerHTML=nameHtml(secretTxt('📷 사진 보관함','📷 Photo Vault','📷 写真保管庫'));
+ document.getElementById('encStory').innerHTML=nameHtml(secretTxt('아직 모은 사진이 없어요. 이야기를 이어가면 추억이 하나씩 쌓여요.','No photos collected yet. Keep the story going and memories will pile up.','まだ集めた写真がありません。物語を続けると思い出が積み重なります。'));
  const box=document.getElementById('encChoices');box.innerHTML='';
- const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0';
- const all=[...CHARS.F,...CHARS.M];
- all.forEach(c=>{[1,2].forEach(n=>{const id=c.k+'_'+n,owned=!!PERSIST.secretCuts[id];
-  const b=document.createElement('button');b.style.cssText='border:0;padding:0;border-radius:12px;overflow:hidden;background:#2b2135;color:#fff;cursor:pointer';
-  if(owned){const im=secretImg(id,'width:100%;aspect-ratio:320/625;background-size:cover;background-position:center top');b.appendChild(im);}
-  else b.innerHTML='<div style="aspect-ratio:320/625;display:flex;align-items:center;justify-content:center;font-size:22px">🔒</div>';
-  const cap=document.createElement('div');cap.style.cssText='font-size:11px;padding:4px 2px';cap.textContent=owned?c.n+' · '+SECRET_TITLES[c.k][secretLang()][n-1]:'???';b.appendChild(cap);
-  b.onclick=()=>{if(!owned)return;
-   /* 보관함 그리드는 그대로 두고 전체화면 팝업으로 확인, 아무 데나 눌러 닫기 */
-   showSecretPopup(id,c.n+' · '+SECRET_TITLES[c.k][secretLang()][n-1]);};
-  grid.appendChild(b);});});
- box.appendChild(grid);
  const bk=document.createElement('button');bk.className='btn back-btn';bk.textContent=secretTxt('← 내 방으로','← Back to my room','← 部屋に戻る');bk.onclick=()=>yearScreen();box.appendChild(bk);}
 const _origShowCollection=showCollection;
 showCollection=function(){_origShowCollection();const box=document.getElementById('encChoices');
  const b=document.createElement('button');b.className='btn main';
- b.innerHTML=secretTxt('🔐 은밀한 보관함','🔐 Secret Vault','🔐 秘密の保管庫')+' '+secretOwnedCount()+'/40<small>'+secretTxt('랜덤한 밤의 서비스컷 · 영구 보관','Random-night service cuts · kept forever','ランダムな夜のカット · 永久保管')+'</small>';
+ b.innerHTML=secretTxt('📷 사진 보관함','📷 Photo Vault','📷 写真保管庫')+'<small>'+secretTxt('이야기 속 추억 사진','Memory photos from your story','物語の思い出写真')+'</small>';
  b.onclick=showSecretVault;box.insertBefore(b,box.lastElementChild);};
 
 /* === 대화-사건 구조 1단계 (2026-12-22) ===
@@ -2556,7 +2474,7 @@ function yearEndScene(){ /* 연말 장면: 쉴 곳 두 곳 중 하나를 고르�
   },{disabled:G.gold<cost});});}
 
 /* === 아픔·병문안 / 내 방 방문 이벤트 (2026-12-23, 웹판) ===
-   발생: 2년차부터, 이야기 장면 뒤 랜덤. 탈선(연 1회)·사건 카드와 별도 슬롯.
+   발생: 2년차부터, 이야기 장면 뒤 랜덤. 사건 카드와 별도 슬롯.
    아픔: 호감도 15 이상 인연이 있을 때 20%, 연 1회, 한 플레이 최대 3회. 발병 원인 랜덤.
    방문: 만남 2회·호감도 12 이상 인연이 있을 때 20%, 연 1회. 같은 장면 뒤 둘 다 뜨지 않음. */
 const SICK_CAUSES=[
