@@ -3431,6 +3431,13 @@ function dramaYearEndMark(){
  const c=dramaTopChar();
  if(c&&rivalAhead(c))d.pendingConfess=c.k;
 }
+function dramaCrisisChar(){
+ const d=dramaState();
+ let pool=datePool().filter(c=>DRAMA_CRISIS[c.k]&&d.crisisDone[c.k]==null);
+ if(!pool.length)pool=datePool().filter(c=>DRAMA_CRISIS[c.k])
+  .sort((a,b)=>(d.crisisDone[a.k]||0)-(d.crisisDone[b.k]||0)).slice(0,1);
+ if(!pool.length)return null;
+ return pool.sort((a,b)=>((G.bonds[b.k]||0)-(G.bonds[a.k]||0))||((G.meets[b.k]||0)-(G.meets[a.k]||0)))[0];}
 function dramaStartHook(){
  const d=dramaState();
  if(d.pendingConfess&&(G.sceneN||0)===0){
@@ -3438,10 +3445,12 @@ function dramaStartHook(){
   if(c)return dramaConfessScene(c);
   d.pendingConfess=null;
  }
- /* 캐릭터 고유 위기: 2년차부터 연 1회, 두 번째 이야기 자리 */
+ /* 캐릭터 고유 위기: 2년차부터 연 1회, 두 번째 이야기 자리.
+    대상은 아직 위기를 겪지 않은 인연 중 호감 최고 (목표 인연 위기 후에도
+    다음 해 다른 인연으로 넘어가 매년 1회 보장) */
  if(G.year>=1&&(G.sceneN||0)===1&&d.crisisY!==G.year){
-  const c=dramaTopChar();
-  if(c&&DRAMA_CRISIS[c.k]&&d.crisisDone[c.k]==null)return dramaCrisisScene(c);
+  const c=dramaCrisisChar();
+  if(c)return dramaCrisisScene(c);
  }
  return false;}
 function dramaSavedCount(){return Object.keys(dramaState().saved).length;}
