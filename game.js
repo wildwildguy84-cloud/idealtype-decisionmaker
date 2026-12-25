@@ -1405,6 +1405,7 @@ renderDream();
   if(met.length)list.push(__L('지금 호감도가 가장 높은 사람은 ')+met[0].n+' ('+((G.bonds&&G.bonds[met[0].k])||0)+__L(')이야. ')+met[0].n+__josa(met[0].n,'은는')+__L(' ')+NAMES[met[0].pref[0]]+__josa(NAMES[met[0].pref[0]],'을를')+__L(' 중시해.'));
   else list.push(secretTxt('아직 만난 인연이 없어. 이야기를 시작하면 사람을 만나.','No one met yet. Begin the story to meet people.','まだ誰にも会っていない。物語を始めると人に出会える。'));
   if(met.length>1)list.push(__L('두 번째로 가까운 사람은 ')+met[1].n+__L('. 한 사람에게 집중하면 데이트까지 빨라져.'));
+  if(met.length>=2&&!G.target)list.push(secretTxt('인연 화면에서 🎯로 한 사람을 고정하면 그 사람 이야기가 자주 나와.','Pin one person with 🎯 on the people screen and their story will come up often.','縁画面で🎯で一人を固定すると、その人の物語がよく出てくるよ。'));
   list.push(__L('호감도는 그 사람이 중시하는 스탯이 낮으면 일정 이상 안 올라. 스탯 바를 눌러 확인해봐.'));
   list.push(secretTxt('재력 5부터는 이야기가 넘어갈 때마다 돈이 들어와.','From Wealth 5, money comes in as stories pass.','財力5からは物語が進むたびにお金が入る。'));
   list.push(__L('선물 취향이 맞아야 호감도가 크게 올라. 그 사람 취향에 맞는 선물을 골라봐.'));
@@ -3603,3 +3604,67 @@ function mysteryGuess(){
     mysteryArt(b2,'🕵️');
    }});});
  mysteryArt(box,'🕵️');}
+
+/* === 목표 인연 고정 튜토리얼 (2026-12-25) ===
+   1단 첫 진입 스포트라이트 / 2단 허브 말풍선 힌트(위 hints에 추가) / 3단 고정 확인 말풍선 */
+(function(){
+ function tutState(){try{return JSON.parse(window.__poglMem.getItem('it_targetpin_tut')||'{}');}catch(e){return {};}}
+ function saveTut(s){try{window.__poglMem.setItem('it_targetpin_tut',JSON.stringify(s));}catch(e){}}
+ function eligible(){
+  if(guideSeen('targetPin'))return false;
+  const pool=CHARS[G.g==='M'?'F':'M'];
+  const met=pool.filter(c=>(G.meets&&G.meets[c.k])>0);
+  if(!met.length||G.target)return false;
+  const s=tutState();
+  if(s.laterYear!=null&&(G.year||0)<=s.laterYear)return false; /* 나중에: 다음 해에 한 번 더 */
+  return true;
+ }
+ function spotlight(){
+  if(!eligible())return;
+  const btns=[...document.querySelectorAll('#encChoices .btn')];
+  const pin=btns.find(b=>b.innerText.includes('🎯')&&!b.innerText.includes('공략 중'));
+  if(!pin)return;
+  pin.scrollIntoView({block:'center'});
+  requestAnimationFrame(()=>{
+   const r=pin.getBoundingClientRect();
+   const dim=document.createElement('div');dim.id='targetPinDim';
+   dim.style.cssText='position:fixed;inset:0;z-index:9000;background:rgba(20,24,48,.55);clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 '+(r.top-6)+'px,'+(r.left-6)+'px '+(r.top-6)+'px,'+(r.left-6)+'px '+(r.bottom+6)+'px,'+(r.right+6)+'px '+(r.bottom+6)+'px,'+(r.right+6)+'px '+(r.top-6)+'px,0 '+(r.top-6)+'px)';
+   document.body.appendChild(dim);
+   const ring=document.createElement('div');
+   ring.style.cssText='position:fixed;z-index:9001;pointer-events:none;border:3px solid #E8C87A;border-radius:16px;box-shadow:0 0 0 4px rgba(232,200,122,.35),0 0 24px rgba(232,200,122,.8);left:'+(r.left-6)+'px;top:'+(r.top-6)+'px;width:'+(r.width+6)+'px;height:'+(r.height+6)+'px';
+   document.body.appendChild(ring);
+   const bubble=document.createElement('div');
+   const bw=Math.min(320,innerWidth-32);
+   const bTop=Math.min(r.bottom+22,innerHeight-220);
+   bubble.style.cssText='position:fixed;z-index:9002;width:'+bw+'px;left:'+((innerWidth-bw)/2)+'px;top:'+Math.max(12,bTop)+'px;background:#FFFDF6;border:2px solid #C9A25E;border-radius:16px;padding:14px 16px 12px;box-shadow:0 10px 28px rgba(20,24,48,.35);color:#1E2A4A;font-family:inherit;box-sizing:border-box';
+   bubble.innerHTML=
+    '<div style="font-weight:800;font-size:16px;margin-bottom:4px">'+secretTxt('👼 마음에 드는 사람이 있어?','👼 Anyone catch your eye?','👼 気になる人はいる？')+'</div>'
+    +'<div style="font-size:14.5px;line-height:1.55">'+secretTxt('🎯를 누르면 그 사람을 <b>목표 인연</b>으로 고정해.<br>이야기가 그 사람 중심으로 이어져.','Tap 🎯 to pin them as your <b>target</b>.<br>The story will revolve around them.','🎯を押すとその人を<b>目標の縁</b>に固定するよ。<br>物語がその人中心に進む。')+'</div>'
+    +'<div style="display:flex;gap:8px;margin-top:12px">'
+    +'<button id="targetPinOk" style="flex:1;padding:11px;border-radius:12px;border:2px solid #C9A25E;background:#1E2A4A;color:#F3E3B8;font-weight:800;font-size:15px;font-family:inherit">'+secretTxt('알겠어, 눌러볼게','Got it','わかった、押してみる')+'</button>'
+    +'<button id="targetPinLater" style="flex:0 0 84px;padding:11px;border-radius:12px;border:2px solid #D8CDB4;background:#fff;color:#6B5F45;font-weight:700;font-size:14px;font-family:inherit">'+secretTxt('나중에','Later','あとで')+'</button></div>';
+   document.body.appendChild(bubble);
+   const close=()=>{dim.remove();ring.remove();bubble.remove();};
+   bubble.querySelector('#targetPinOk').onclick=()=>{markGuide('targetPin');close();};
+   bubble.querySelector('#targetPinLater').onclick=()=>{
+    const s=tutState();s.shows=(s.shows||0)+1;s.laterYear=G.year||0;saveTut(s);
+    if(s.shows>=2)markGuide('targetPin');
+    close();
+   };
+  });
+ }
+ const _origShowCollection2=showCollection;
+ showCollection=function(){_origShowCollection2();setTimeout(spotlight,60);};
+ const _origSetTarget=setTarget;
+ setTarget=function(k){
+  const was=G.target;_origSetTarget(k);
+  if(k&&G.target===k&&was!==k){
+   const c=targetChar();if(!c)return;
+   const t=document.createElement('div');
+   t.style.cssText='position:fixed;z-index:9002;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 64px);width:min(320px,calc(100vw - 32px));background:#FFFDF6;border:2px solid #C9A25E;border-radius:16px;padding:12px 16px;box-shadow:0 10px 28px rgba(20,24,48,.35);color:#1E2A4A;font-family:inherit;font-size:15px;font-weight:700;text-align:center;box-sizing:border-box;transition:opacity .4s';
+   t.innerHTML=secretTxt('👼 좋아, 이제 <b>'+c.n+'</b> 중심으로 이야기가 이어질 거야.','👼 Good — the story will now revolve around <b>'+c.n+'</b>.','👼 いいね、これからは<b>'+c.n+'</b>中心に物語が進むよ。');
+   document.body.appendChild(t);
+   setTimeout(()=>{t.style.opacity='0';setTimeout(()=>t.remove(),450);},2600);
+  }
+ };
+})();
