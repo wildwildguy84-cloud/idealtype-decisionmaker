@@ -1431,21 +1431,28 @@ const POGL_ITEM_INFO={
  angel_cheer:{price:40,desc:secretTxt('올해 이야기가 하나 더 열려요 (한 해에 1번만 사용 가능)','One extra story this year (once per year)','今年の物語が一つ増えます（1年に1回だけ）')}};
 let poglInv={};
 async function poglRefreshInv(){}
-/* 무료 지급분은 localStorage(__poglMem)에 보관 */
+/* 무료 지급분은 localStorage(__poglMem)에 보관.
+   희소성: 무료 보유 상한을 둬 재플레이마다 쌓이지 않게 한다 (유료 보유분 poglInv는 건드리지 않음) */
+const POGL_FREE_CAP={fate_retry:1,angel_hint:2,angel_cheer:1};
 let poglFree=PERSIST.freeItems||(PERSIST.freeItems={});
+/* 기존에 과다 누적된 무료분은 상한까지 정리 */
+(function(){let ch=false;for(const s in POGL_FREE_CAP){const v=poglFree[s]||0;if(v>POGL_FREE_CAP[s]){poglFree[s]=POGL_FREE_CAP[s];ch=true;}}if(ch){PERSIST.freeItems=poglFree;savePersist();}})();
 function poglSaveFree(){PERSIST.freeItems=poglFree;savePersist();saveProgress(true);}
 function poglTotal(sku){return (poglInv[sku]||0)+(poglFree[sku]||0);}
+function poglFreeRoom(sku){return poglTotal(sku)<(POGL_FREE_CAP[sku]||0);}
 async function poglConsume(sku){if((poglFree[sku]||0)>0){poglFree[sku]--;poglSaveFree();return true;}return false;}
-async function poglGrantFree(skus,line){skus.forEach(s=>poglFree[s]=(poglFree[s]||0)+1);poglSaveFree();
+async function poglGrantFree(skus,line){skus=skus.filter(poglFreeRoom);if(!skus.length)return;
+ skus.forEach(s=>poglFree[s]=(poglFree[s]||0)+1);poglSaveFree();
  const list=skus.map(s=>'🎁 <b>'+POGL_ITEMS[s]+'</b> ×1').join('<br>');
  await poglDialog('<img src="assets/opening/dream-angel.jpg" alt="" style="width:100%;max-height:300px;object-fit:cover;object-position:center 20%;border-radius:12px;margin-bottom:10px">'+line+'<br>'+list+__L('<br><small>천사의 선물함에서 사용할 수 있어요.</small>'),[[__L('고마워요'),true]]);}
-/* 간간히 무료 체험: 2년차 힌트 1개, 6년차 재회권 1개 (한 플레이에 각 1회) */
+/* 무료 체험은 한 플레이에 종류별 1개씩만: 2년차 힌트, 4년차 응원, 6년차 재회권.
+   이미 상한만큼 갖고 있으면 그 해 지급은 건너뛴다 (쌓아두기 방지) */
 window.__poglFreeMilestone=function(){if(typeof G==='undefined'||!G.dreamAwake)return;G.freeGiven=G.freeGiven||{};
  const due=[];
- if(G.year>=1&&!G.freeGiven.hint){G.freeGiven.hint=1;due.push(['angel_hint',__L('👼 2년차도 힘내요. 써보라고 하나 줄게요.')]);}
- if(G.year>=5&&!G.freeGiven.retry){G.freeGiven.retry=1;due.push(['fate_retry',__L('👼 마지막 해가 다가와요. 운명을 한 번 더 붙잡아봐요.')]);}
- if(G.year>=2&&!G.freeGiven.discharge){G.freeGiven.discharge=1;due.push(['__all__',secretTxt('👼 3년차예요. 고생한 당신에게 세 가지 선물을 줄게요.','👼 Year three. Three gifts for your hard work.','👼 3年目だよ。頑張ったあなたに贈り物を三つあげるね。')]);}
- if(due.length)setTimeout(async()=>{for(const [sku,line] of due)await poglGrantFree(sku==='__all__'?['fate_retry','angel_hint','angel_cheer']:[sku],line);},600);};
+ if(G.year>=1&&!G.freeGiven.hint){G.freeGiven.hint=1;if(poglFreeRoom('angel_hint'))due.push(['angel_hint',__L('👼 2년차도 힘내요. 써보라고 하나 줄게요.')]);}
+ if(G.year>=3&&!G.freeGiven.cheer){G.freeGiven.cheer=1;if(poglFreeRoom('angel_cheer'))due.push(['angel_cheer',secretTxt('👼 4년차예요. 지칠 때 쓰라고 응원 하나 줄게요.','👼 Year four. One cheer for when you need it.','👼 4年目だよ。疲れたときに使える応援を一つあげるね。')]);}
+ if(G.year>=5&&!G.freeGiven.retry){G.freeGiven.retry=1;if(poglFreeRoom('fate_retry'))due.push(['fate_retry',__L('👼 마지막 해가 다가와요. 운명을 한 번 더 붙잡아봐요.')]);}
+ if(due.length)setTimeout(async()=>{for(const [sku,line] of due)await poglGrantFree([sku],line);},600);};
 window.__poglDischargeGift=function(){};/* 군대 제거: 선물은 3년차 시작으로 이동 */
 function poglDialog(html,buttons){return new Promise(res=>{const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(14,20,40,.55);z-index:20000;display:flex;align-items:center;justify-content:center;padding:20px';
  const card=document.createElement('div');card.style.cssText='background:#fff8ec;border-radius:18px;padding:16px 18px;max-width:360px;width:100%;max-height:88vh;overflow:auto;text-align:center;font-size:16px;line-height:1.5;box-sizing:border-box';
