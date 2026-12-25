@@ -2544,17 +2544,19 @@ function yearEndScene(){ /* 연말 장면: 쉴 곳 두 곳 중 하나를 고르�
  document.getElementById('encBadge').innerHTML=nameHtml(T('🌙 연말 · 한 해의 끝','🌙 Year-End','🌙 年末・一年の終わり'));
  const story=document.getElementById('encStory');story.textContent='';
  const p=document.createElement('p');
- p.innerHTML=nameHtml(T('한 해가 저문다. 마지막 밤, 어디에서 쉴까?','The year draws to a close. Where will you rest on its last night?','一年が暮れる。最後の夜、どこで休む？'));
+ p.innerHTML=nameHtml(T('한 해가 저문다. 연말이라 호텔값이 확 뛰었다. 마지막 밤, 어디에서 쉴까?','The year draws to a close, and year-end hotel prices have spiked. Where will you rest on its last night?','一年が暮れる。年末でホテル代が跳ね上がっている。最後の夜、どこで休む？'));
  story.appendChild(p);
  const box=document.getElementById('encChoices');box.innerHTML='';
  const opts=[
   ['home',T('🏠 집에서 쉬기','🏠 Rest at home','🏠 家で休む'),0,{f:1}],
-  ['hotel',T('🏨 호텔에서 쉬기','🏨 Rest at a hotel','🏨 ホテルで休む'),30,{e:1,f:1}]];
+  ['hotel',T('🏨 호텔에서 쉬기','🏨 Rest at a hotel','🏨 ホテルで休む'),80,{e:1,f:1}]];
  opts.forEach(([key,name,cost,fx])=>{
-  sceneBtn(box,name,'',()=>{
+  const hint=cost?(cost+T('만원','0k won','万ウォン')+(G.gold<cost?T(' · 잔액 부족',' · not enough money',' · 残高不足'):'')):T('공짜','Free','無料');
+  sceneBtn(box,name,hint,()=>{
    G.restPending=false;G.restCompletedYear=G.year;
    const bars=[];const g0=G.gold;G.gold=Math.max(0,g0-cost);
    for(const k in fx){const v0=G.stats[k]||0;G.stats[k]=v0+fx[k];bars.push({label:STATN[k],before:v0,after:G.stats[k],max:10});}
+   if(cost)bars.push({label:T('잔액','Balance','残高'),before:g0,after:G.gold,max:Math.max(g0,1),money:true});
    renderGauges();renderRight();
    const proceed=()=>{
     if(key==='hotel'&&(G.stats.e||0)>=7&&Math.random()<0.5){
