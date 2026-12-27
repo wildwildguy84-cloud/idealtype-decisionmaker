@@ -38,8 +38,29 @@
 #bootLoader p{margin:0;font-size:15px;font-weight:800;letter-spacing:.04em}
 #bootLoader small{color:#8a7442;font-weight:700}
 </style>
+<style id="dm-hubbar-css">
+/* 공통 상단바 — 시안 B · 최상단 28px + safe-area */
+#dm-hubbar{position:fixed;inset:0 0 auto 0;height:calc(28px + env(safe-area-inset-top,0px));box-sizing:border-box;padding:env(safe-area-inset-top,0px) 18px 0;z-index:9999;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;font-size:11.5px;font-weight:700;line-height:1;letter-spacing:.01em;text-align:left;text-transform:none;white-space:nowrap;box-shadow:none;border-radius:0;opacity:1;visibility:visible;transform:none;overflow:visible;-webkit-text-size-adjust:100%}
+#dm-hubbar.dm-light{background:#fbfaf7;color:#20222a;box-shadow:inset 0 -1px 0 rgba(18,20,30,.11)}
+#dm-hubbar.dm-dark{background:#12141b;color:rgba(255,255,255,.95);box-shadow:inset 0 -1px 0 rgba(255,255,255,.10)}
+#dm-hubbar a{display:inline-flex;align-items:center;height:28px;min-height:0;margin:0;padding:0 2px;border:0;border-radius:6px;background:none;box-shadow:none;color:inherit;font:inherit;letter-spacing:inherit;line-height:1;text-decoration:none;text-transform:none;white-space:nowrap;opacity:1;transform:none;width:auto;max-width:none}
+#dm-hubbar a:active{opacity:.7}
+#dm-hubbar a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+</style>
+<style id="dm-hubbar-app-css">
+/* idealtype 레이아웃 보정 */
+:root{--safe-t:calc(env(safe-area-inset-top,0px) + 28px)}
+html body{padding-top:calc(28px + env(safe-area-inset-top,0px))}
+html body #app{height:calc(100svh - 28px - env(safe-area-inset-top,0px))}
+</style>
 </head>
 <body>
+<!-- ✦ DecisionMaker 공통 상단바 (시안 B · 28px · 2026-12-27) -->
+<nav id="dm-hubbar" class="dm-light" aria-label="DecisionMaker">
+  <a href="https://decisionmaker.kr/">‹ DecisionMaker</a>
+  <a href="https://decisionmaker.kr/apps.html">다른 게임 ›</a>
+</nav>
+
 <div id="bootLoader" role="status" aria-label="로딩 중"><span class="heart">💗</span><p>로딩 중…</p><small>천사가 지켜보고 있어요</small></div>
 <div id="app">
 <button id="muteBtn" onclick="openDrawer()" title="설정" aria-label="설정" style="position:fixed;top:10px;right:12px;z-index:99;background:rgba(255,253,248,.92);border:1.5px solid var(--line);border-radius:999px;width:40px;height:40px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0"><svg viewBox="0 0 24 24" width="22" height="22" fill="#EBD49C" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
