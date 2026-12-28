@@ -162,7 +162,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveProgres
 window.addEventListener('pagehide',()=>saveProgress(false));
 function loadProgress(){try{const s=JSON.parse(window.__poglMem.getItem(PROGRESS_KEY)||'null');
  if(s&&s.G&&(s.G.dreamStarted||s.G.dreamAwake)&&!(s.G.year>=7)&&!s.G.end)return s;}catch(e){}return null;}
-function restoreProgress(){const s=loadProgress();if(!s)return false;
+let _restoreWaiting=false;
+function restoreProgress(){const s=loadProgress();if(!s)return false;if(s.G&&s.G.g&&window.__stageLoad&&window.__stageReady&&!window.__stageReady(s.G.g)){if(_restoreWaiting)return false;_restoreWaiting=true;const _cb=document.getElementById('continueBtn');if(_cb){_cb.disabled=true;const _t=_cb.querySelector('.continue-txt');if(_t)_t.firstChild.textContent=secretTxt('불러오는 중…','Loading…','読み込み中…');}window.__stageLoad(s.G.g).then(function(){_restoreWaiting=false;restoreProgress();});return false;}
  G=Object.assign(G,s.G);G.afterEnc=null;G.briefingOpen=false;G.restPending=false;
  applyPersistToG();_progressCleared=false;if(typeof migrateSave==='function')migrateSave();
  if(s.screen==='s2'||s.screen==='s8'){G.plan=[];if(typeof hpMax==='function')G.hp=Math.max(G.hp||0,hpMax());}
@@ -191,7 +192,7 @@ function setGender(g){if(g!=='M'&&g!=='F')return;G.g=g;applyPersistToG();savePro
 function toggleOpeningAudio914(){if(G.dreamStarted)return;const v=document.getElementById('openingVideo');v.muted=!v.muted;document.getElementById('openingAudio').textContent=v.muted?__L('소리 켜기'):__L('소리 끄기');if(v.play){const playback=v.play();if(playback?.catch)playback.catch(()=>{});}}
 function beginDream914(){if(G.dreamStarted)return;const v=document.getElementById('openingVideo');if(v&&v.pause)v.pause();clearProgress();_progressCleared=false;G.g=null;G.dreamStarted=true;G.dreamStep=0;saveProgress(true);playBGM('morning');renderDream();}
 /* 성별 선택은 오프닝이 아니라 천사의 첫 질문(1/4), 대사 없이 이미지 카드로 (2026-12-24) */
-function chooseGender914(g){if(!G.dreamStarted||G.g||(g!=='M'&&g!=='F'))return;setGender(g);renderDream();}
+function chooseGender914(g){if(!G.dreamStarted||G.g||(g!=='M'&&g!=='F'))return;setGender(g);if(window.__stageLoad)window.__stageLoad(g);renderDream();}
 function dreamProgressSet(n){const el=document.getElementById('dreamProgress');if(!el)return;[...el.children].forEach((d,i)=>d.classList.toggle('on',i<n));}
 function renderDream(){const story=document.getElementById('dreamStory'),box=document.getElementById('dreamChoices');box.innerHTML='';
  const state=G, opening=document.getElementById('opening914'),scene=document.getElementById('dreamQuestionScene');setLandBg('opening914','dream');
@@ -207,7 +208,8 @@ function renderDream(){const story=document.getElementById('dreamStory'),box=doc
  /* 질문 끝: 눈뜨기 버튼 없이 바로 학교에서 깨어난다 (옛 5문항 저장도 여기서 합류) */
  state.left=0;start();
  function dreamButton(label,fn){const b=document.createElement('button');b.type='button';b.className='btn main';b.textContent=label;b.onclick=()=>{if(b.disabled||G!==state)return;b.disabled=true;fn();};box.appendChild(b);}}
-function start(){if(!G.g||G.dreamStep!==DREAM_QUESTIONS.length||G.left!==0||G.dreamAwake)return;G.dreamAwake=true;applyPersistToG();applyPersistFx();saveProgress(true);
+let _stageWaiting=false;
+function start(){if(!G.g||G.dreamStep!==DREAM_QUESTIONS.length||G.left!==0||G.dreamAwake)return;if(window.__stageLoad&&window.__stageReady&&!window.__stageReady(G.g)){if(_stageWaiting)return;_stageWaiting=true;const _st=document.getElementById('dreamStory'),_bx=document.getElementById('dreamChoices');if(_st)_st.textContent=secretTxt('천사가 인연들의 모습을 불러오는 중…','The angel is calling your fated ones…','天使が縁の姿を呼び出しています…');if(_bx)_bx.innerHTML='';window.__stageLoad(G.g).then(function(){_stageWaiting=false;start();});return;}G.dreamAwake=true;applyPersistToG();applyPersistFx();saveProgress(true);
  G.startRich=G.stats.s>=7;G.lotto=false;G.gold=G.startRich?200:20;/* v6.3: 재력 7 이상 시작 시 초기 자본 200(기본 20), 아니면 7 달성 시 로또 100골드 */playBGM('morning');if(!G.otDone)orientation();else yearScreen();}
 const LAND_ART={"campus":'assets/land/campus.webp',"class":'assets/land/class.webp',"band":'assets/land/band.webp',"book_club":'assets/land/book_club.webp',"code":'assets/land/code.webp',"gym":'assets/land/gym.webp',"cafe":'assets/land/cafe.webp',"clean":'assets/land/clean.webp',"store":'assets/land/store.webp',"tutor":'assets/land/tutor.webp',"model":'assets/land/model.webp',"home":'assets/land/home.webp',"style":'assets/land/style.webp',"library":'assets/land/library.webp',"festival":'assets/land/festival.webp',"enlist":'enlist.webp',"army":'army.webp',"marine":'assets/land/marine.webp',"navy":'assets/land/navy.webp',"air":'assets/land/air.webp',"leave_hongdae":'assets/land/leave_hongdae.webp',"leave_gangneung":'assets/land/leave_gangneung.webp',"leave_hometown_cafe":'assets/land/leave_hometown_cafe.webp',"leave_bookstore":'assets/land/leave_bookstore.webp',"leave_festival":'assets/land/leave_festival.webp',"leave_library":'assets/land/leave_library.webp',"dream":'assets/land/dream.webp',"shop":'assets/land/shop.webp',"graduation":'assets/land/graduation.webp',"office":'assets/land/office.webp',"ending":'assets/land/ending.webp'};
 const LOCATION_ART={band:'band',book:'book_club',code:'code',gym:'gym',cafe:'cafe',store:'store',tut:'tutor',model:'model',library:'library',festival:'festival'};
